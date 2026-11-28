@@ -29,7 +29,9 @@ def run(ui):
     seen = course + free + ch
     prog = {"ci": 150, "cleared": len(seen), "seen": seen, "chalDone": ch, "chalShown": ch, "freeChal": ch[:1],
             "hist": [{"c": course[0], "d": 3, "s": 20, "m": "course"}], "stats": {"n": 1, "sec": 20, "band": {"3-8": 1}},
-            "hintStock": 40, "hints": {course[0]: 2}}
+            "hintStock": 40, "hints": {course[0]: 2},
+            # 10.4: クラシックの 1 問目と 3 問目を「別の問題」で差し替えた記録・開発者モードの印
+            "swap": {"0": free[30], "2": free[31]}, "dev": True}
     # ── 確認の文 ───────────────────────────────────────────
     for lang, want in [("ja", "もう一度押すと消えます（デイリー以外）"), ("en", "Tap again to erase (except Daily)")]:
         ui.open(prog, lang=lang, daily=DAILY)
@@ -47,17 +49,23 @@ def run(ui):
               ui.ev("(s=>[s.ci,s.cleared,s.seen.length])(%s)" % SAVED)],
              [[0, 0, 0, 0, 0, 0, 100], [0, 0, 0]])
     ui.check("リセットしても、デイリーの記録は残る", ui.ev(STORE), DAILY)
+    ui.check("リセットすると クラシックの差し替え swap も空になる（画面の上と保存の両方）・開発者モードの印 dev は残る（10.4）",
+             [ui.ev("JSON.stringify(G.swap)"), ui.ev("JSON.stringify(%s.swap)" % SAVED), ui.ev("G.dev")], ["{}", "{}", True])
     ui.ev("go('stats')")
     ui.check("統計の解いた問題は 0 から", ui.ev(SOLVED_STAT), "0")
     # ── 解き直す ───────────────────────────────────────────
     got = []
     for i in range(3):
         ui.ev("go('home');start('course')")
+        if i in (0, 2):
+            got.append(["差し替えていた位置 %d で既定の問題" % (i + 1),
+                        ui.ev("codeOf(cur)===codeOf(COURSE[%d])&&codeOf(cur)!==%s" % (i, json.dumps(free[30 + i // 2])))])
         ui.solve()
         got.append(ui.ev("[codeOf(cur)===%s,G.cleared,G.seen.length]" % json.dumps(course[i])))
         ui.ev("advance()")
-    ui.check("リセットの後にクラシックを解くと、累計と解いた問題が 1 ずつ増える（前に解いた 1〜3 問目でも）",
-             got, [[True, 1, 1], [True, 2, 2], [True, 3, 3]])
+    ui.check("リセットの後にクラシックを解くと、累計と解いた問題が 1 ずつ増える（前に解いた 1〜3 問目でも）・差し替えていた 1・3 問目は既定の問題（10.4）",
+             got, [["差し替えていた位置 1 で既定の問題", True], [True, 1, 1], [True, 2, 2],
+                   ["差し替えていた位置 3 で既定の問題", True], [True, 3, 3]])
     ui.ev("go('home');go('stats')")
     ui.check("統計の解いた問題は 0 から数え直す", ui.ev(SOLVED_STAT), "3")
     ui.ev("go('home')")

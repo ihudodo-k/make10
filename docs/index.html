@@ -1092,7 +1092,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="10.3";
+const APP_VERSION="10.4";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -42445,8 +42445,10 @@ $("reset").onclick=()=>{
   if(b.dataset.armed){localStorage.removeItem(SAVE_KEY);
     // 10.3 で seen（解いた問題）も空にした。10.2 までは残していたので、累計 cleared（seen に無い問題を解いたときだけ増える）が
     // リセットの後に解き直しても 0 のまま増えず、挑戦が解放されなかった。統計の「解いた問題」も前の数のままだった。
-    // デイリーの記録（make10.daily.v1）は別のキーなので消さない（GAME-SPEC 9 章）
-    G.ci=0;G.cleared=0;G.seen=[];G.stats={n:0,sec:0,band:{}};G.hist=[];G.chalDone=[];G.chalShown=[];G.freeChal=[];G.chalRem=0;G.hints={};G.hintStock=HINT_START;save();
+    // デイリーの記録（make10.daily.v1）は別のキーなので消さない（GAME-SPEC 9 章）。
+    // 10.4 で swap（クラシックの「別の問題」の差し替え）も空にした。残すと、やり直したクラシックの差し替えた位置で前の問題が出ていた。
+    // 開発者モードの印 dev は残す
+    G.ci=0;G.cleared=0;G.seen=[];G.swap={};G.stats={n:0,sec:0,band:{}};G.hist=[];G.chalDone=[];G.chalShown=[];G.freeChal=[];G.chalRem=0;G.hints={};G.hintStock=HINT_START;save();
     delete b.dataset.armed;s.textContent=t("settings.reset");toast(t("toast.reset"));return}
   b.dataset.armed="1";s.textContent=t("settings.reset_confirm");
   setTimeout(()=>{if(b.dataset.armed){delete b.dataset.armed;s.textContent=t("settings.reset")}},3500);
