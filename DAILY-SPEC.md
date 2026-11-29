@@ -2062,7 +2062,7 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
 | 盤 | `GLYPH`・`NEST`・`TRAY`・`S`・`$`・`T`・`canPut`・`insSeq`・`livePositions`・`put`・`dropTok`・`clearAll` |
 | 寸法と縮小 | `TOKEN_METRICS`・`COMPACT_MQ`・`ZONE_BASE`・`ZONE_MIN`・`MET`・`applyMetrics`・`tokensWidth`・`curExprScale`・`MIN_SCALE`・`applyScale`・`scaleFor`・`fit` |
 | 枠 | `zoneCalc`・`devSnap`・`layoutZones`・`closeSet`・`afterInsert`・`afterRemove`・`captureCloseSet`・`showZones`・`hideZones`・`DEV_CATCH`・`DEV_SWAP`・`DEV_DEFAULT`・`buzz`・`lastHot` |
-| ドラッグ | `ghost`・`GHOST_LIFT`・`gmove`・`dragBox`・`measureDrag`・`offRow`・`startDrag`・`nearest`・`nearZone`・`nearSwap`・`tgt`・`onMove`・`onUp`（`GHOST_LIFT`・`dragBox`・`measureDrag`・`offRow` は D1.3 で足した） |
+| ドラッグ | `ghost`・`GHOST_LIFT`・`gmove`・`inkCtx`・`dragBox`・`measureDrag`・`offRow`・`startDrag`・`nearest`・`nearZone`・`nearSwap`・`tgt`・`onMove`・`onUp`（`GHOST_LIFT`・`inkCtx`・`dragBox`・`measureDrag`・`offRow` は D1.3 で足した） |
 | ボタンの振動 | `btnOf`・`btnOff` |
 | 全解答の箱 | `HINT_ROW`・`HINT_GLYPH`・`HINT_TEXT`・`hintExprW`・`hintExprScale`・`SHARE_BTN`・`NEXT_BTN`・`pretty`・`ICON_HCLOSE`（`pretty` と `ICON_HCLOSE` は D0.3 で足した。`hintExprScale` は使っていないが、1 文字も変えずに残してある） |
 | 名前の無い文 | `document.body.appendChild(ghost);`・トレイと式の `pointerdown` の 2 つ・ボタンの振動の `click` の 2 つ・`$("clear").onclick=()=>clearAll();` |
@@ -2118,8 +2118,8 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
   `@media (prefers-reduced-motion:reduce)` の 1 つ
 - **CSS の除外の一覧は空**（手を入れた規則は無い）。パソコンの列の中央配置などは、本編に無いセレクタで足した
 - **D1.3（本編 10.5 の直しを写した）**: 置いた記号を外へ出して外す操作を、本編と同じに変えた（GAME-SPEC 4-3）。
-  外す合図（赤い枠と「ここで離すと外れます」）をやめ、外れるのは「つまんでいる記号の箱が式の行の箱と少しも重ならなくなったとき」にした。
-  本編で変えた文（`gmove`・`startDrag`・`nearest`・`tgt`・`onMove`・`onUp`）を同じ文字列に写し、新しい 4 つ（`GHOST_LIFT`・`dragBox`・
+  外す合図（赤い枠と「ここで離すと外れます」）をやめ、外れるのは「つまんでいる記号の見えている字が式の行の箱と少しも重ならなくなったとき」にした。
+  本編で変えた文（`gmove`・`startDrag`・`nearest`・`tgt`・`onMove`・`onUp`）を同じ文字列に写し、新しい 5 つ（`GHOST_LIFT`・`inkCtx`・`dragBox`・
   `measureDrag`・`offRow`）を複製の一覧に足した。CSS は `.field` から `transition` を外し、`.field.trash`・`.field .trashmsg`・
   `.field.trash .trashmsg` の 3 規則を消した（複製の一覧からも外した）。HTML の `.trashmsg` と辞書の `field.trash`（日本語・英語）も消した。
   除外の一覧は変わらない。デイリーの遊び方は外し方を書いていないので、文は変えていない

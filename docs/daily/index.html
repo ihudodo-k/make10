@@ -2466,17 +2466,26 @@ const ghost=document.createElement("div");ghost.id="ghost";ghost.style.display="
 document.body.appendChild(ghost);
 const GHOST_LIFT=32;   // ゴーストを指より上に出す量（px）。外す判定 offRow() もこれを使う
 const gmove=e=>{ghost.style.left=e.clientX+"px";ghost.style.top=(e.clientY-GHOST_LIFT)+"px"};
+const inkCtx=document.createElement("canvas").getContext("2d");   // ゴーストの字の大きさを出す（measureDrag()）
 let dragBox=null;
 function measureDrag(){
   const w=$("exprwrap").getBoundingClientRect(),g=ghost.getBoundingClientRect(),z=zoneCalc;
   const full=tokensWidth()+z.used*z.count+z.delta,k=scaleFor(full);
   const rw=Math.min(w.width,full*k),rh=MET.h*k,cx=w.left+w.width/2,cy=w.top+w.height/2;
-  return{l:cx-rw/2,r:cx+rw/2,t:cy-rh/2,b:cy+rh/2,gw:g.width/2,gh:g.height/2};
+  // ゴーストは見えている字の範囲（字の幅と、字そのものの高さ）。ゴーストと同じ font で measureText から出す。
+  // 字は箱の左端から書き、基線は上から（行の高さ − フォントの上下）÷ 2 ＋ フォントの上。拡大（scale）は箱の中心から
+  const W=ghost.offsetWidth,H=ghost.offsetHeight,s=g.width/W;
+  inkCtx.font=getComputedStyle(ghost).font;
+  const m=inkCtx.measureText(ghost.textContent);
+  const base=(H-m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2+m.fontBoundingBoxAscent;
+  return{l:cx-rw/2,r:cx+rw/2,t:cy-rh/2,b:cy+rh/2,
+    il:(-m.actualBoundingBoxLeft-W/2)*s,ir:(m.actualBoundingBoxRight-W/2)*s,
+    it:(base-m.actualBoundingBoxAscent-H/2)*s,ib:(base+m.actualBoundingBoxDescent-H/2)*s};
 }
 function offRow(e){
   const b=dragBox;if(!b)return false;
   const x=e.clientX,y=e.clientY-GHOST_LIFT;
-  return x+b.gw<=b.l||x-b.gw>=b.r||y+b.gh<=b.t||y-b.gh>=b.b;
+  return x+b.ir<=b.l||x+b.il>=b.r||y+b.ib<=b.t||y+b.it>=b.b;
 }
 function startDrag(e,src){drag=src;lastHot=null;buzz("vibPick");ghost.textContent=GLYPH[src.op];ghost.style.display="block";gmove(e);
   if(src.el)src.el.classList.add("lift");showZones(src.op);
