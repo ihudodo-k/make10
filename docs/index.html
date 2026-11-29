@@ -28,7 +28,7 @@
 /* 配色は BRAND.md 7 章（黒い地 × 白い字 × 抑えた金）。7.3 で作り替え、8.6 で藍から黒と白にした（DESIGN.md 1 章）。
    色の使い方の決まり:
    - --gold（金）は 3 か所だけ ―― 正解の「10」・ホームの進捗の線・「つぎへ」の下線
-   - --coral（赤）は注意専用 ―― 注意の文と、相手のいない赤い括弧（と、外へ出して削除の合図）
+   - --coral（赤）は注意専用 ―― 注意の文と、相手のいない赤い括弧の 2 つだけ
    - --slate は「無効・効いていない」専用。読ませる字には使わない（それは --dim）
    --teal は開発者パネルだけが使う。--line は背景の模様（段階 3 の正解のときだけ見える）*/
 body[data-theme="ai"]{   /* 黒と白（8.6 まで藍。名前 ai は保存データのために残す）。プレイヤー向けの唯一の配色 */
@@ -367,15 +367,12 @@ body.rings #hint::before{border-color:var(--ring)}
 .sub.warn{color:var(--coral)}
 /* 「正解」は字間を広げる（7.3）。text-indent は、最後の字の後ろにも付く字間のぶん（中央がずれる）を戻す */
 .sub.ok{color:color-mix(in srgb,var(--paper) 82%,transparent);letter-spacing:.24em;text-indent:.24em}
-/* 式エリアはカードをやめて背景に溶かす。枠線は「外へドラッグして削除」の
-   フィードバック (.trash) 用に幅だけ残し、通常は透明にしておく */
+/* 式エリアはカードをやめて背景に溶かす。枠線は透明にして残す（太さが寸法に入っているため。7.3「囲まない」）。
+   10.4 までは、置いた記号を外へ出すと枠と地が赤くなり「ここで離すと外れます」が出た（.field.trash・.trashmsg）。
+   10.5 でどちらもやめた */
 .field{flex:1 1 0;min-height:96px;display:flex;align-items:center;justify-content:center;
  background:none;border:1px solid transparent;border-radius:13px;padding:12px 8px;
- margin-bottom:10px;position:relative;transition:border-color .15s,background .15s}
-.field.trash{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 14%,transparent)}
-.field .trashmsg{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11.5px;
- color:var(--coral);opacity:0;transition:opacity .15s;pointer-events:none}
-.field.trash .trashmsg{opacity:1}
+ margin-bottom:10px;position:relative}
 .exprwrap{width:100%;display:flex;justify-content:center;overflow:hidden}
 /* 縮小率は「開いたあとの最終幅」を先に算術で求めて入れるので、枠の開閉と
    同じ時間・同じ曲線で補間させる（はみ出してから縮む挙動をなくすため） */
@@ -856,7 +853,6 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <div class="exprwrap" id="exprwrap"><div class="expr" id="expr"></div></div>
       <!-- 正解の線（8.4）。式の下に、ruleLine() が引く。押せない・読み上げない -->
       <div class="ruleline" id="ruleline" aria-hidden="true"></div>
-      <div class="trashmsg" data-i18n="field.trash"></div>
     </div>
     <div class="bottom">
       <div class="overlays">
@@ -1092,7 +1088,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="10.4";
+const APP_VERSION="10.5";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1119,7 +1115,6 @@ const STR_CORE={ja:{
   "rule.banned_html":"<b>{op}</b> は使えません",
   "tray.head_drag":"つまんで式の中へ",
   "tray.head_tap":"押して選び、置き場所を押す",
-  "field.trash":"ここで離すと外れます",
   "btn.clear":"全部消す",
   "btn.hint":"ヒント",
   "hint.label_symbols":"使う記号：",
@@ -1146,7 +1141,6 @@ en:{
   "rule.banned_html":"<b>{op}</b> isn't allowed",
   "tray.head_drag":"Drag into the expression",
   "tray.head_tap":"Tap to select, then tap a spot",
-  "field.trash":"Release here to remove",
   "btn.clear":"Clear all",
   "btn.hint":"Hint",
   "hint.label_symbols":"Uses",
@@ -42033,18 +42027,43 @@ let lastHot=null;
 /* ═══ ドラッグ ═══ */
 const ghost=document.createElement("div");ghost.id="ghost";ghost.style.display="none";
 document.body.appendChild(ghost);
-const gmove=e=>{ghost.style.left=e.clientX+"px";ghost.style.top=(e.clientY-32)+"px"};
+const GHOST_LIFT=32;   // ゴーストを指より上に出す量（px）。外す判定 offRow() もこれを使う
+const gmove=e=>{ghost.style.left=e.clientX+"px";ghost.style.top=(e.clientY-GHOST_LIFT)+"px"};
+/* 置いた記号を外す範囲（10.5。GAME-SPEC 4-3）。つまんでいる記号（ゴースト）の箱が、式の行の箱と
+   少しも重ならなくなったら外れる。どちらの箱も、つまんだときに measureDrag() が 1 度だけ求め、ドラッグ中は測らない。
+   - 式の行の箱は算術で出す。幅 = （トークンの幅 ＋ 開く枠の幅 × 数 ＋ 吸着の Δ）× 縮小率、つまり枠が開き切って
+     1 つに吸着したときのいちばん広い幅（開いている途中の幅は使わない。広いほうに取れば、重なっているのに外れることは無い）。
+     #exprwrap より広ければ #exprwrap の幅（はみ出した分は見えない）。高さ = トークンの高さ × 縮小率。中心は #exprwrap の中心
+     （#exprwrap の箱は枠の開閉で変わらないので、つまんだときに 1 度だけ読む）
+   - ゴーストの箱は、つまんだときの大きさ（字と scale(1.22) を含む）。中心は指から GHOST_LIFT 上
+   - 置いてある記号のときだけ。新しく持ってきた記号は dragBox が null で、今までどおり（式エリアの外では何も起きない）*/
+let dragBox=null;
+function measureDrag(){
+  const w=$("exprwrap").getBoundingClientRect(),g=ghost.getBoundingClientRect(),z=zoneCalc;
+  const full=tokensWidth()+z.used*z.count+z.delta,k=scaleFor(full);
+  const rw=Math.min(w.width,full*k),rh=MET.h*k,cx=w.left+w.width/2,cy=w.top+w.height/2;
+  return{l:cx-rw/2,r:cx+rw/2,t:cy-rh/2,b:cy+rh/2,gw:g.width/2,gh:g.height/2};
+}
+function offRow(e){
+  const b=dragBox;if(!b)return false;
+  const x=e.clientX,y=e.clientY-GHOST_LIFT;
+  return x+b.gw<=b.l||x-b.gw>=b.r||y+b.gh<=b.t||y-b.gh>=b.b;
+}
 function startDrag(e,src){drag=src;lastHot=null;buzz("vibPick");ghost.textContent=GLYPH[src.op];ghost.style.display="block";gmove(e);
   if(src.el)src.el.classList.add("lift");showZones(src.op);
+  dragBox=src.id?measureDrag():null;   // 外す判定の箱（置いてある記号だけ）。ドラッグ中は測り直さない
   document.addEventListener("pointermove",onMove,{passive:false});
   document.addEventListener("pointerup",onUp,{once:true});
   document.addEventListener("pointercancel",onUp,{once:true})}
 /* 指の位置から sel に当たる要素までの距離（矩形からのはみ出し量）を測り、
-   いちばん近いものを {el,d} で返す。field の外は対象外。
+   いちばん近いものを {el,d} で返す。対象にする範囲は関数の最初の 2 行（10.5 から、置いてある記号は式の行の箱で決める）。
    枠と差し替えを同じ土俵で比べられるように、距離も一緒に返す */
 function nearest(e,sel,max){
-  const r=$("field").getBoundingClientRect();
-  if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)return null;
+  // 置いてある記号は、ゴーストが式の行に少しでも重なっている間だけ（offRow）。
+  // 新しく持ってきた記号は、指が式エリアの中にある間だけ（今までどおり）
+  if(dragBox){if(offRow(e))return null}
+  else{const r=$("field").getBoundingClientRect();
+    if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)return null}
   let best=null,bd=1e9;
   document.querySelectorAll(sel).forEach(z=>{
     const b=z.getBoundingClientRect();
@@ -42058,6 +42077,7 @@ function nearest(e,sel,max){
 const nearZone=e=>nearest(e,".zone.live",DEV_CATCH);
 const nearSwap=e=>nearest(e,".tok.op.swap",DEV_SWAP);
 function tgt(e){
+  if(offRow(e))return null;      // 置いてある記号が式の行から完全に出ていれば、真上の枠にも吸い付かない（離せば外れる）
   const el=document.elementFromPoint(e.clientX,e.clientY);
   if(el){                        // 真上にあるものが最優先。ここは従来どおり
     if(el.classList.contains("zone")&&el.classList.contains("live"))return{z:el};
@@ -42083,15 +42103,12 @@ function onMove(e){if(!drag)return;e.preventDefault();gmove(e);
     if(lastHot)lastHot.classList.remove("hot");
     if(el){el.classList.add("hot"); if(t.z)el.classList.add("snap"); buzz("vibHover")}
     lastHot=el;
-  }
-  const r=$("field").getBoundingClientRect();
-  const out=e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right;
-  $("field").classList.toggle("trash",!!drag.id&&out&&!t)}
+  }}
 function onUp(e){
   document.removeEventListener("pointermove",onMove);
-  ghost.style.display="none";$("field").classList.remove("trash");
-  const d=drag;drag=null;if(!d){hideZones();return}
-  const t=tgt(e);
+  ghost.style.display="none";
+  const d=drag;drag=null;if(!d){dragBox=null;hideZones();return}
+  const t=tgt(e),off=offRow(e);dragBox=null;
   if(t&&t.z){const p=+t.z.dataset.p;
     if(d.id){const was=T().findIndex(x=>x.id===d.id);const ins=was<p?p-1:p;
       dropTok(d.id);put(d.op,ins);
@@ -42110,9 +42127,7 @@ function onUp(e){
     // 操作を空回りとして減点するのは筋が違う
     const changed=moved||T()[j].v!==d.op;
     T()[j].v=d.op;if(changed)moves++;buzz("vibDrop");render(d.op);return}
-  const r=$("field").getBoundingClientRect();
-  const out=e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right;
-  if(d.id&&out){const was=T().findIndex(x=>x.id===d.id);
+  if(d.id&&off){const was=T().findIndex(x=>x.id===d.id);
     dropTok(d.id);const fx=dropFacRun();
     captureCloseSet(i=>fx(afterRemove(was)(i)));render(d.op);return}
   captureCloseSet(i=>i);

@@ -149,7 +149,7 @@ def run(ui):
              ui.ev("T().map(x=>x.t==='num'?x.v:x.t==='op'?x.v:x.t).join(' ')"),
              "%s + %s %s %s" % tuple(rows[0]["id"]))
     ui.check("置いたあと、枠は閉じる", ui.ev("document.querySelectorAll('.zone.live').length"), 0)
-    # 置いた記号を、式のエリアの外（上のバー）へ運ぶと外れる
+    # 置いた記号を、式の行の外（上のバー）へ運ぶと外れる
     x0, y0 = center(ui, "#expr .tok.op")
     x1, y1 = center(ui, "#dinfo")
     mouse(ui, "mousePressed", x0, y0)
@@ -157,8 +157,10 @@ def run(ui):
     for i in range(1, 9):
         mouse(ui, "mouseMoved", x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8)
         time.sleep(0.03)
-    ui.check("外へ運んでいる間、外れる合図が出る",
-             ui.ev("document.getElementById('field').classList.contains('trash')"), True)
+    # 10.5・D1.3 から、外へ運んでいる間の赤い枠と「ここで離すと外れます」は出さない（GAME-SPEC 4-3）
+    ui.check("外へ運んでいる間、赤い合図（枠と文）は出ない",
+             ui.ev("[document.getElementById('field').className,!!document.querySelector('.trashmsg')]"),
+             ["field", False])
     mouse(ui, "mouseReleased", x1, y1)
     time.sleep(0.5)
     ui.check("外で離すと記号が外れる", ui.ev("T().length"), 4)

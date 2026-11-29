@@ -3,7 +3,7 @@
 
 色の使い方を、計算後のスタイルで見る:
   - 金（--gold）は 3 か所だけ ―― 正解の「10」・ホームの進捗の線・「つぎへ」の下線
-  - 赤（--coral）は注意専用 ―― 注意の文と赤い括弧（と、外へ出して削除の合図）
+  - 赤（--coral）は注意専用 ―― 注意の文と赤い括弧だけ（10.4 までは、外へ出して削除の合図にも使っていた）
   - 10 だが使えない記号を使ったときの「10」は 75%（10 でない値の 50% とは別）
   - 丸ボタンの輪は出さない。「全部消す」「ヒント」だけ開発者パネルで出せる（既定は出さない）
   - 囲まない: 背景は単色、ヒントの箱は上下の線だけ、設定は面なし
@@ -68,24 +68,24 @@ def run(ui):
 
     # ── 2. 赤は注意専用 ───────────────────────────────────
     ui.open({"ci": 0, "cleared": 0, "hintStock": 0})
-    red_idle = ["div.trashmsg:文字"]            # 外へ出して削除の合図（ドラッグ中だけ見える注意の文）
-    ui.check("ホーム: 赤は使っていない（隠れている「ここで離すと外れます」だけ）", uses(ui, "--coral"), red_idle)
+    red_idle = []                               # 10.5 から、外へ出して外す合図（赤い枠と文）は無い
+    ui.check("ホーム: 赤は使っていない", uses(ui, "--coral"), red_idle)
     ui.ev("start('course')")
     ui.check("問題画面（何も置いていない）: 赤は増えない", uses(ui, "--coral"), red_idle)
-    ui.check("「ここで離すと外れます」は普段は見えない",
-             ui.ev("getComputedStyle(document.querySelector('.trashmsg')).opacity"), "0")
+    ui.check("外す合図の文（.trashmsg）は無い（10.5）",
+             ui.ev("document.querySelector('.trashmsg')===null"), True)
     ui.ev("put('+',1);put('-',3);put('-',5);put('lp',0);render()")
     ui.check("括弧が合わない: 赤は注意の文と赤い括弧だけ",
              [ui.text("eq"), ui.text("sub"), uses(ui, "--coral")],
-             ["括弧が対応していません", "赤い括弧が余っています", ["#sub:文字", "div.tok.lp.lone:文字", "div.trashmsg:文字"]])
+             ["括弧が対応していません", "赤い括弧が余っています", ["#sub:文字", "div.tok.lp.lone:文字"]])
     ui.check("括弧が合わない: メッセージの本文は赤ではなく副次色",
              ui.ev("getComputedStyle($('eq')).color===%s('--dim')" % V), True)
     ui.ev("clearAll()")
     ui.click("hint")
     ui.check("ヒントの残りが無い: 注意の文だけ赤",
-             [ui.text("sub"), uses(ui, "--coral")], ["ヒントの残りがありません", ["#sub:文字", "div.trashmsg:文字"]])
+             [ui.text("sub"), uses(ui, "--coral")], ["ヒントの残りがありません", ["#sub:文字"]])
     ui.ev("go('settings')")
-    ui.check("設定: 赤は増えない", uses(ui, "--coral"), ["#sub:文字", "div.trashmsg:文字"])
+    ui.check("設定: 赤は増えない", uses(ui, "--coral"), ["#sub:文字"])
 
     # ── 3. 10 だが使えない記号（75%）と、10 でない値（50%） ──────────
     ui.open({"ci": 0, "cleared": 0, "hintStock": 10})

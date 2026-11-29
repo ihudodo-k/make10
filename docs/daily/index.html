@@ -76,10 +76,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 .sub{font-size:12.5px;color:var(--dim);min-height:18px;text-align:center}
 .sub.warn{color:var(--coral)}
 .sub.ok{color:color-mix(in srgb,var(--paper) 82%,transparent);letter-spacing:.24em;text-indent:.24em}
-.field{flex:1 1 0;min-height:96px;display:flex;align-items:center;justify-content:center; background:none;border:1px solid transparent;border-radius:13px;padding:12px 8px; margin-bottom:10px;position:relative;transition:border-color .15s,background .15s}
-.field.trash{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 14%,transparent)}
-.field .trashmsg{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11.5px; color:var(--coral);opacity:0;transition:opacity .15s;pointer-events:none}
-.field.trash .trashmsg{opacity:1}
+.field{flex:1 1 0;min-height:96px;display:flex;align-items:center;justify-content:center; background:none;border:1px solid transparent;border-radius:13px;padding:12px 8px; margin-bottom:10px;position:relative}
 .exprwrap{width:100%;display:flex;justify-content:center;overflow:hidden}
 .expr{display:flex;align-items:center;flex-wrap:nowrap;width:max-content; transform-origin:center center;will-change:transform; transition:transform var(--dur) var(--zoneEase)}
 .num{width:var(--numW);height:var(--tokH);flex:0 0 auto;background:none;color:var(--paper); display:flex;align-items:center;justify-content:center;font-size:var(--numF);font-weight:700; font-variant-numeric:tabular-nums;margin:0 var(--numMx)}
@@ -565,7 +562,6 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
       <div class="exprwrap" id="exprwrap"><div class="expr" id="expr"></div></div>
       <!-- 正解の線（D0.19。本編 8.4 と同じ）。式の下に、ruleLine() が引く。押せない・読み上げない -->
       <div class="ruleline" id="ruleline" aria-hidden="true"></div>
-      <div class="trashmsg" data-i18n="field.trash"></div>
     </div>
     <div class="bottom">
       <div class="overlays">
@@ -696,7 +692,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.2";
+const DAILY_VERSION="1.3";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -717,7 +713,6 @@ const STR_CORE={ja:{
   "rule.banned_html":"<b>{op}</b> は使えません",
   "tray.head_drag":"つまんで式の中へ",
   "tray.head_tap":"押して選び、置き場所を押す",
-  "field.trash":"ここで離すと外れます",
   "btn.clear":"全部消す",
   "btn.hint":"ヒント",
   "hint.label_symbols":"使う記号：",
@@ -744,7 +739,6 @@ en:{
   "rule.banned_html":"<b>{op}</b> isn't allowed",
   "tray.head_drag":"Drag into the expression",
   "tray.head_tap":"Tap to select, then tap a spot",
-  "field.trash":"Release here to remove",
   "btn.clear":"Clear all",
   "btn.hint":"Hint",
   "hint.label_symbols":"Uses",
@@ -2470,15 +2464,32 @@ const buzz=key=>{if(G.vib)navigator.vibrate?.((G.devVars||DEV_DEFAULT)[key])};
 let lastHot=null;
 const ghost=document.createElement("div");ghost.id="ghost";ghost.style.display="none";
 document.body.appendChild(ghost);
-const gmove=e=>{ghost.style.left=e.clientX+"px";ghost.style.top=(e.clientY-32)+"px"};
+const GHOST_LIFT=32;   // ゴーストを指より上に出す量（px）。外す判定 offRow() もこれを使う
+const gmove=e=>{ghost.style.left=e.clientX+"px";ghost.style.top=(e.clientY-GHOST_LIFT)+"px"};
+let dragBox=null;
+function measureDrag(){
+  const w=$("exprwrap").getBoundingClientRect(),g=ghost.getBoundingClientRect(),z=zoneCalc;
+  const full=tokensWidth()+z.used*z.count+z.delta,k=scaleFor(full);
+  const rw=Math.min(w.width,full*k),rh=MET.h*k,cx=w.left+w.width/2,cy=w.top+w.height/2;
+  return{l:cx-rw/2,r:cx+rw/2,t:cy-rh/2,b:cy+rh/2,gw:g.width/2,gh:g.height/2};
+}
+function offRow(e){
+  const b=dragBox;if(!b)return false;
+  const x=e.clientX,y=e.clientY-GHOST_LIFT;
+  return x+b.gw<=b.l||x-b.gw>=b.r||y+b.gh<=b.t||y-b.gh>=b.b;
+}
 function startDrag(e,src){drag=src;lastHot=null;buzz("vibPick");ghost.textContent=GLYPH[src.op];ghost.style.display="block";gmove(e);
   if(src.el)src.el.classList.add("lift");showZones(src.op);
+  dragBox=src.id?measureDrag():null;   // 外す判定の箱（置いてある記号だけ）。ドラッグ中は測り直さない
   document.addEventListener("pointermove",onMove,{passive:false});
   document.addEventListener("pointerup",onUp,{once:true});
   document.addEventListener("pointercancel",onUp,{once:true})}
 function nearest(e,sel,max){
-  const r=$("field").getBoundingClientRect();
-  if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)return null;
+  // 置いてある記号は、ゴーストが式の行に少しでも重なっている間だけ（offRow）。
+  // 新しく持ってきた記号は、指が式エリアの中にある間だけ（今までどおり）
+  if(dragBox){if(offRow(e))return null}
+  else{const r=$("field").getBoundingClientRect();
+    if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)return null}
   let best=null,bd=1e9;
   document.querySelectorAll(sel).forEach(z=>{
     const b=z.getBoundingClientRect();
@@ -2492,6 +2503,7 @@ function nearest(e,sel,max){
 const nearZone=e=>nearest(e,".zone.live",DEV_CATCH);
 const nearSwap=e=>nearest(e,".tok.op.swap",DEV_SWAP);
 function tgt(e){
+  if(offRow(e))return null;      // 置いてある記号が式の行から完全に出ていれば、真上の枠にも吸い付かない（離せば外れる）
   const el=document.elementFromPoint(e.clientX,e.clientY);
   if(el){                        // 真上にあるものが最優先。ここは従来どおり
     if(el.classList.contains("zone")&&el.classList.contains("live"))return{z:el};
@@ -2517,15 +2529,12 @@ function onMove(e){if(!drag)return;e.preventDefault();gmove(e);
     if(lastHot)lastHot.classList.remove("hot");
     if(el){el.classList.add("hot"); if(t.z)el.classList.add("snap"); buzz("vibHover")}
     lastHot=el;
-  }
-  const r=$("field").getBoundingClientRect();
-  const out=e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right;
-  $("field").classList.toggle("trash",!!drag.id&&out&&!t)}
+  }}
 function onUp(e){
   document.removeEventListener("pointermove",onMove);
-  ghost.style.display="none";$("field").classList.remove("trash");
-  const d=drag;drag=null;if(!d){hideZones();return}
-  const t=tgt(e);
+  ghost.style.display="none";
+  const d=drag;drag=null;if(!d){dragBox=null;hideZones();return}
+  const t=tgt(e),off=offRow(e);dragBox=null;
   if(t&&t.z){const p=+t.z.dataset.p;
     if(d.id){const was=T().findIndex(x=>x.id===d.id);const ins=was<p?p-1:p;
       dropTok(d.id);put(d.op,ins);
@@ -2544,9 +2553,7 @@ function onUp(e){
     // 操作を空回りとして減点するのは筋が違う
     const changed=moved||T()[j].v!==d.op;
     T()[j].v=d.op;if(changed)moves++;buzz("vibDrop");render(d.op);return}
-  const r=$("field").getBoundingClientRect();
-  const out=e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right;
-  if(d.id&&out){const was=T().findIndex(x=>x.id===d.id);
+  if(d.id&&off){const was=T().findIndex(x=>x.id===d.id);
     dropTok(d.id);const fx=dropFacRun();
     captureCloseSet(i=>fx(afterRemove(was)(i)));render(d.op);return}
   captureCloseSet(i=>i);

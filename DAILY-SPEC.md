@@ -1559,7 +1559,6 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
 | `read.paren_mismatch` | 注意 | 括弧が対応していません | Parentheses don't match | ◎ |
 | （`read.` のほかのキー） | 読み出し行の注意 | 本編と同じ | 本編と同じ | ◎ |
 | `btn.clear`・`btn.hint` | 丸ボタンの名前 | 全部消す・ヒント | Clear all・Hint | ◎ |
-| `field.trash` | 記号を外へ出すとき | ここで離すと外れます | Release here to remove | ◎ |
 
 **ギブアップ**
 
@@ -2063,7 +2062,7 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
 | 盤 | `GLYPH`・`NEST`・`TRAY`・`S`・`$`・`T`・`canPut`・`insSeq`・`livePositions`・`put`・`dropTok`・`clearAll` |
 | 寸法と縮小 | `TOKEN_METRICS`・`COMPACT_MQ`・`ZONE_BASE`・`ZONE_MIN`・`MET`・`applyMetrics`・`tokensWidth`・`curExprScale`・`MIN_SCALE`・`applyScale`・`scaleFor`・`fit` |
 | 枠 | `zoneCalc`・`devSnap`・`layoutZones`・`closeSet`・`afterInsert`・`afterRemove`・`captureCloseSet`・`showZones`・`hideZones`・`DEV_CATCH`・`DEV_SWAP`・`DEV_DEFAULT`・`buzz`・`lastHot` |
-| ドラッグ | `ghost`・`gmove`・`startDrag`・`nearest`・`nearZone`・`nearSwap`・`tgt`・`onMove`・`onUp` |
+| ドラッグ | `ghost`・`GHOST_LIFT`・`gmove`・`dragBox`・`measureDrag`・`offRow`・`startDrag`・`nearest`・`nearZone`・`nearSwap`・`tgt`・`onMove`・`onUp`（`GHOST_LIFT`・`dragBox`・`measureDrag`・`offRow` は D1.3 で足した） |
 | ボタンの振動 | `btnOf`・`btnOff` |
 | 全解答の箱 | `HINT_ROW`・`HINT_GLYPH`・`HINT_TEXT`・`hintExprW`・`hintExprScale`・`SHARE_BTN`・`NEXT_BTN`・`pretty`・`ICON_HCLOSE`（`pretty` と `ICON_HCLOSE` は D0.3 で足した。`hintExprScale` は使っていないが、1 文字も変えずに残してある） |
 | 名前の無い文 | `document.body.appendChild(ghost);`・トレイと式の `pointerdown` の 2 つ・ボタンの振動の `click` の 2 つ・`$("clear").onclick=()=>clearAll();` |
@@ -2118,6 +2117,14 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
   `@keyframes` の 4 つ（`sweep` `pop` `glow` `shake`）・`@media (max-height:700px)` の中の 8 つ・
   `@media (prefers-reduced-motion:reduce)` の 1 つ
 - **CSS の除外の一覧は空**（手を入れた規則は無い）。パソコンの列の中央配置などは、本編に無いセレクタで足した
+- **D1.3（本編 10.5 の直しを写した）**: 置いた記号を外へ出して外す操作を、本編と同じに変えた（GAME-SPEC 4-3）。
+  外す合図（赤い枠と「ここで離すと外れます」）をやめ、外れるのは「つまんでいる記号の箱が式の行の箱と少しも重ならなくなったとき」にした。
+  本編で変えた文（`gmove`・`startDrag`・`nearest`・`tgt`・`onMove`・`onUp`）を同じ文字列に写し、新しい 4 つ（`GHOST_LIFT`・`dragBox`・
+  `measureDrag`・`offRow`）を複製の一覧に足した。CSS は `.field` から `transition` を外し、`.field.trash`・`.field .trashmsg`・
+  `.field.trash .trashmsg` の 3 規則を消した（複製の一覧からも外した）。HTML の `.trashmsg` と辞書の `field.trash`（日本語・英語）も消した。
+  除外の一覧は変わらない。デイリーの遊び方は外し方を書いていないので、文は変えていない
+  - **1 つのコミットに 2 つの版（本編 10.5 と D1.3）を入れた**: 照合（ケース `sync`）はソースの文字列を比べるので、
+    どちらか片方だけを先にコミットすると、その間のコミットで `sync` が赤になる
 - **D0.19（本編 8.4 の直しを写した）**: 本編で変えた CSS（`@keyframes numglow`・`.num.shine` を消し、`.ruleline`・`.ruleline.on`・
   `@keyframes ruledraw`・`@keyframes rulefade` を足した。124 規則が本編と同じ）と、JS の新しい 2 つの文（`RULE_GAP`・`ruleLine`。
   100 の文が本編と同じ）を、同じ文字列で写した。除外の一覧（6 つ）は変わらない。デイリーだけの文は、`render()`（除外の一覧）に
