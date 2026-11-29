@@ -198,41 +198,51 @@ def run(ui):
         ui.check("%s: 閉じたら、フォーカスは開く前の所（入口のボタン）に戻る" % title, [ui.ev(OPEN), ui.ev("document.activeElement.id")], [[], btn])
 
     # ══ カードの中だけが縦に動く ══
-    # 収まらないのは、幅 360 の遊び方だけ（360×640 と、D0.27 で行が増えた 360×690。見出しと × を残して、中身が動く）
+    # D0.26〜D1.3 は、幅 360 の遊び方が収まらず、中身が動いた（360×640 と、D0.27 で行が増えた 360×690）。D1.4 で文が短くなり、
+    # どの画面でも収まる（360×640 でちょうど。中身 515px）。中身だけが動くことは、幅 360 のときに画面を低くして（360×560。
+    # 遊び方は 515px で収まらず、統計は 417px で収まる）確かめる。見出しと × を残して、中身が動く
     # 開いた後にフォントが届いて行が折り返すので、届くのを待ってから見る（届いた時に薄れを決め直すことも、これで見る）
-    for lang in ("ja", "en"):
-        ui.open(now=at(no), tz=TZ, store=store, lang=lang)
-        for sid, btn, close, title in SHEETS:
-            click(btn)
-            for _ in range(30):
-                if ui.ev("document.fonts.status") == "loaded":
-                    break
-                time.sleep(0.1)
-            time.sleep(0.1)
-            body = "document.querySelector('#%s .dcard').lastElementChild" % sid
-            m = ui.ev("(function(){const b=%s;return [b.scrollHeight>b.clientHeight+1,b.classList.contains('more'),getComputedStyle(b).overflowY]})()" % body)
-            want = sid == "dhelpsheet" and W <= 360
-            ui.check("%s %s: カードの中が縦に動くのは、幅 360 の遊び方だけ（動くときだけ、下の端を薄くする。フォントが届いた後も）" % (lang, title), m, [want, want, "auto"])
-            if m[0]:
-                head0, first0 = ui.ev(RECT % ("#%s h2" % sid)), ui.ev(RECT % ("#%s .dcard>:last-child>:first-child" % sid))
-                card0 = ui.ev(RECT % ("#%s .dcard" % sid))
-                step = min(20, ui.ev("(b=>b.scrollHeight-b.clientHeight)(%s)" % body))   # 360×690 は 6〜9px しか動かない
-                ui.ev("%s.scrollTop=%d" % (body, step))
-                time.sleep(0.1)
-                ui.check("%s %s: 中身を送る（20px か、送れるだけ）: 見出しと × とカードは動かず、中身だけが上がる" % (lang, title),
-                         [ui.ev(RECT % ("#%s h2" % sid)), ui.ev(RECT % ("#%s .dcard" % sid)),
-                          round(first0[1] - ui.ev(RECT % ("#%s .dcard>:last-child>:first-child" % sid))[1])], [head0, card0, step])
-                ui.ev("%s.scrollTop=1e6" % body)
-                time.sleep(0.1)
-                ui.check("%s %s: いちばん下まで送ると、下の端の薄れが消え、最後の行（リンク）がカードの中に見える" % (lang, title),
-                         ui.ev("(function(){const b=%s,c=b.parentNode.getBoundingClientRect(),l=b.lastElementChild.getBoundingClientRect();"
-                               "return [b.classList.contains('more'),l.bottom<=c.bottom&&l.top>=c.top,Math.round(b.scrollTop+b.clientHeight)===b.scrollHeight]})()" % body),
-                         [False, True, True])
-                ui.check("%s %s: 中身を送っても、ページは動かない" % (lang, title), [ui.scrolls(), ui.ev("scrollY")], [False, 0])
-                click(close)
-                click(btn)
-                ui.check("%s %s: 開き直すと、いちばん上から" % (lang, title), ui.ev("%s.scrollTop" % body), 0)
-            click(close)
+    for low in ((False, True) if W <= 360 else (False,)):
+        where = "（360×560）" if low else ""
+        if low:
+            ui.resize(W, 560)
+        try:
+            for lang in ("ja", "en"):
+                ui.open(now=at(no), tz=TZ, store=store, lang=lang)
+                for sid, btn, close, title in SHEETS:
+                    click(btn)
+                    for _ in range(30):
+                        if ui.ev("document.fonts.status") == "loaded":
+                            break
+                        time.sleep(0.1)
+                    time.sleep(0.1)
+                    body = "document.querySelector('#%s .dcard').lastElementChild" % sid
+                    m = ui.ev("(function(){const b=%s;return [b.scrollHeight>b.clientHeight+1,b.classList.contains('more'),getComputedStyle(b).overflowY]})()" % body)
+                    want = low and sid == "dhelpsheet"
+                    ui.check("%s %s: カードの中が縦に動くのは、低い画面（360×560）の遊び方だけ（動くときだけ、下の端を薄くする。フォントが届いた後も）%s" % (lang, title, where), m, [want, want, "auto"])
+                    if m[0]:
+                        head0, first0 = ui.ev(RECT % ("#%s h2" % sid)), ui.ev(RECT % ("#%s .dcard>:last-child>:first-child" % sid))
+                        card0 = ui.ev(RECT % ("#%s .dcard" % sid))
+                        step = min(20, ui.ev("(b=>b.scrollHeight-b.clientHeight)(%s)" % body))   # 360×690 は 6〜9px しか動かない
+                        ui.ev("%s.scrollTop=%d" % (body, step))
+                        time.sleep(0.1)
+                        ui.check("%s %s%s: 中身を送る（20px か、送れるだけ）: 見出しと × とカードは動かず、中身だけが上がる" % (lang, title, where),
+                                 [ui.ev(RECT % ("#%s h2" % sid)), ui.ev(RECT % ("#%s .dcard" % sid)),
+                                  round(first0[1] - ui.ev(RECT % ("#%s .dcard>:last-child>:first-child" % sid))[1])], [head0, card0, step])
+                        ui.ev("%s.scrollTop=1e6" % body)
+                        time.sleep(0.1)
+                        ui.check("%s %s: いちばん下まで送ると、下の端の薄れが消え、最後の行（リンク）がカードの中に見える" % (lang, title),
+                                 ui.ev("(function(){const b=%s,c=b.parentNode.getBoundingClientRect(),l=b.lastElementChild.getBoundingClientRect();"
+                                       "return [b.classList.contains('more'),l.bottom<=c.bottom&&l.top>=c.top,Math.round(b.scrollTop+b.clientHeight)===b.scrollHeight]})()" % body),
+                                 [False, True, True])
+                        ui.check("%s %s: 中身を送っても、ページは動かない" % (lang, title), [ui.scrolls(), ui.ev("scrollY")], [False, 0])
+                        click(close)
+                        click(btn)
+                        ui.check("%s %s: 開き直すと、いちばん上から" % (lang, title), ui.ev("%s.scrollTop" % body), 0)
+                    click(close)
+        finally:
+            if low:
+                ui.restore()
     ui.check_no_errors("形・閉じ方・キーボード・中の動き: JS エラー 0")
 
     # ══ 広い画面: 幕は見出し（Make10 DAILY）にも掛かる ══

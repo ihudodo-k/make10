@@ -271,12 +271,10 @@ def run(ui):
     ui.check("英語: 解いた後の値", value(ui), "Solved %s · 1-day streak" % ui.ev("fmtTime(%d)" % t_en))
     ui.ev("go('help')")
     ui.check("英語: 遊び方のデイリーの節（9.5）", ui.ev(HELP_DAILY),
-             ["Daily", "One try a day.", "Hint · Share to get one (up to 2 a day)",
-              "Give up · See a solution and end the day's puzzle", "Stats · Days solved, streaks and a calendar",
-              "A new puzzle every day at midnight, your local time.",
-              "Daily results are counted separately from Classic. Your Classic hints are not used."])
+             ["Daily", "One puzzle a day", "Hint · Share to get one. Up to 2 a day", "Give up · Shows a solution",
+              "New puzzle every day at midnight (your local time)"])
     ui.check("英語: 遊び方のモードに 4 行目", ui.ev("document.querySelector('#help [data-i18n-html$=m4_html]').textContent"),
-             "Daily — one puzzle a day, the same for everyone")
+             "Daily — One puzzle a day")
     ui.check("英語: 遊び方に日本語が出ない・はみ出さない", ui.ev(EN_OK % "help"), [False, 0])
 
     # ── ヒントと共有（9.1）。本編のヒントの残数（G）は減らさない ──────
@@ -425,10 +423,8 @@ def run(ui):
     # 遊び方（9.3）
     ui.ev("go('help')")
     ui.check("遊び方のデイリーの節（9.5 で Web の行を写して作り直した）", ui.ev(HELP_DAILY),
-             ["デイリー", "1 日 1 回だけ解けます", "ヒント：共有でもらえます（1 日 2 回まで）",
-              "ギブアップ：解答例を見て、その日を終えます", "統計：解いた日数・連続日数とカレンダー",
-              "毎日 0 時（端末の時刻）に新しい問題になります。",
-              "記録はクラシックとは別に数えます。クラシックのヒントは減りません"])
+             ["デイリー", "1 日 1 問", "ヒント：共有して獲得。1 日 2 回まで", "ギブアップ：解答例を表示",
+              "毎日 0 時に更新（端末時刻）"])
     ui.check("遊び方のモードに 4 行目", ui.ev("document.querySelector('#help [data-i18n-html$=m4_html]').textContent"),
-             "デイリー ・・・ 1 日 1 問。みんなが同じ問題を解きます")
+             "デイリー ・・・ 1 日 1 問")
     ui.check_no_errors("デイリーを回しても JS エラー 0")

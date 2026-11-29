@@ -425,6 +425,7 @@ body.pop #app{z-index:3}
 #dhelpbody{flex:0 1 auto;min-height:0;overflow-y:auto;padding:0 15px 4px}
 #dhelpbody p{margin:0 0 6px;font-size:13px;line-height:1.75;color:var(--paper);opacity:.85}
 #dhelpbody code{font-family:inherit;font-weight:700;white-space:nowrap}
+#dhelpbody code sup{font-size:.62em;line-height:0;position:relative;top:-.62em;vertical-align:baseline;margin-left:.04em}
 /* 遊び方の見本の盤（13-10。D0.16）。画像は使わず、盤と同じ部品（数字・記号・枠・「10」と「正解」）を小さく描く。
    大きさは、盤の寸法の変数（applyMetrics() が流す --numW・--numF・--opW・--opF・--parW・--parF・--tokH・--numMx・--chipF）に
    倍率 --dk を掛けて取る。色・太さは盤の部品と同じ変数と同じ指定（--paper・--gold・--edge、76%・58%・34% など）。
@@ -692,7 +693,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.3";
+const DAILY_VERSION="1.4";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -797,18 +798,18 @@ const STR_DAILY={ja:{
   "daily.toast_copied":"コピーしました",
   "daily.toast_copy_failed":"コピーできません",
   "daily.help_title":"遊び方",
-  "daily.help_1":"4 つの数字を順番どおりに全部使って 10 を作ります。",
-  "daily.help_place":"記号を数字のあいだへドラッグして置きます\n（設定でタップ配置にもできます）",
-  "daily.help_solve":"括弧の中から先に計算します。10 になれば正解です",
+  "daily.help_1":"4 つの数字を順番どおりに全部使って 10 を作る",
+  "daily.help_place":"記号を数字のあいだへドラッグして置く\n（設定でタップ配置にもできる）",
+  "daily.help_solve":"括弧の中から先に計算。10 になれば正解",
   "daily.help_demo1_alt":"見本: 8 7 5 2 の、8 と 7 のあいだに − を置く",
   "daily.help_demo2_alt":"見本: ( 8 − 7 ) × 5 × 2 は、括弧の中から計算して 10。正解",
-  "daily.help_hint_html":"<b>ヒント</b>：共有でもらえます（1 日 2 回まで）",
-  "daily.help_giveup_html":"<b>ギブアップ</b>：解答例を見て、その日を終えます",
-  "daily.help_pow_html":"<b>^ は累乗</b>です（<code>2 ^ 3 = 8</code>）",
-  "daily.help_zero_pow_html":"<b>0 ^ 0 は 1</b> です（<code>0 ^ 0 = 1</code>）",
-  "daily.help_fac_html":"<b>! は階乗</b>です（<code>4! = 4 × 3 × 2 × 1 = 24</code>）",
-  "daily.help_zero_fac_html":"<b>0! は 1</b> です（<code>0! = 1</code>）",
-  "daily.help_4":"毎日 0 時（端末の時刻）に新しい問題になります。",
+  "daily.help_hint_html":"<b>ヒント</b>：共有して獲得。1 日 2 回まで",
+  "daily.help_giveup_html":"<b>ギブアップ</b>：解答例を表示",
+  "daily.help_pow_html":"<b>^ は累乗</b>　<code>3 ^ 4 = 3<sup>4</sup> = 81</code>",
+  "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
+  "daily.help_fac_html":"<b>! は階乗</b>　<code>4! = 4 × 3 × 2 × 1 = 24</code>",
+  "daily.help_zero_fac_html":"<code>0! = 1</code>",
+  "daily.help_4":"毎日 0 時に更新（端末時刻）",
   "daily.help_privacy":"プライバシーポリシー",
   "daily.agg_title":"みんなの結果",
   "daily.agg_pending":"集計中",
@@ -901,18 +902,18 @@ en:{
   "daily.toast_copied":"Copied!",
   "daily.toast_copy_failed":"Couldn't copy",
   "daily.help_title":"How to play",
-  "daily.help_1":"Make 10 using all four numbers in order.",
+  "daily.help_1":"Make 10 using all four numbers in order",
   "daily.help_place":"Drag a symbol between the numbers\n(or turn on Tap to place in Settings)",
-  "daily.help_solve":"Parentheses are calculated first. Make 10 and it's solved",
+  "daily.help_solve":"Parentheses first. Make 10 and it's solved",
   "daily.help_demo1_alt":"Example: placing − between 8 and 7 in 8 7 5 2",
   "daily.help_demo2_alt":"Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved!",
-  "daily.help_hint_html":"<b>Hint</b> · Share to get one (up to 2 a day)",
-  "daily.help_giveup_html":"<b>Give up</b> · See a solution and end the day's puzzle",
-  "daily.help_pow_html":"<b>^ is power</b> (<code>2 ^ 3 = 8</code>)",
-  "daily.help_zero_pow_html":"<b>0 ^ 0 is 1</b> (<code>0 ^ 0 = 1</code>)",
-  "daily.help_fac_html":"<b>! is factorial</b> (<code>4! = 4 × 3 × 2 × 1 = 24</code>)",
-  "daily.help_zero_fac_html":"<b>0! is 1</b> (<code>0! = 1</code>)",
-  "daily.help_4":"A new puzzle every day at midnight, your local time.",
+  "daily.help_hint_html":"<b>Hint</b> · Share to get one. Up to 2 a day",
+  "daily.help_giveup_html":"<b>Give up</b> · Shows a solution",
+  "daily.help_pow_html":"<b>^ is power</b> · <code>3 ^ 4 = 3<sup>4</sup> = 81</code>",
+  "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
+  "daily.help_fac_html":"<b>! is factorial</b> · <code>4! = 4 × 3 × 2 × 1 = 24</code>",
+  "daily.help_zero_fac_html":"<code>0! = 1</code>",
+  "daily.help_4":"New puzzle every day at midnight (your local time)",
   "daily.help_privacy":"Privacy Policy",
   "daily.agg_title":"Everyone's results",
   "daily.agg_pending":"Collecting results",

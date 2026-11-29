@@ -498,6 +498,8 @@ body.rings #hint::before{border-color:var(--ring)}
 /* 遊び方の式は行の途中で折り返さない（7.7。英語で 2 ^ ( 3 ^ 2 ) や ( 3! )! が 2 行に割れていた）。
    9.5 から、Web のデイリーの遊び方と同じく、式は本文と同じ書体の太字（DAILY-SPEC 13-10）*/
 #help code{font-family:inherit;font-weight:700;white-space:nowrap}
+/* 式の中の右上の小さい字（10.6。3⁴ の 4）。行の高さを変えないよう line-height を 0 にし、位置は top でずらす。Web の #dhelpbody と同じ */
+#help code sup{font-size:.62em;line-height:0;position:relative;top:-.62em;vertical-align:baseline;margin-left:.04em}
 /* 遊び方（9.5。Web のデイリーの遊び方 DAILY-SPEC 13-10 を手本に作り直した）。文の段落は詰めて並べる（Web の #dhelpbody p と同じ 6px）*/
 #help p{margin:0 0 6px}
 /* ── 見本の盤（9.5）。ここから @keyframes hd-pick までは、Web のデイリーの遊び方から 1 文字も変えずに写した
@@ -958,23 +960,20 @@ button.pressed,[role="button"].pressed{opacity:.5}
         <div class="hdemo hd2" role="img" data-i18n-label="daily.help_demo2_alt"><div class="deq" aria-hidden="true">10</div><div class="dsub" aria-hidden="true" data-i18n="read.solved"></div><div class="dexpr" aria-hidden="true"><span class="dtok par">(</span><span class="dnum">8</span><span class="dtok op">−</span><span class="dnum">7</span><span class="dtok par">)</span><span class="dtok op">×</span><span class="dnum">5</span><span class="dtok op">×</span><span class="dnum">2</span></div></div>
         <p class="hcap" data-i18n="daily.help_solve"></p>
       </div>
+    <!-- 10.6 で文を短い言い切りに替え、行を減らした（ユーザーの指示。GAME-SPEC 7-4）。^ は右から の行は ^ は累乗 の次 -->
     <h3 data-i18n="help.sec_rules"></h3>
     <p data-i18n-html="daily.help_pow_html"></p>
-    <p data-i18n-html="daily.help_zero_pow_html"></p>
     <p data-i18n-html="help.r1_html"></p>
+    <p data-i18n-html="daily.help_zero_pow_html"></p>
     <p data-i18n-html="daily.help_fac_html"></p>
     <p data-i18n-html="daily.help_zero_fac_html"></p>
     <p data-i18n-html="help.r3_html"></p>
-    <p data-i18n="help.r4"></p>
     <h3 data-i18n="help.sec_controls"></h3>
+    <p data-i18n-html="help.c_place_html"></p>
     <p data-i18n-html="help.c2_html"></p>
-    <p data-i18n-html="help.c_move_html"></p>
-    <p data-i18n-html="help.c3_html"></p>
-    <p data-i18n-html="help.c4_html"></p>
     <p data-i18n-html="help.c_tap_html"></p>
-    <p class="hico"><span class="hi" id="hi-clear" aria-hidden="true"></span><span data-i18n-html="help.c_clear_html"></span></p>
     <h3 data-i18n="help.sec_hint"></h3>
-    <p class="hico"><span class="hi" id="hi-hint" aria-hidden="true"></span><span data-i18n-html="help.hint_html"></span></p>
+    <p data-i18n="help.hint"></p>
     <p data-i18n="help.hint_sols"></p>
     <p data-i18n="help.hint_stock"></p>
     <h3 data-i18n="help.sec_modes"></h3>
@@ -982,23 +981,17 @@ button.pressed,[role="button"].pressed{opacity:.5}
     <p data-i18n-html="help.m2_html"></p>
     <p data-i18n-html="help.m3_html"></p>
     <p data-i18n-html="help.m4_html"></p>
-    <!-- 統計（9.9）。統計の画面の項目を、画面の並びではなく指示の並びで 1 行ずつ。数え方は renderStats()・win()・record() と同じ（GAME-SPEC 9-2）-->
+    <!-- 統計（9.9。10.6 で 3 行に）。太字の名前は統計の画面と同じ文。数え方は renderStats()・win()・record() と同じ（GAME-SPEC 9-2）-->
     <h3 data-i18n="help.sec_stats"></h3>
-    <p data-i18n-html="help.st_course_html"></p>
-    <p data-i18n-html="help.st_chal_html"></p>
-    <p data-i18n-html="help.st_solved_html"></p>
     <p data-i18n-html="help.st_avg_html"></p>
     <p data-i18n-html="help.st_band_html"></p>
     <p data-i18n-html="help.st_recent_html"></p>
-    <p data-i18n-html="help.st_hints_html"></p>
-    <p data-i18n="help.st_daily"></p>
+    <!-- デイリー。アイコンは「名前：」の行（ヒント・ギブアップ）だけ。#hi-hint は Web から写した文が絵柄を入れる -->
     <h3 data-i18n="help.sec_daily"></h3>
     <p data-i18n="help.daily_once"></p>
-    <p class="hico"><span class="hi" id="hi-dhint" aria-hidden="true"></span><span data-i18n-html="daily.help_hint_html"></span></p>
+    <p class="hico"><span class="hi" id="hi-hint" aria-hidden="true"></span><span data-i18n-html="daily.help_hint_html"></span></p>
     <p class="hico"><span class="hi" id="hi-giveup" aria-hidden="true"></span><span data-i18n-html="daily.help_giveup_html"></span></p>
-    <p class="hico"><span class="hi" id="hi-dstats" aria-hidden="true"></span><span data-i18n-html="help.daily_stats_html"></span></p>
     <p data-i18n="daily.help_4"></p>
-    <p data-i18n="help.daily_apart"></p>
     <!-- 共有コード（9.5。9.4 までホームの欄の下にあった注記の文を、ここへ移した）-->
     <h3 data-i18n="help.sec_code"></h3>
     <p data-i18n="help.code"></p>
@@ -1088,7 +1081,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="10.5";
+const APP_VERSION="10.6";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1279,56 +1272,45 @@ const STR_APP={ja:{
   "settings.version":"バージョン {v}（試作）",
   "help.title":"遊び方",
   "help.sec_controls":"操作",
-  "help.c2_html":"置いた記号を<b>式の外へ出すと外れます</b>",
-  "help.c3_html":"演算子は、置いてある演算子の<b>上に重ねると差し替わります</b>",
-  "help.c4_html":"括弧は <b>( と ) を別々に</b>置きます。相手がいない括弧は赤くなります",
+  "help.c_place_html":"<b>置く</b>：記号を式の中へドラッグ",
+  "help.c2_html":"<b>外す</b>：置いた記号を式の外へドラッグ",
   "help.sec_rules":"計算のきまり",
-  "help.r1_html":"<b>^ は右から</b>計算します。<code>2 ^ 3 ^ 2</code> は <code>2 ^ ( 3 ^ 2 )</code>",
-  "help.r3_html":"階乗は <b>12! まで</b>。<code>3!!</code> とは書けません。<code>( 3! )!</code> と書きます",
-  "help.r4":"0 で割る式は正解になりません",
+  "help.r1_html":"<b>^ は右から計算</b>　<code>2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )</code>",
+  "help.r3_html":"<b>階乗は 12! まで</b>。13! 以上は使用不可",
   "help.sec_modes":"モード",
-  "help.m1_html":"<b>クラシック</b> ・・・ 1000問。だんだん難しくなります",
-  "help.m2_html":"<b>フリープレイ</b> ・・・ ランダムに出題。まだ解いていない問題から出ます。挑戦モードで解いた問題も出ます",
-  "help.m3_html":"<b>挑戦モード</b> ・・・ 100問クリアで解放。かなりの難問です",
-  "help.m4_html":"<b>デイリー</b> ・・・ 1 日 1 問。みんなが同じ問題を解きます",
+  "help.m1_html":"<b>クラシック</b> ・・・ 進むほど難化",
+  "help.m2_html":"<b>フリープレイ</b> ・・・ まだ解いていない問題を優先して出題",
+  "help.m3_html":"<b>挑戦モード</b> ・・・ クラシックとフリープレイで 100 問解くと解放",
+  "help.m4_html":"<b>デイリー</b> ・・・ 1 日 1 問",
   "help.sec_daily":"デイリー",
   "help.sec_hint":"ヒント",
   // 遊び方（9.5）。daily.help_… は Web のデイリーの遊び方と同じキー・同じ文（Web の辞書の行をそのまま写す）
-  "daily.help_1":"4 つの数字を順番どおりに全部使って 10 を作ります。",
-  "daily.help_place":"記号を数字のあいだへドラッグして置きます\n（設定でタップ配置にもできます）",
-  "daily.help_solve":"括弧の中から先に計算します。10 になれば正解です",
+  "daily.help_1":"4 つの数字を順番どおりに全部使って 10 を作る",
+  "daily.help_place":"記号を数字のあいだへドラッグして置く\n（設定でタップ配置にもできる）",
+  "daily.help_solve":"括弧の中から先に計算。10 になれば正解",
   "daily.help_demo1_alt":"見本: 8 7 5 2 の、8 と 7 のあいだに − を置く",
   "daily.help_demo2_alt":"見本: ( 8 − 7 ) × 5 × 2 は、括弧の中から計算して 10。正解",
-  "daily.help_pow_html":"<b>^ は累乗</b>です（<code>2 ^ 3 = 8</code>）",
-  "daily.help_zero_pow_html":"<b>0 ^ 0 は 1</b> です（<code>0 ^ 0 = 1</code>）",
-  "daily.help_fac_html":"<b>! は階乗</b>です（<code>4! = 4 × 3 × 2 × 1 = 24</code>）",
-  "daily.help_zero_fac_html":"<b>0! は 1</b> です（<code>0! = 1</code>）",
-  "daily.help_hint_html":"<b>ヒント</b>：共有でもらえます（1 日 2 回まで）",
-  "daily.help_giveup_html":"<b>ギブアップ</b>：解答例を見て、その日を終えます",
-  "daily.help_4":"毎日 0 時（端末の時刻）に新しい問題になります。",
-  "help.c_move_html":"置いた記号は、<b>つまんで別の場所へ運べます</b>",
-  "help.c_tap_html":"<b>タップで置く</b>：設定でオンにすると、記号を押して選び、置き場所を押します。置いた記号は押すと外れます",
-  "help.c_clear_html":"<b>全部消す</b>：置いた記号をまとめて外します",
-  "help.hint_html":"<b>ヒント</b>：3 段階です。押すたびに少しずつ答えに近づきます",
-  "help.hint_sols":"3段階目の式を押すと、ほかの解き方も見られます。",
-  "help.hint_stock":"ヒントの数には限りがあります。挑戦モードで 2 問解くごとに 1 つ増えます",
-  "help.daily_once":"1 日 1 回だけ解けます",
-  "help.daily_stats_html":"<b>統計</b>：解いた日数・連続日数とカレンダー",
-  "help.daily_apart":"記録はクラシックとは別に数えます。クラシックのヒントは減りません",
+  "daily.help_pow_html":"<b>^ は累乗</b>　<code>3 ^ 4 = 3<sup>4</sup> = 81</code>",
+  "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
+  "daily.help_fac_html":"<b>! は階乗</b>　<code>4! = 4 × 3 × 2 × 1 = 24</code>",
+  "daily.help_zero_fac_html":"<code>0! = 1</code>",
+  "daily.help_hint_html":"<b>ヒント</b>：共有して獲得。1 日 2 回まで",
+  "daily.help_giveup_html":"<b>ギブアップ</b>：解答例を表示",
+  "daily.help_4":"毎日 0 時に更新（端末時刻）",
+  "help.c_tap_html":"<b>タップで置く</b>：記号を押して選び、置き場所を押す。置いた記号を再度タップで除外",
+  "help.hint":"3 段階。1 段階開くごとに 1 つ使用",
+  "help.hint_sols":"3 段階目の式を押して、すべての解き方を閲覧可能",
+  "help.hint_stock":"挑戦モードで 2 問解くごとに 1 つ獲得",
+  "help.daily_once":"1 日 1 問",
   "help.sec_code":"共有コード",
-  "help.code":"問題ごとにコードがあります。友達に送ると同じ問題が開きます。",
-  "help.code_share_html":"<b>共有</b>：問題の画面の右上から、コードを送れます",
-  "help.code_copy_html":"問題の画面の上の<b>コード</b>を押すと、コピーできます",
-  "help.code_open_html":"もらったコードは、ホームの欄に入れて<b>ひらく</b>を押します",
+  "help.code":"問題ごとに設定された 5 文字のコード",
+  "help.code_share_html":"<b>共有</b>：問題の画面の右上から、コードを送信",
+  "help.code_copy_html":"<b>コピー</b>：問題の画面の上のコードをタップ",
+  "help.code_open_html":"<b>ひらく</b>：問題コードをホームの欄に入れて「ひらく」",
   "help.sec_stats":"統計",
-  "help.st_course_html":"<b>クラシックの進み</b>：1000 問のうち、解いて先へ進んだ数",
-  "help.st_chal_html":"<b>挑戦モードの進み</b>：挑戦モードで解いた問題の数。フリープレイで解いても数えません",
-  "help.st_solved_html":"<b>解いた問題</b>：解いた問題の数。同じ問題は何度解いても 1 回です",
-  "help.st_avg_html":"<b>平均時間</b>：最近解いた 30 回の、解けるまでの時間の平均。モードは分けません",
-  "help.st_band_html":"<b>難易度別クリア数</b>：難易度ごとの解いた回数。解き直しも数えます",
-  "help.st_recent_html":"<b>最近解いた問題</b>：新しい順に 30 件。押すとその問題が開きます",
-  "help.st_hints_html":"<b>ヒントの残り</b>：使えるヒントの数。新しい段階を開くと 1 つ減ります",
-  "help.st_daily":"デイリーの結果は、ここには入りません"
+  "help.st_avg_html":"<b>平均時間</b>：直近 30 問の、解くまでにかかった時間の平均",
+  "help.st_band_html":"<b>難易度別クリア数</b>：難易度ごとの解いた回数",
+  "help.st_recent_html":"<b>最近解いた問題</b>：新しい順に 30 件。押して、もう一度挑戦"
 },
 en:{
   "nav.back":"Back",
@@ -1454,55 +1436,44 @@ en:{
   "settings.version":"Version {v} (prototype)",
   "help.title":"How to play",
   "help.sec_controls":"Controls",
-  "help.c2_html":"<b>Drag a placed symbol out</b> to remove it.",
-  "help.c3_html":"Drop an operation <b>on top of another</b> to replace it.",
-  "help.c4_html":"Place <b>( and ) separately</b>. Unmatched parentheses turn red.",
+  "help.c_place_html":"<b>Place</b> · Drag a symbol into the expression",
+  "help.c2_html":"<b>Remove</b> · Drag a placed symbol out of the expression",
   "help.sec_rules":"Rules",
-  "help.r1_html":"<b>^ is evaluated right to left</b>. <code>2 ^ 3 ^ 2</code> means <code>2 ^ ( 3 ^ 2 )</code>",
-  "help.r3_html":"Factorials go up to <b>12!</b>. You can't write <code>3!!</code>; write <code>( 3! )!</code>",
-  "help.r4":"Dividing by 0 never counts as correct",
+  "help.r1_html":"<b>^ goes right to left</b> · <code>2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )</code>",
+  "help.r3_html":"<b>Factorials up to 12!</b>. 13! and above not allowed",
   "help.sec_modes":"Modes",
-  "help.m1_html":"<b>Classic</b> — 1000 puzzles that get harder as you go",
-  "help.m2_html":"<b>Free Play</b> — random puzzles, unsolved ones first. Challenge puzzles you've solved show up too",
-  "help.m3_html":"<b>Challenge</b> — unlocks after 100 clears. Very tough puzzles",
-  "help.m4_html":"<b>Daily</b> — one puzzle a day, the same for everyone",
+  "help.m1_html":"<b>Classic</b> — Harder as you go",
+  "help.m2_html":"<b>Free Play</b> — Unsolved puzzles first",
+  "help.m3_html":"<b>Challenge</b> — Unlocks after 100 solves in Classic and Free Play",
+  "help.m4_html":"<b>Daily</b> — One puzzle a day",
   "help.sec_daily":"Daily",
   "help.sec_hint":"Hints",
-  "daily.help_1":"Make 10 using all four numbers in order.",
+  "daily.help_1":"Make 10 using all four numbers in order",
   "daily.help_place":"Drag a symbol between the numbers\n(or turn on Tap to place in Settings)",
-  "daily.help_solve":"Parentheses are calculated first. Make 10 and it's solved",
+  "daily.help_solve":"Parentheses first. Make 10 and it's solved",
   "daily.help_demo1_alt":"Example: placing − between 8 and 7 in 8 7 5 2",
   "daily.help_demo2_alt":"Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved!",
-  "daily.help_pow_html":"<b>^ is power</b> (<code>2 ^ 3 = 8</code>)",
-  "daily.help_zero_pow_html":"<b>0 ^ 0 is 1</b> (<code>0 ^ 0 = 1</code>)",
-  "daily.help_fac_html":"<b>! is factorial</b> (<code>4! = 4 × 3 × 2 × 1 = 24</code>)",
-  "daily.help_zero_fac_html":"<b>0! is 1</b> (<code>0! = 1</code>)",
-  "daily.help_hint_html":"<b>Hint</b> · Share to get one (up to 2 a day)",
-  "daily.help_giveup_html":"<b>Give up</b> · See a solution and end the day's puzzle",
-  "daily.help_4":"A new puzzle every day at midnight, your local time.",
-  "help.c_move_html":"<b>Drag a placed symbol</b> to move it to another spot.",
-  "help.c_tap_html":"<b>Tap to place</b> · Turn it on in Settings, tap a symbol, then tap a spot. Tap a placed symbol to remove it.",
-  "help.c_clear_html":"<b>Clear all</b> · Removes every placed symbol",
-  "help.hint_html":"<b>Hint</b> · 3 steps, each a little closer to the answer",
-  "help.hint_sols":"In step 3, tap the expression to see other solutions.",
-  "help.hint_stock":"Hints are limited. You get one for every 2 Challenge puzzles you solve.",
-  "help.daily_once":"One try a day.",
-  "help.daily_stats_html":"<b>Stats</b> · Days solved, streaks and a calendar",
-  "help.daily_apart":"Daily results are counted separately from Classic. Your Classic hints are not used.",
+  "daily.help_pow_html":"<b>^ is power</b> · <code>3 ^ 4 = 3<sup>4</sup> = 81</code>",
+  "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
+  "daily.help_fac_html":"<b>! is factorial</b> · <code>4! = 4 × 3 × 2 × 1 = 24</code>",
+  "daily.help_zero_fac_html":"<code>0! = 1</code>",
+  "daily.help_hint_html":"<b>Hint</b> · Share to get one. Up to 2 a day",
+  "daily.help_giveup_html":"<b>Give up</b> · Shows a solution",
+  "daily.help_4":"New puzzle every day at midnight (your local time)",
+  "help.c_tap_html":"<b>Tap to place</b> · Tap a symbol, then tap a spot. Tap a placed symbol again to remove it",
+  "help.hint":"3 steps. Each new step uses one hint",
+  "help.hint_sols":"In step 3, tap the expression to see every solution",
+  "help.hint_stock":"Get one for every 2 Challenge puzzles solved",
+  "help.daily_once":"One puzzle a day",
   "help.sec_code":"Share codes",
-  "help.code":"Every puzzle has a code. Send it to a friend to open the same puzzle.",
+  "help.code":"Every puzzle has its own 5-character code",
   "help.code_share_html":"<b>Share</b> · Send the code from the top right of the puzzle screen",
-  "help.code_copy_html":"Tap the <b>code</b> at the top of the puzzle screen to copy it",
-  "help.code_open_html":"To open a code you got, enter it on Home and tap <b>Open</b>",
+  "help.code_copy_html":"<b>Copy</b> · Tap the code at the top of the puzzle screen",
+  "help.code_open_html":"<b>Open</b> · Enter a code on Home and tap Open",
   "help.sec_stats":"Stats",
-  "help.st_course_html":"<b>Classic progress</b> · How many of the 1000 puzzles you've finished",
-  "help.st_chal_html":"<b>Challenge progress</b> · Puzzles solved in Challenge mode. Free Play solves don't count",
-  "help.st_solved_html":"<b>Puzzles solved</b> · Each puzzle counts once, however many times you solve it",
-  "help.st_avg_html":"<b>Avg. time</b> · Average time of your last 30 solves, all modes together",
-  "help.st_band_html":"<b>Clears by difficulty</b> · Every solve by difficulty, re-solves included",
-  "help.st_recent_html":"<b>Recently solved</b> · Your last 30 solves, newest first. Tap one to open it",
-  "help.st_hints_html":"<b>Hints left</b> · Hints you can still use. Each new step uses one",
-  "help.st_daily":"Daily results are not counted here."
+  "help.st_avg_html":"<b>Avg. time</b> · Average solve time of your last 30 puzzles",
+  "help.st_band_html":"<b>Clears by difficulty</b> · Solves per difficulty",
+  "help.st_recent_html":"<b>Recently solved</b> · Your last 30, newest first. Tap one to try again"
 }};
 /* ═══ 言語（7.6。GAME-SPEC 13 章）═══
    LANG = いま表示している言語。決めるのは pickLang()、当てるのは applyLang()（起動時と設定の切り替え）。
@@ -43709,9 +43680,9 @@ $("navback").innerHTML=ICON_BACK;
 // 遊び方の行のアイコンは、本物のボタン（ヒントの丸ボタン・ギブアップの入口）の絵柄を写す（D0.16。絵柄を 2 か所に書かない）
 $("hi-hint").appendChild($("hint").querySelector("svg").cloneNode(true));
 $("hi-giveup").appendChild($("dgiveup").querySelector("svg").cloneNode(true));
-// 本編だけの行（9.5）: 全部消す・デイリーのヒント・デイリーの統計・共有。共有の絵柄は上の行で #share に流し込んだもの
-for(const [a,b] of [["hi-clear","clear"],["hi-dhint","hint"],["hi-dstats","dstats"],["hi-share","share"]])
-  $(a).appendChild($(b).querySelector("svg").cloneNode(true));
+// 本編だけの行: 共有（9.5。10.6 で、全部消す・デイリーの統計の行を消し、ヒントの行はデイリーの節の #hi-hint の 1 つにした）。
+// 共有の絵柄は上の行で #share に流し込んだもの
+$("hi-share").appendChild($("share").querySelector("svg").cloneNode(true));
 // 階乗表ボタン (#factbtn) は .trayrow ごと非表示。開いた状態の保存値があっても
 // 復元すると閉じる手段が無くなるので、非表示中は開かない（保存値は保持）
 factShow(HIDDEN_UI.factTable?false:G.fact,false);

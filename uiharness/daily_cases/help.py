@@ -14,31 +14,39 @@ NAME = "遊び方"
 
 TZ = "Asia/Tokyo"
 LINES = {
-    "ja": ["4 つの数字を順番どおりに全部使って 10 を作ります。",
-           "記号を数字のあいだへドラッグして置きます\n（設定でタップ配置にもできます）",
-           "括弧の中から先に計算します。10 になれば正解です",
-           "^ は累乗です（2 ^ 3 = 8）",
-           "0 ^ 0 は 1 です（0 ^ 0 = 1）",
-           "! は階乗です（4! = 4 × 3 × 2 × 1 = 24）",
-           "0! は 1 です（0! = 1）",
-           "ヒント：共有でもらえます（1 日 2 回まで）",
-           "ギブアップ：解答例を見て、その日を終えます",
-           "毎日 0 時（端末の時刻）に新しい問題になります。"],
-    "en": ["Make 10 using all four numbers in order.",
+    "ja": ["4 つの数字を順番どおりに全部使って 10 を作る",
+           "記号を数字のあいだへドラッグして置く\n（設定でタップ配置にもできる）",
+           "括弧の中から先に計算。10 になれば正解",
+           "^ は累乗　3 ^ 4 = 34 = 81",
+           "0 ^ 0 = 1",
+           "! は階乗　4! = 4 × 3 × 2 × 1 = 24",
+           "0! = 1",
+           "ヒント：共有して獲得。1 日 2 回まで",
+           "ギブアップ：解答例を表示",
+           "毎日 0 時に更新（端末時刻）"],
+    "en": ["Make 10 using all four numbers in order",
            "Drag a symbol between the numbers\n(or turn on Tap to place in Settings)",
-           "Parentheses are calculated first. Make 10 and it's solved",
-           "^ is power (2 ^ 3 = 8)",
-           "0 ^ 0 is 1 (0 ^ 0 = 1)",
-           "! is factorial (4! = 4 × 3 × 2 × 1 = 24)",
-           "0! is 1 (0! = 1)",
-           "Hint · Share to get one (up to 2 a day)",
-           "Give up · See a solution and end the day's puzzle",
-           "A new puzzle every day at midnight, your local time."],
+           "Parentheses first. Make 10 and it's solved",
+           "^ is power · 3 ^ 4 = 34 = 81",
+           "0 ^ 0 = 1",
+           "! is factorial · 4! = 4 × 3 × 2 × 1 = 24",
+           "0! = 1",
+           "Hint · Share to get one. Up to 2 a day",
+           "Give up · Shows a solution",
+           "New puzzle every day at midnight (your local time)"],
 }
-BOLD = {"ja": ["^ は累乗", "0 ^ 0 は 1", "! は階乗", "0! は 1", "ヒント", "ギブアップ"],
-        "en": ["^ is power", "0 ^ 0 is 1", "! is factorial", "0! is 1", "Hint", "Give up"]}
-# 式（<code>）。^ の行の次に 0 ^ 0 の行、! の行の次に 0! の行（D0.27）
-CODES = ["2 ^ 3 = 8", "0 ^ 0 = 1", "4! = 4 × 3 × 2 × 1 = 24", "0! = 1"]
+# 太字は名前と決まりの要だけ（D1.4。0 ^ 0 と 0! の行は式だけで、式は太字の書体）
+BOLD = {"ja": ["^ は累乗", "! は階乗", "ヒント", "ギブアップ"],
+        "en": ["^ is power", "! is factorial", "Hint", "Give up"]}
+# 式（<code>）。textContent なので 3⁴ は「34」と読める。^ の行の次に 0 ^ 0 の行、! の行の次に 0! の行（D0.27）
+CODES = ["3 ^ 4 = 34 = 81", "0 ^ 0 = 1", "4! = 4 × 3 × 2 × 1 = 24", "0! = 1"]
+# 3⁴ の 4（<sup>。D1.4）: [字, 式の字に対する大きさ, その行の高さが 0 ^ 0 の行と同じか, 行の上に収まるか, 中心が式の字の中心より 2px 以上上か]
+SUP = ("(function(){const s=document.querySelector('%s code sup'),c=s.parentElement,p=c.closest('p'),"
+       "z=[...document.querySelectorAll('%s p')].find(e=>e.textContent.trim()==='0 ^ 0 = 1'),"
+       "sr=s.getBoundingClientRect(),cr=c.getBoundingClientRect(),pr=p.getBoundingClientRect();"
+       "return [s.textContent,Math.round(parseFloat(getComputedStyle(s).fontSize)/parseFloat(getComputedStyle(c).fontSize)*100)/100,"
+       "Math.abs(pr.height-z.getBoundingClientRect().height)<0.5,sr.top>=pr.top,(sr.top+sr.bottom)/2<(cr.top+cr.bottom)/2-2]})()")
+SUP_WANT = ["4", 0.62, True, True, True]
 # 手順 1 の説明の行の数（文の区切りの改行で必ず 2 行にし、それ以外では折り返さない ―― D0.27）
 PLACE_LINES = ("(function(){const p=document.querySelector('#dhelpbody .hd1').parentElement.querySelector('.hcap');"
                "return [getComputedStyle(p).whiteSpace,Math.round(p.getBoundingClientRect().height/parseFloat(getComputedStyle(p).lineHeight))]})()")
@@ -89,7 +97,8 @@ def run(ui):
     start, rows = dui.page_data()
     day = lambda n: start + datetime.timedelta(days=n - 1)          # noqa: E731
     no = 4
-    low = ui.size[0] <= 360           # 幅 360 では、遊び方がカードに収まらず、カードの中が縦に動く（360×640 は D0.26・360×690 は D0.27 から）
+    # D0.26〜D1.3 は、幅 360 では遊び方がカードに収まらず、カードの中が縦に動いた。D1.4 で文が短くなり、どの画面でも収まる
+    low = False
 
     def at(n, hour=10):
         d = day(n)
@@ -115,14 +124,16 @@ def run(ui):
     ui.check("ページの保存データの形に help が無い", ui.ev("Object.keys(DATA).sort().join(' ')"), "cur days set v")
     click("dhelp")
     ui.check("「?」を押すと出る", ui.ev(SHOWN), True)
-    ui.check("見出しと、10 の文（最初の 1 行・見本の説明 2 つ・^・0 ^ 0・!・0!・ヒント・ギブアップ・毎日 0 時）",
+    ui.check("見出しと、10 の文（最初の 1 行・見本の説明 2 つ・^・0 ^ 0・!・0!・ヒント・ギブアップ・毎日 0 時。D1.4 で言い切りの形に）",
              [ui.ev("document.querySelector('#dhelpsheet h2').textContent"),
               ui.ev("[...document.querySelectorAll('#dhelpbody p:not(.hlink)')].map(e=>e.textContent.trim())")],
              ["遊び方", LINES["ja"]])
-    ui.check("太字と式（式は 2 ^ 3 = 8・0 ^ 0 = 1・4! = 4 × 3 × 2 × 1 = 24・0! = 1）",
+    ui.check("太字と式（式は 3 ^ 4 = 3⁴ = 81・0 ^ 0 = 1・4! = 4 × 3 × 2 × 1 = 24・0! = 1）",
              [ui.ev("[...document.querySelectorAll('#dhelpbody b')].map(e=>e.textContent)"),
               ui.ev("[...document.querySelectorAll('#dhelpbody code')].map(e=>e.textContent)")],
              [BOLD["ja"], CODES])
+    ui.check("3⁴ の 4 は右上に小さく（式の字の 62%）出て、行の高さは変わらず、行からはみ出さない（D1.4）",
+             ui.ev(SUP % ("#dhelpbody", "#dhelpbody")), SUP_WANT)
     ui.check("手順 1 の説明は、文の区切りで改行して、ちょうど 2 行（画面の幅で折り返し位置が変わらない）",
              ui.ev(PLACE_LINES), ["pre-line", 2])
     # ── 見本の盤（D0.16）──
@@ -186,7 +197,7 @@ def run(ui):
               ui.ev("(function(){const r=expr.getBoundingClientRect();"
                     "return !!document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2).closest('#dhelpsheet')})()")],
              [[0, 0, ui.size[0], ui.size[1]], True])
-    ui.check("行はカードの中に収まり、横にはみ出さず、式は折り返さない。中を縦に動かすのは幅 360 だけ",
+    ui.check("行はカードの中に収まり、横にはみ出さず、式は折り返さない。どの画面でも中を縦に動かさない（D1.4）",
              ui.ev("(function(){const b=dhelpbody,a=document.querySelector('#dhelpsheet .dcard').getBoundingClientRect();"
                    "const ps=[...b.querySelectorAll('p')],cs=[...b.querySelectorAll('code')];"
                    "return [ps.every(p=>{const r=p.getBoundingClientRect();return r.left>=a.left&&r.right<=a.right"
@@ -286,8 +297,10 @@ def run(ui):
              ["How to play", LINES["en"], BOLD["en"], ["How to play", "Close"]])
     ui.check("英語: 式は 4 つで、日本語と同じ",
              ui.ev("[...document.querySelectorAll('#dhelpbody code')].map(e=>e.textContent)"), CODES)
+    ui.check("英語: 3⁴ の 4 は右上に小さく出て、行の高さは変わらない",
+             ui.ev(SUP % ("#dhelpbody", "#dhelpbody")), SUP_WANT)
     ui.check("英語: 手順 1 の説明は、文の区切りで改行して、ちょうど 2 行", ui.ev(PLACE_LINES), ["pre-line", 2])
-    ui.check("英語: 行は横にはみ出さず、式は折り返さない。中を縦に動かすのは幅 360 だけ",
+    ui.check("英語: 行は横にはみ出さず、式は折り返さない。どの画面でも中を縦に動かさない（D1.4）",
              ui.ev("(function(){const b=dhelpbody,ps=[...b.querySelectorAll('p')];"
                    "return [ps.every(p=>p.scrollWidth<=p.clientWidth+1),"
                    "[...b.querySelectorAll('code')].every(c=>c.getClientRects().length===1),"
@@ -301,7 +314,7 @@ def run(ui):
     # ══ 収まり: 日本語でも、縦にも横にも動かさずに収まる（文の所が中身より低くない）══
     ui.open(now=at(no), tz=TZ)
     click("dhelp")
-    ui.check("日本語: 遊び方は、幅 360 のほかは縦に動かさずに収まる。横にもはみ出さない",
+    ui.check("日本語: 遊び方は、どの画面でも縦に動かさずに収まる（D1.4）。横にもはみ出さない",
              ui.ev("[dhelpbody.scrollHeight<=dhelpbody.clientHeight+1,document.documentElement.scrollWidth<=innerWidth,"
                    "[...dhelpbody.querySelectorAll('.hdemo')].every(d=>{const r=d.getBoundingClientRect(),b=dhelpbody.getBoundingClientRect();"
                    "return r.left>=b.left&&r.right<=b.right})]"), [not low, True, True])

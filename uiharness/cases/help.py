@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""遊び方（9.5。Web のデイリーの遊び方を手本に作り直した。GAME-SPEC 7-4）。
+"""遊び方（9.5。Web のデイリーの遊び方を手本に作り直した。10.6 で文を短い言い切りに替え、行を減らした。GAME-SPEC 7-4）。
 
 9.5 まではケース look の中にあった（9.6 で分けた。1 ファイル 1 主題）:
   - 並びと文・見本の盤 2 組（Web のデイリーと同じ部品。盤の実物と同じ見た目・同じ動き）・式・アイコン
@@ -18,92 +18,84 @@ V = ("(n=>{const e=document.createElement('i');e.style.color='var('+n+')';"
      "document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c})")
 
 
-# ── 遊び方（9.5）。Web のデイリーの遊び方（DAILY-SPEC 13-10）を手本に作り直した ──
+# ── 遊び方（9.5。10.6 で、短い言い切りと体言止めの文に替え、行を減らした。GAME-SPEC 7-4）──
 HELP_LINES = {
-    "ja": [["P", "4 つの数字を順番どおりに全部使って 10 を作ります。"],
+    "ja": [["P", "4 つの数字を順番どおりに全部使って 10 を作る"],
            ["H3", "計算のきまり"],
-           ["P", "^ は累乗です（2 ^ 3 = 8）"], ["P", "0 ^ 0 は 1 です（0 ^ 0 = 1）"],
-           ["P", "^ は右から計算します。2 ^ 3 ^ 2 は 2 ^ ( 3 ^ 2 )"], ["P", "! は階乗です（4! = 4 × 3 × 2 × 1 = 24）"],
-           ["P", "0! は 1 です（0! = 1）"], ["P", "階乗は 12! まで。3!! とは書けません。( 3! )! と書きます"],
-           ["P", "0 で割る式は正解になりません"],
+           ["P", "^ は累乗　3 ^ 4 = 34 = 81"], ["P", "^ は右から計算　2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )"],
+           ["P", "0 ^ 0 = 1"], ["P", "! は階乗　4! = 4 × 3 × 2 × 1 = 24"], ["P", "0! = 1"],
+           ["P", "階乗は 12! まで。13! 以上は使用不可"],
            ["H3", "操作"],
-           ["P", "置いた記号を式の外へ出すと外れます"], ["P", "置いた記号は、つまんで別の場所へ運べます"],
-           ["P", "演算子は、置いてある演算子の上に重ねると差し替わります"],
-           ["P", "括弧は ( と ) を別々に置きます。相手がいない括弧は赤くなります"],
-           ["P", "タップで置く：設定でオンにすると、記号を押して選び、置き場所を押します。置いた記号は押すと外れます"],
-           ["P", "全部消す：置いた記号をまとめて外します"],
+           ["P", "置く：記号を式の中へドラッグ"], ["P", "外す：置いた記号を式の外へドラッグ"],
+           ["P", "タップで置く：記号を押して選び、置き場所を押す。置いた記号を再度タップで除外"],
            ["H3", "ヒント"],
-           ["P", "ヒント：3 段階です。押すたびに少しずつ答えに近づきます"],
-           ["P", "3段階目の式を押すと、ほかの解き方も見られます。"],
-           ["P", "ヒントの数には限りがあります。挑戦モードで 2 問解くごとに 1 つ増えます"],
+           ["P", "3 段階。1 段階開くごとに 1 つ使用"], ["P", "3 段階目の式を押して、すべての解き方を閲覧可能"],
+           ["P", "挑戦モードで 2 問解くごとに 1 つ獲得"],
            ["H3", "モード"],
-           ["P", "クラシック ・・・ 1000問。だんだん難しくなります"], ["P", "フリープレイ ・・・ ランダムに出題。まだ解いていない問題から出ます。挑戦モードで解いた問題も出ます"],
-           ["P", "挑戦モード ・・・ 100問クリアで解放。かなりの難問です"], ["P", "デイリー ・・・ 1 日 1 問。みんなが同じ問題を解きます"],
+           ["P", "クラシック ・・・ 進むほど難化"], ["P", "フリープレイ ・・・ まだ解いていない問題を優先して出題"],
+           ["P", "挑戦モード ・・・ クラシックとフリープレイで 100 問解くと解放"], ["P", "デイリー ・・・ 1 日 1 問"],
            ["H3", "統計"],
-           ["P", "クラシックの進み：1000 問のうち、解いて先へ進んだ数"],
-           ["P", "挑戦モードの進み：挑戦モードで解いた問題の数。フリープレイで解いても数えません"],
-           ["P", "解いた問題：解いた問題の数。同じ問題は何度解いても 1 回です"],
-           ["P", "平均時間：最近解いた 30 回の、解けるまでの時間の平均。モードは分けません"],
-           ["P", "難易度別クリア数：難易度ごとの解いた回数。解き直しも数えます"],
-           ["P", "最近解いた問題：新しい順に 30 件。押すとその問題が開きます"],
-           ["P", "ヒントの残り：使えるヒントの数。新しい段階を開くと 1 つ減ります"],
-           ["P", "デイリーの結果は、ここには入りません"],
+           ["P", "平均時間：直近 30 問の、解くまでにかかった時間の平均"],
+           ["P", "難易度別クリア数：難易度ごとの解いた回数"],
+           ["P", "最近解いた問題：新しい順に 30 件。押して、もう一度挑戦"],
            ["H3", "デイリー"],
-           ["P", "1 日 1 回だけ解けます"], ["P", "ヒント：共有でもらえます（1 日 2 回まで）"],
-           ["P", "ギブアップ：解答例を見て、その日を終えます"], ["P", "統計：解いた日数・連続日数とカレンダー"],
-           ["P", "毎日 0 時（端末の時刻）に新しい問題になります。"],
-           ["P", "記録はクラシックとは別に数えます。クラシックのヒントは減りません"],
+           ["P", "1 日 1 問"], ["P", "ヒント：共有して獲得。1 日 2 回まで"], ["P", "ギブアップ：解答例を表示"],
+           ["P", "毎日 0 時に更新（端末時刻）"],
            ["H3", "共有コード"],
-           ["P", "問題ごとにコードがあります。友達に送ると同じ問題が開きます。"],
-           ["P", "共有：問題の画面の右上から、コードを送れます"],
-           ["P", "問題の画面の上のコードを押すと、コピーできます"],
-           ["P", "もらったコードは、ホームの欄に入れてひらくを押します"]],
-    "en": [["P", "Make 10 using all four numbers in order."],
+           ["P", "問題ごとに設定された 5 文字のコード"], ["P", "共有：問題の画面の右上から、コードを送信"],
+           ["P", "コピー：問題の画面の上のコードをタップ"], ["P", "ひらく：問題コードをホームの欄に入れて「ひらく」"]],
+    "en": [["P", "Make 10 using all four numbers in order"],
            ["H3", "Rules"],
-           ["P", "^ is power (2 ^ 3 = 8)"], ["P", "0 ^ 0 is 1 (0 ^ 0 = 1)"],
-           ["P", "^ is evaluated right to left. 2 ^ 3 ^ 2 means 2 ^ ( 3 ^ 2 )"],
-           ["P", "! is factorial (4! = 4 × 3 × 2 × 1 = 24)"], ["P", "0! is 1 (0! = 1)"],
-           ["P", "Factorials go up to 12!. You can't write 3!!; write ( 3! )!"], ["P", "Dividing by 0 never counts as correct"],
+           ["P", "^ is power · 3 ^ 4 = 34 = 81"], ["P", "^ goes right to left · 2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )"],
+           ["P", "0 ^ 0 = 1"], ["P", "! is factorial · 4! = 4 × 3 × 2 × 1 = 24"], ["P", "0! = 1"],
+           ["P", "Factorials up to 12!. 13! and above not allowed"],
            ["H3", "Controls"],
-           ["P", "Drag a placed symbol out to remove it."], ["P", "Drag a placed symbol to move it to another spot."],
-           ["P", "Drop an operation on top of another to replace it."],
-           ["P", "Place ( and ) separately. Unmatched parentheses turn red."],
-           ["P", "Tap to place · Turn it on in Settings, tap a symbol, then tap a spot. Tap a placed symbol to remove it."],
-           ["P", "Clear all · Removes every placed symbol"],
+           ["P", "Place · Drag a symbol into the expression"], ["P", "Remove · Drag a placed symbol out of the expression"],
+           ["P", "Tap to place · Tap a symbol, then tap a spot. Tap a placed symbol again to remove it"],
            ["H3", "Hints"],
-           ["P", "Hint · 3 steps, each a little closer to the answer"],
-           ["P", "In step 3, tap the expression to see other solutions."],
-           ["P", "Hints are limited. You get one for every 2 Challenge puzzles you solve."],
+           ["P", "3 steps. Each new step uses one hint"], ["P", "In step 3, tap the expression to see every solution"],
+           ["P", "Get one for every 2 Challenge puzzles solved"],
            ["H3", "Modes"],
-           ["P", "Classic — 1000 puzzles that get harder as you go"], ["P", "Free Play — random puzzles, unsolved ones first. Challenge puzzles you've solved show up too"],
-           ["P", "Challenge — unlocks after 100 clears. Very tough puzzles"],
-           ["P", "Daily — one puzzle a day, the same for everyone"],
+           ["P", "Classic — Harder as you go"], ["P", "Free Play — Unsolved puzzles first"],
+           ["P", "Challenge — Unlocks after 100 solves in Classic and Free Play"], ["P", "Daily — One puzzle a day"],
            ["H3", "Stats"],
-           ["P", "Classic progress · How many of the 1000 puzzles you've finished"],
-           ["P", "Challenge progress · Puzzles solved in Challenge mode. Free Play solves don't count"],
-           ["P", "Puzzles solved · Each puzzle counts once, however many times you solve it"],
-           ["P", "Avg. time · Average time of your last 30 solves, all modes together"],
-           ["P", "Clears by difficulty · Every solve by difficulty, re-solves included"],
-           ["P", "Recently solved · Your last 30 solves, newest first. Tap one to open it"],
-           ["P", "Hints left · Hints you can still use. Each new step uses one"],
-           ["P", "Daily results are not counted here."],
+           ["P", "Avg. time · Average solve time of your last 30 puzzles"],
+           ["P", "Clears by difficulty · Solves per difficulty"],
+           ["P", "Recently solved · Your last 30, newest first. Tap one to try again"],
            ["H3", "Daily"],
-           ["P", "One try a day."], ["P", "Hint · Share to get one (up to 2 a day)"],
-           ["P", "Give up · See a solution and end the day's puzzle"], ["P", "Stats · Days solved, streaks and a calendar"],
-           ["P", "A new puzzle every day at midnight, your local time."],
-           ["P", "Daily results are counted separately from Classic. Your Classic hints are not used."],
+           ["P", "One puzzle a day"], ["P", "Hint · Share to get one. Up to 2 a day"], ["P", "Give up · Shows a solution"],
+           ["P", "New puzzle every day at midnight (your local time)"],
            ["H3", "Share codes"],
-           ["P", "Every puzzle has a code. Send it to a friend to open the same puzzle."],
+           ["P", "Every puzzle has its own 5-character code"],
            ["P", "Share · Send the code from the top right of the puzzle screen"],
-           ["P", "Tap the code at the top of the puzzle screen to copy it"],
-           ["P", "To open a code you got, enter it on Home and tap Open"]],
+           ["P", "Copy · Tap the code at the top of the puzzle screen"],
+           ["P", "Open · Enter a code on Home and tap Open"]],
 }
+# 太字（10.6）: 各行の「：」（英語は「 · 」）の前の名前・モードの名前・決まりの要
+HELP_BOLD = {"ja": ["^ は累乗", "^ は右から計算", "! は階乗", "階乗は 12! まで", "置く", "外す", "タップで置く",
+                    "クラシック", "フリープレイ", "挑戦モード", "デイリー", "平均時間", "難易度別クリア数", "最近解いた問題",
+                    "ヒント", "ギブアップ", "共有", "コピー", "ひらく"],
+             "en": ["^ is power", "^ goes right to left", "! is factorial", "Factorials up to 12!", "Place", "Remove", "Tap to place",
+                    "Classic", "Free Play", "Challenge", "Daily", "Avg. time", "Clears by difficulty", "Recently solved",
+                    "Hint", "Give up", "Share", "Copy", "Open"]}
 # 見本の 2 組 [手順の番号, 図の名前, 説明]（Web と同じ文）
-HELP_FIGS = {"ja": [["1", "見本: 8 7 5 2 の、8 と 7 のあいだに − を置く", "記号を数字のあいだへドラッグして置きます\n（設定でタップ配置にもできます）"],
-                    ["2", "見本: ( 8 − 7 ) × 5 × 2 は、括弧の中から計算して 10。正解", "括弧の中から先に計算します。10 になれば正解です"]],
+HELP_FIGS = {"ja": [["1", "見本: 8 7 5 2 の、8 と 7 のあいだに − を置く", "記号を数字のあいだへドラッグして置く\n（設定でタップ配置にもできる）"],
+                    ["2", "見本: ( 8 − 7 ) × 5 × 2 は、括弧の中から計算して 10。正解", "括弧の中から先に計算。10 になれば正解"]],
              "en": [["1", "Example: placing − between 8 and 7 in 8 7 5 2", "Drag a symbol between the numbers\n(or turn on Tap to place in Settings)"],
                     ["2", "Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved!",
-                     "Parentheses are calculated first. Make 10 and it's solved"]]}
+                     "Parentheses first. Make 10 and it's solved"]]}
+# 3⁴ の 4（<sup>。10.6）: [字, 式の字に対する大きさ, その行の高さが 0 ^ 0 の行と同じか, 行の上に収まるか, 中心が式の字の中心より 2px 以上上か]
+SUP = ("(function(){const s=document.querySelector('#help code sup'),c=s.parentElement,p=c.closest('p'),"
+       "z=[...document.querySelectorAll('#help p')].find(e=>e.textContent.trim()==='0 ^ 0 = 1'),"
+       "sr=s.getBoundingClientRect(),cr=c.getBoundingClientRect(),pr=p.getBoundingClientRect();"
+       "return [s.textContent,Math.round(parseFloat(getComputedStyle(s).fontSize)/parseFloat(getComputedStyle(c).fontSize)*100)/100,"
+       "Math.abs(pr.height-z.getBoundingClientRect().height)<0.5,sr.top>=pr.top,(sr.top+sr.bottom)/2<(cr.top+cr.bottom)/2-2]})()")
+SUP_WANT = ["4", 0.62, True, True, True]
+# 文の中の数と、コードの値（10.6）。文がコードとずれたらここで止まる
+NUMS = ("[AVG_RECENT,CHAL_AT,CHAL_REWARD_N,codeOf(COURSE[0]).length,"
+        "fct(R(12n))!==null&&fct(R(13n))===null,(()=>{const o=shareCount,u=hintUsed;shareCount=9;hintUsed=0;"
+        "const n=hintLeft();shareCount=o;hintUsed=u;return n})()]")
+NUMS_WANT = [30, 100, 2, 5, True, 2]
 # 遊び方の並び: 見出し（H3）と文（P。見本の説明は .hfig の中なので入らない）
 HELP_SEQ = "[...$('help').children].filter(e=>e.tagName==='P'||e.tagName==='H3').map(e=>[e.tagName,e.textContent.trim()])"
 HD = "document.getAnimations().filter(a=>(a.animationName||'').startsWith('hd-'))"
@@ -158,6 +150,10 @@ def sheet(ui):
                         "f.querySelector('.hdemo').getAttribute('aria-label'),f.querySelector('.hcap').textContent])"),
                   ui.ev("[1,2,3].map(i=>$('help').children[i].tagName+'.'+$('help').children[i].className).join('|')")],
                  [HELP_FIGS[lang], "P.|DIV.hfig|DIV.hfig"])
+        ui.check("遊び方（%s）: 太字は、名前・モードの名前・決まりの要だけ（10.6）" % lang,
+                 ui.ev("[...document.querySelectorAll('#help p b')].map(e=>e.textContent)"), HELP_BOLD[lang])
+        ui.check("遊び方（%s）: 3⁴ の 4 は右上に小さく（式の字の 62%%）出て、行の高さは変わらず、行からはみ出さない（10.6）" % lang,
+                 ui.ev(SUP), SUP_WANT)
         ui.check("遊び方（%s）: 手順 1 の説明は、文の区切りで改行して、ちょうど 2 行" % lang,
                  ui.ev("(function(){const p=document.querySelector('#help .hd1').parentElement.querySelector('.hcap');"
                        "return [getComputedStyle(p).whiteSpace,Math.round(p.getBoundingClientRect().height/parseFloat(getComputedStyle(p).lineHeight))]})()"),
@@ -184,9 +180,9 @@ def sheet(ui):
                     ui.c.metrics(360, 690)
     ui.open()
     ui.ev("go('help')")
-    ui.check("式（Web と同じ 4 つと、^ は右から・12! の式）",
+    ui.check("式（Web と同じ 4 つと、^ は右からの式。textContent なので 3⁴ は 34。10.6）",
              ui.ev("[...document.querySelectorAll('#help code')].map(e=>e.textContent)"),
-             ["2 ^ 3 = 8", "0 ^ 0 = 1", "2 ^ 3 ^ 2", "2 ^ ( 3 ^ 2 )", "4! = 4 × 3 × 2 × 1 = 24", "0! = 1", "3!!", "( 3! )!"])
+             ["3 ^ 4 = 34 = 81", "2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )", "0 ^ 0 = 1", "4! = 4 × 3 × 2 × 1 = 24", "0! = 1"])
     ui.check("式は本文と同じ書体の太字で、折り返さない（Web と同じ）",
              ui.ev("(function(){const c=getComputedStyle(document.querySelector('#help code')),p=getComputedStyle(document.querySelector('#help p'));"
                    "return [c.whiteSpace,c.fontWeight,c.fontFamily===p.fontFamily]})()"), ["nowrap", "700", True])
@@ -194,9 +190,11 @@ def sheet(ui):
              ui.ev("(function(){const s=getComputedStyle(document.querySelector('#help p'));"
                    "return [s.fontSize,Math.round(parseFloat(s.lineHeight)*100)/100,s.opacity,s.marginBottom]})()"),
              ["13px", 22.75, "0.85", "6px"])
-    ui.check("アイコン付きの行の絵柄は、本物のボタンと同じ（全部消す・ヒント・デイリーのヒント・ギブアップ・統計・共有）",
-             ui.ev("[['hi-clear','clear'],['hi-hint','hint'],['hi-dhint','hint'],['hi-giveup','dgiveup'],['hi-dstats','dstats'],['hi-share','share']]"
-                   ".map(([a,b])=>$(a).innerHTML===$(b).querySelector('svg').outerHTML)"), [True] * 6)
+    ui.check("アイコン付きの行は 3 つ（デイリーのヒント・ギブアップ・共有。10.6）で、絵柄は本物のボタンと同じ",
+             ui.ev("[[...document.querySelectorAll('#help p.hico')].map(p=>p.querySelector('.hi').id),"
+                   "[['hi-hint','hint'],['hi-giveup','dgiveup'],['hi-share','share']]"
+                   ".map(([a,b])=>$(a).innerHTML===$(b).querySelector('svg').outerHTML)]"),
+             [["hi-hint", "hi-giveup", "hi-share"], [True] * 3])
     ui.check("図の中身は読み上げから隠してある・見本は触れない（pointer-events:none）",
              ui.ev("[[...document.querySelectorAll('#help .hdemo')].every(d=>d.getAttribute('role')==='img'&&[...d.children].every(c=>c.getAttribute('aria-hidden')==='true')),"
                    "getComputedStyle(document.querySelector('#help .hdemo')).pointerEvents]"), [True, "none"])
@@ -295,21 +293,21 @@ def title_row(ui, size):
 
 
 def stats_section(ui):
-    """遊び方の統計の節（9.9）。モードの節のすぐ後。項目の名前は統計の画面と同じ文（辞書を引く）、
-    文の中の数（30 件・1000 問）はコードの数え方と同じ。文が統計の画面とずれたらここで止まる"""
+    """遊び方の統計の節（9.9。10.6 で 3 行に）。モードの節のすぐ後。項目の名前は統計の画面と同じ文（辞書を引く）。
+    文の中の数（30・100・2・5・12!・1 日 2 回）はコードの値と同じ。文がコードや統計の画面とずれたらここで止まる"""
     for lang in ("ja", "en"):
         ui.open(lang=lang)
         ui.ev("go('help')")
         got = ui.ev("(()=>{const h=[...document.querySelectorAll('#help h3')],i=h.findIndex(e=>e.textContent===t('help.sec_stats'));"
                     "const ps=[];let e=h[i]&&h[i].nextElementSibling;while(e&&e.tagName==='P'){ps.push(e);e=e.nextElementSibling}"
                     "return [h.map(e=>e.textContent),i>0&&h[i-1].textContent===t('help.sec_modes'),"
-                    "ps.slice(0,7).map(p=>(p.querySelector('b')||{}).textContent),"
-                    "['stats.course','stats.chal','stats.solved','stats.avg','stats.by_level','stats.recent','stats.hints'].map(k=>t(k)),"
-                    "ps.length,[AVG_RECENT,COURSE.length]]})()")
-        ui.check("遊び方（%s）: 統計の節はモードの節のすぐ後・8 行（9.9）" % lang, [got[1], got[4]], [True, 8])
+                    "ps.map(p=>(p.querySelector('b')||{}).textContent),"
+                    "['stats.avg','stats.by_level','stats.recent'].map(k=>t(k)),ps.length]})()")
+        ui.check("遊び方（%s）: 統計の節はモードの節のすぐ後・3 行（10.6）" % lang, [got[1], got[4]], [True, 3])
         ui.check("遊び方（%s）: 統計の節の各行の太字は、統計の画面の名前と同じ文（同じ並び）" % lang, got[2], got[3])
-        ui.check("遊び方（%s）: 文の中の数は、平均時間と最近解いた問題の 30・クラシックの 1000（コードの AVG_RECENT・COURSE の数）" % lang,
-                 got[5], [30, 1000])
+    ui.open()
+    ui.check("遊び方の文の中の数は、コードの値と同じ（平均時間の 30・挑戦の解放 100・挑戦 2 問でヒント 1 つ・"
+             "コード 5 文字・階乗は 12! まで・デイリーのヒントは 1 日 2 回まで）", ui.ev(NUMS), NUMS_WANT)
     # 最近解いた問題の一覧は 30 件まで（履歴は 100 件まで持つ）
     ui.open(STATS_SAVE)
     ui.ev("go('stats')")

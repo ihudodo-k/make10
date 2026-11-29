@@ -7,7 +7,7 @@
      上のバー・トースト・読み出し行・入力欄の薄い字・統計の名前は、個別にも測る
   3. ヒントのラベル: 英語はコロンを持たず、中身との間を CSS の余白で空ける（日本語は「：」のまま・余白 0）。
      縮小の計算が持つ幅と空き（HINT_TEXT.labelEm / labelGap）が、言語ごとの実際の値と合っている
-  4. 遊び方の「計算のきまり」の先頭 2 行（^ は累乗・! は階乗。日本語の画面にも出る）。式は折り返さない
+  4. 遊び方の「計算のきまり」の 6 行（10.6 で言い切りの形に。日本語の画面にも出る）。式は折り返さない
   5. 設定の「自動」の値は、今どちらの言語かを括弧で出す
   6. 英語の区切りは「 · 」（正解カードの詳細行。日本語は全角の空白のまま）
 
@@ -225,18 +225,16 @@ def run(ui):
 
     # ── 遊び方の「計算のきまり」（7.7 で ^ と !、8.5 で 0! を足した。9.5 で Web のデイリーの 4 行を写し、
     #    記号の意味の行のすぐ後にその記号の特別な場合を置く並びにした。日本語にも出る）
-    RULES = {"ja": ["^ は累乗です（2 ^ 3 = 8）", "0 ^ 0 は 1 です（0 ^ 0 = 1）", "^ は右から計算します。2 ^ 3 ^ 2 は 2 ^ ( 3 ^ 2 )",
-                    "! は階乗です（4! = 4 × 3 × 2 × 1 = 24）", "0! は 1 です（0! = 1）",
-                    "階乗は 12! まで。3!! とは書けません。( 3! )! と書きます", "0 で割る式は正解になりません"],
-             "en": ["^ is power (2 ^ 3 = 8)", "0 ^ 0 is 1 (0 ^ 0 = 1)",
-                    "^ is evaluated right to left. 2 ^ 3 ^ 2 means 2 ^ ( 3 ^ 2 )",
-                    "! is factorial (4! = 4 × 3 × 2 × 1 = 24)", "0! is 1 (0! = 1)",
-                    "Factorials go up to 12!. You can't write 3!!; write ( 3! )!", "Dividing by 0 never counts as correct"]}
+    #    10.6 で短い言い切りに替え、^ は右から の行を ^ は累乗 の次にし、0 で割る の行を消した。3⁴ は textContent で 34）
+    RULES = {"ja": ["^ は累乗　3 ^ 4 = 34 = 81", "^ は右から計算　2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )", "0 ^ 0 = 1",
+                    "! は階乗　4! = 4 × 3 × 2 × 1 = 24", "0! = 1", "階乗は 12! まで。13! 以上は使用不可"],
+             "en": ["^ is power · 3 ^ 4 = 34 = 81", "^ goes right to left · 2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )", "0 ^ 0 = 1",
+                    "! is factorial · 4! = 4 × 3 × 2 × 1 = 24", "0! = 1", "Factorials up to 12!. 13! and above not allowed"]}
     for lang in ("ja", "en"):
         want = RULES[lang]
         ui.open(lang=lang)
         ui.ev("go('help')")
-        ui.check("遊び方（%s）:「計算のきまり」は 7 行（^・0 ^ 0・^ は右から・!・0!・12! まで・0 で割る）" % lang, ui.ev(
+        ui.check("遊び方（%s）:「計算のきまり」は 6 行（^・^ は右から・0 ^ 0・!・0!・12! まで。10.6）" % lang, ui.ev(
             "(()=>{const h=[...document.querySelectorAll('#help h3')].find(x=>x.textContent===t('help.sec_rules'));"
             "const out=[];for(let e=h.nextElementSibling;e&&e.tagName!=='H3';e=e.nextElementSibling)out.push(e.textContent.trim());"
             "return out})()"), want)
@@ -257,8 +255,8 @@ def run(ui):
                     "const a=__over();h.scrollTop=9999;const b=__over();h.scrollTop=0;"
                     "return [cs.length,wrap,out,a.concat(b),h.scrollWidth>h.clientWidth,"
                     "document.documentElement.scrollWidth>innerWidth]})()")
-                ui.check("遊び方（%s%s）: 式 8 つがどれも折り返さず、行からも画面からもはみ出さない・横に動かない"
-                         % (lang, tag), r, [8, [], [], [], False, False])
+                ui.check("遊び方（%s%s）: 式 5 つがどれも折り返さず、行からも画面からもはみ出さない・横に動かない"
+                         % (lang, tag), r, [5, [], [], [], False, False])
             finally:
                 if size:
                     ui.c.metrics(360, 690)
