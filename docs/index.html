@@ -704,6 +704,9 @@ button.pressed,[role="button"].pressed{opacity:.5}
 .rcol .rv .ru{font-size:12px;color:var(--dim);margin-left:4px}
 .rcol .rv .ru:empty{display:none}
 .rcol .rn{font-size:11.5px;line-height:17px;color:var(--dim)}
+/* 3 日連続でヒントの一言（10.8。本編だけ）。3 列の下に 1 行。空なら出さない */
+.rcols .rnote{grid-column:1/-1;margin-top:6px;font-size:11.5px;line-height:17px;color:var(--dim)}
+.rcols .rnote:empty{display:none}
 #solbox{margin:0 12px}
 #solbox .hintrow{min-height:var(--hintBtnH)}
 .rshare{align-self:center;width:168px;height:var(--btnW);padding:0;display:flex;align-items:center;justify-content:center;
@@ -899,6 +902,8 @@ button.pressed,[role="button"].pressed{opacity:.5}
         <div class="rcol"><div class="rv"><b id="r-time"></b></div><div class="rn" data-i18n="daily.result_time"></div></div>
         <div class="rcol"><div class="rv"><b id="r-hints"></b><span class="ru" id="r-hints-u"></span></div><div class="rn" data-i18n="daily.result_hints"></div></div>
         <div class="rcol"><div class="rv"><b id="r-streak"></b><span class="ru" id="r-streak-u"></span></div><div class="rn" data-i18n="daily.result_streak"></div></div>
+        <!-- 3 日連続でヒント（10.8。本編だけ。試作の案: DREW_NOTE が true のときだけ出す）-->
+        <div class="rnote" id="r-note"></div>
       </div>
       <!-- 結果を共有（9.1。Web と同じ）-->
       <button id="rshare" class="rshare"><span id="rshare-ic"></span><span data-i18n="daily.share_result"></span></button>
@@ -991,7 +996,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
     <p data-i18n-html="help.m2_html"></p>
     <p data-i18n-html="help.m3_html"></p>
     <p data-i18n-html="help.m4_html"></p>
-    <!-- 統計（9.9。10.6 で 3 行に）。太字の名前は統計の画面と同じ文。数え方は renderStats()・win()・record() と同じ（GAME-SPEC 9-2）-->
+    <!-- 統計（9.9。10.6 で 3 行・10.7 で 4 行に）。太字の名前は統計の画面と同じ文。数え方は renderStats()・win()・record() と同じ（GAME-SPEC 9-2）-->
     <h3 data-i18n="help.sec_stats"></h3>
     <p data-i18n-html="help.st_avg_html"></p>
     <p data-i18n-html="help.st_hints_used_html"></p>
@@ -1002,6 +1007,8 @@ button.pressed,[role="button"].pressed{opacity:.5}
     <p data-i18n="help.daily_once"></p>
     <p class="hico"><span class="hi" id="hi-hint" aria-hidden="true"></span><span data-i18n-html="daily.help_hint_html"></span></p>
     <p class="hico"><span class="hi" id="hi-giveup" aria-hidden="true"></span><span data-i18n-html="daily.help_giveup_html"></span></p>
+    <!-- 3 日連続でヒント（10.8。本編だけ。Web のデイリーの遊び方には無い）-->
+    <p data-i18n="help.daily_reward"></p>
     <p data-i18n="daily.help_4"></p>
     <!-- 共有コード（9.5。9.4 までホームの欄の下にあった注記の文を、ここへ移した）-->
     <h3 data-i18n="help.sec_code"></h3>
@@ -1092,7 +1099,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="10.7";
+const APP_VERSION="10.8";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1240,6 +1247,11 @@ const STR_APP={ja:{
   "toast.share_copied":"共有の文面をコピーしました",
   "toast.copy_failed":"コピーできません　{code}",
   "toast.hint_reward":"ヒント +1（残り {stock}）",
+  "toast.daily_reward":{other:"デイリー {d} 日連続！ ヒント +{n}"},
+  "toast.daily_reward_n":{other:"デイリーの連続日数で ヒント +{n}"},
+  "daily.reward_left":{other:"あと {n} 日で ヒント +1"},
+  "daily.reward_got":{other:"{n} 日連続で ヒント +1"},
+  "help.daily_reward":"3 日連続で解くごとに、クラシックのヒントを 1 つ獲得",
   "toast.chal_end":"挑戦モードは全問出題しました（クリア {done}/{total}）",
   "toast.chal_locked":{other:"あと {n} 問解くと解放されます\n（クラシック・フリープレイ）"},
   "toast.reset":"リセットしました",
@@ -1408,6 +1420,11 @@ en:{
   "toast.share_copied":"Share text copied!",
   "toast.copy_failed":"Couldn't copy · {code}",
   "toast.hint_reward":"Hint +1 ({stock} left)",
+  "toast.daily_reward":{one:"{d}-day Daily streak! Hint +{n}",other:"{d}-day Daily streak! Hint +{n}"},
+  "toast.daily_reward_n":{one:"Daily streak bonus · Hint +{n}",other:"Daily streak bonus · Hint +{n}"},
+  "daily.reward_left":{one:"{n} more day to Hint +1",other:"{n} more days to Hint +1"},
+  "daily.reward_got":{one:"{n}-day streak · Hint +1",other:"{n}-day streak · Hint +1"},
+  "help.daily_reward":"Get one Classic hint for every 3-day streak",
   "toast.chal_end":"All Challenge puzzles played ({done}/{total} cleared)",
   "toast.chal_locked":{one:"Solve {n} more puzzle to unlock\n(Classic or Free Play)",other:"Solve {n} more puzzles to unlock\n(Classic or Free Play)"},
   "toast.reset":"Progress reset",
@@ -41473,6 +41490,10 @@ const G={ci:0,cleared:0,tap:false,fact:false,vib:true,easy:false,theme:'ai',
   hints:{},
   // ヒントの残数。段階を「初めて」開くたびに 1 減る（見返しは無料。GAME-SPEC 5-4）
   hintStock:HINT_START,
+  // デイリーの連続でもう渡した数（10.8）。デイリーの記録から数えた「達成」（DREW_EVERY 日連続に届いた回数）のうち、
+  // ヒントに替えた分。null は「まだ数えていない」―― 最初に数えたときの達成をそのまま入れて、それより前の分は渡さない
+  // （chalRem と同じ「導入時点より後だけ」）。「進捗をリセット」では戻さない（デイリーの記録は消えないので、戻すと二度渡す）
+  dRew:null,
   // 言語（7.6）。"auto"（端末の言語に合わせる）/ "ja" / "en"。設定のスイッチと同じ扱いで、
   // 「進捗をリセット」では戻さない
   lang:"auto"};
@@ -41543,6 +41564,8 @@ function load(){
       // キーごとに明示代入する作りなので、保存データに残っていても G には入らない。
       // 次の save() で JSON からも消える（列挙して捨てる処理は要らない）
       G.chalRem=(s.chalRem===1)?1:0;
+      // 10.8 で追加。項目が無い（か、数でない）保存データは null で始め、最初の dlyReward() が今の達成を入れる
+      G.dRew=Number.isInteger(s.dRew)&&s.dRew>=0?s.dRew:null;
     }
   }catch(e){}
 }
@@ -42465,6 +42488,7 @@ $("reset").onclick=()=>{
     // デイリーの記録（make10.daily.v1）は別のキーなので消さない（GAME-SPEC 9 章）。
     // 10.4 で swap（クラシックの「別の問題」の差し替え）も空にした。残すと、やり直したクラシックの差し替えた位置で前の問題が出ていた。
     // 開発者モードの印 dev は残す
+    // 10.8: デイリーの連続で渡した数 dRew は戻さない（デイリーの記録は残るので、戻すと前に渡した分をもう一度渡す）
     G.ci=0;G.cleared=0;G.seen=[];G.swap={};G.stats={n:0,sec:0,band:{}};G.hist=[];G.chalDone=[];G.chalShown=[];G.freeChal=[];G.chalRem=0;G.hints={};G.hintStock=HINT_START;save();
     delete b.dataset.armed;s.textContent=t("settings.reset");toast(t("toast.reset"));return}
   b.dataset.armed="1";s.textContent=t("settings.reset_confirm");
@@ -43314,6 +43338,38 @@ function dlyStreak(no){
   let k=0;while(d[n]&&d[n].r==="s"){k++;n--}
   return k;
 }
+/* ── デイリーの連続でヒント（10.8。試作。本編だけ。Web のデイリーは何もしない）──
+   達成 = デイリーの記録の、解いた日（r="s"）が続いた区間ごとの「長さ ÷ DREW_EVERY（切り捨て）」の合計。
+   連続日数が 3・6・9… 日に届いた回数と同じ。ギブアップの日・解いていない日で区間は切れる。Web で解いた日も同じ記録なので数える。
+   数えるのは今日（端末の日付）までの日だけ（時計を進めて解いた先の日は、時計を戻すと数えない）。
+   記録が増えても達成は減らない（区間がつながっても、切り捨ての合計は増えるか同じ）ので、渡した数 G.dRew との差だけを渡す。
+   達成が G.dRew より少なくなっても G.dRew は下げない（同じ達成を二度渡さない）*/
+const DREW_EVERY=3;
+let DREW_NOTE=false;      // 結果の画面の一言（「あと N 日で ヒント +1」）を出すか。試作の 2 案（出す・出さない）
+function dlyRewardDue(){
+  const last=Math.min(dlyToday().no,DAILY_DAYS.length);
+  let n=0,run=0;
+  for(let k=1;k<=last;k++){const r=DATA.days[k];if(r&&r.r==="s"){run++;if(run%DREW_EVERY===0)n++}else run=0}
+  return n;
+}
+/* まだ渡していない分を渡し、トーストで知らせる。渡した数を返す。DATA は読んだ後で呼ぶ（dlyHome()・dlySolved()）*/
+function dlyReward(){
+  const due=dlyRewardDue();
+  // 古い保存データ・初めて: 今の達成から数え始める。ここでは保存しない（読み込みで保存 JSON を書き換えない。9-1）。
+  // 次に保存したときに入る。それまでに Web で達成が増えると、その分は数え始めに入る（渡らない）
+  if(!Number.isInteger(G.dRew)){G.dRew=due;return 0}
+  const n=due-G.dRew;
+  if(n<=0)return 0;
+  G.dRew=due;G.hintStock+=n;save();
+  const td=dlyToday(), st=dlyStreak(td.no);
+  toast(st>0&&st%DREW_EVERY===0?t("toast.daily_reward",{d:st,n}):t("toast.daily_reward_n",{n}));
+  return n;
+}
+/* 結果の画面の一言（DREW_NOTE）。連続日数 st が DREW_EVERY の倍数なら「N 日連続で ヒント +1」、ほかは「あと N 日で ヒント +1」*/
+function dlyRewardNote(st){
+  if(!DREW_NOTE)return "";
+  return st>0&&st%DREW_EVERY===0?t("daily.reward_got",{n:st}):t("daily.reward_left",{n:DREW_EVERY-st%DREW_EVERY});
+}
 /* 月日と曜日（Web の drawTop() と同じ整え方）*/
 const dlyDateVars=day=>{const x=new Date(day.y,day.m-1,day.d,12);
   return{md:new Intl.DateTimeFormat(LANG,DATE_FMT[LANG]).format(x),wd:new Intl.DateTimeFormat(LANG,{weekday:"short"}).format(x)}};
@@ -43328,6 +43384,7 @@ function dlyHome(){
     :!r?""
     :r.r==="s"?t("home.daily_solved",{time:fmtTime(r.t),n:dlyStreak(td.no)})
     :t("home.daily_gaveup");
+  dlyReward();               // Web のデイリーで解いた日も、ここで数える（10.8）
 }
 /* 問題画面の上のバーの 2 行目「#31　11月25日（水）」*/
 function dlyTop(){const v=dlyDateVars(TODAY);$("pday").innerHTML=t("daily.top_date_html",{no:PUZZLE.no,md:v.md,wd:v.wd})}
@@ -43357,6 +43414,7 @@ function dlySolved(){
   dlyAggSend(PUZZLE.no);
   if(G.vib)navigator.vibrate?.(16);
   setTimeout(dlyShowResult,260);
+  setTimeout(dlyReward,900);          // 3 日連続でヒント（10.8）。結果の画面が出てから知らせる
 }
 function dlyGiveUp(){
   if(!dlyOn()||!playing())return;
@@ -43393,6 +43451,7 @@ function dlyShowResult(redraw){
   $("r-hints").textContent=rec.h;$("r-hints-u").textContent=t("daily.unit_times",{n:rec.h});
   const st=streakNow();
   $("r-streak").textContent=st;$("r-streak-u").textContent=t("daily.unit_day",{n:st});
+  $("r-note").textContent=dlyRewardNote(st);
   $("result").classList.remove("hide");
   dlySolAt=0;dlyDrawSols();
   drawAgg();
