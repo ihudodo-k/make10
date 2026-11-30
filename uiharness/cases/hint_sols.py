@@ -403,7 +403,7 @@ def run(ui):
     ui.click("back")
     ui.click("gear")
     ui.click("go-help")
-    ui.check("遊び方の「ヒント」に、段階 3 の式を押すとすべての解き方が見られることが書いてある（10.6 の文）",
-             ui.ev("$('help').textContent.indexOf('3 段階目の式を押して、すべての解き方を閲覧可能')>=0"), True)
+    ui.check("遊び方の「ヒント」に、段階 3 の式をタップで全解答を表示と書いてある（10.6 の文）",
+             ui.ev("$('help').textContent.indexOf('3 段階目の式をタップで、全解答を表示')>=0"), True)
     ui.check("問題画面はスクロールしない", ui.scrolls(), False)
     ui.check_no_errors()

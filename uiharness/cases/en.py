@@ -227,14 +227,15 @@ def run(ui):
     #    記号の意味の行のすぐ後にその記号の特別な場合を置く並びにした。日本語にも出る）
     #    10.6 で短い言い切りに替え、^ は右から の行を ^ は累乗 の次にし、0 で割る の行を消した。3⁴ は textContent で 34）
     RULES = {"ja": ["^ は累乗　3 ^ 4 = 34 = 81", "^ は右から計算　2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )", "0 ^ 0 = 1",
-                    "! は階乗　4! = 4 × 3 × 2 × 1 = 24", "0! = 1", "階乗は 12! まで。13! 以上は使用不可"],
+                    "! は階乗　4! = 4 × 3 × 2 × 1 = 24", "0! = 1", "階乗は 12! まで。13! 以上は使用不可", "0 での割り算は不可"],
              "en": ["^ is power · 3 ^ 4 = 34 = 81", "^ goes right to left · 2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )", "0 ^ 0 = 1",
-                    "! is factorial · 4! = 4 × 3 × 2 × 1 = 24", "0! = 1", "Factorials up to 12!. 13! and above not allowed"]}
+                    "! is factorial · 4! = 4 × 3 × 2 × 1 = 24", "0! = 1", "Factorials up to 12!. 13! and above not allowed",
+                    "Division by 0 not allowed"]}
     for lang in ("ja", "en"):
         want = RULES[lang]
         ui.open(lang=lang)
         ui.ev("go('help')")
-        ui.check("遊び方（%s）:「計算のきまり」は 6 行（^・^ は右から・0 ^ 0・!・0!・12! まで。10.6）" % lang, ui.ev(
+        ui.check("遊び方（%s）:「計算のきまり」は 7 行（^・^ は右から・0 ^ 0・!・0!・12! まで・0 で割る。10.6）" % lang, ui.ev(
             "(()=>{const h=[...document.querySelectorAll('#help h3')].find(x=>x.textContent===t('help.sec_rules'));"
             "const out=[];for(let e=h.nextElementSibling;e&&e.tagName!=='H3';e=e.nextElementSibling)out.push(e.textContent.trim());"
             "return out})()"), want)

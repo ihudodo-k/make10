@@ -968,6 +968,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
     <p data-i18n-html="daily.help_fac_html"></p>
     <p data-i18n-html="daily.help_zero_fac_html"></p>
     <p data-i18n-html="help.r3_html"></p>
+    <p data-i18n="help.r_div"></p>
     <h3 data-i18n="help.sec_controls"></h3>
     <p data-i18n-html="help.c_place_html"></p>
     <p data-i18n-html="help.c2_html"></p>
@@ -1277,8 +1278,9 @@ const STR_APP={ja:{
   "help.sec_rules":"計算のきまり",
   "help.r1_html":"<b>^ は右から計算</b>　<code>2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )</code>",
   "help.r3_html":"<b>階乗は 12! まで</b>。13! 以上は使用不可",
+  "help.r_div":"0 での割り算は不可",
   "help.sec_modes":"モード",
-  "help.m1_html":"<b>クラシック</b> ・・・ 進むほど難化",
+  "help.m1_html":"<b>クラシック</b> ・・・ 進むほど高難度",
   "help.m2_html":"<b>フリープレイ</b> ・・・ まだ解いていない問題を優先して出題",
   "help.m3_html":"<b>挑戦モード</b> ・・・ クラシックとフリープレイで 100 問解くと解放",
   "help.m4_html":"<b>デイリー</b> ・・・ 1 日 1 問",
@@ -1297,9 +1299,9 @@ const STR_APP={ja:{
   "daily.help_hint_html":"<b>ヒント</b>：共有して獲得。1 日 2 回まで",
   "daily.help_giveup_html":"<b>ギブアップ</b>：解答例を表示",
   "daily.help_4":"毎日 0 時に更新（端末時刻）",
-  "help.c_tap_html":"<b>タップで置く</b>：記号を押して選び、置き場所を押す。置いた記号を再度タップで除外",
+  "help.c_tap_html":"<b>タップで置く</b>：記号をタップして選び、置き場所をタップ。置いた記号はタップで外す",
   "help.hint":"3 段階。1 段階開くごとに 1 つ使用",
-  "help.hint_sols":"3 段階目の式を押して、すべての解き方を閲覧可能",
+  "help.hint_sols":"3 段階目の式をタップで、全解答を表示",
   "help.hint_stock":"挑戦モードで 2 問解くごとに 1 つ獲得",
   "help.daily_once":"1 日 1 問",
   "help.sec_code":"共有コード",
@@ -1310,7 +1312,7 @@ const STR_APP={ja:{
   "help.sec_stats":"統計",
   "help.st_avg_html":"<b>平均時間</b>：直近 30 問の、解くまでにかかった時間の平均",
   "help.st_band_html":"<b>難易度別クリア数</b>：難易度ごとの解いた回数",
-  "help.st_recent_html":"<b>最近解いた問題</b>：新しい順に 30 件。押して、もう一度挑戦"
+  "help.st_recent_html":"<b>最近解いた問題</b>：新しい順に 30 件。タップで、もう一度挑戦"
 },
 en:{
   "nav.back":"Back",
@@ -1441,6 +1443,7 @@ en:{
   "help.sec_rules":"Rules",
   "help.r1_html":"<b>^ goes right to left</b> · <code>2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )</code>",
   "help.r3_html":"<b>Factorials up to 12!</b>. 13! and above not allowed",
+  "help.r_div":"Division by 0 not allowed",
   "help.sec_modes":"Modes",
   "help.m1_html":"<b>Classic</b> — Harder as you go",
   "help.m2_html":"<b>Free Play</b> — Unsolved puzzles first",
@@ -1460,9 +1463,9 @@ en:{
   "daily.help_hint_html":"<b>Hint</b> · Share to get one. Up to 2 a day",
   "daily.help_giveup_html":"<b>Give up</b> · Shows a solution",
   "daily.help_4":"New puzzle every day at midnight (your local time)",
-  "help.c_tap_html":"<b>Tap to place</b> · Tap a symbol, then tap a spot. Tap a placed symbol again to remove it",
+  "help.c_tap_html":"<b>Tap to place</b> · Tap a symbol, then tap a spot. Tap a placed symbol to remove it",
   "help.hint":"3 steps. Each new step uses one hint",
-  "help.hint_sols":"In step 3, tap the expression to see every solution",
+  "help.hint_sols":"In step 3, tap the expression to show all solutions",
   "help.hint_stock":"Get one for every 2 Challenge puzzles solved",
   "help.daily_once":"One puzzle a day",
   "help.sec_code":"Share codes",
