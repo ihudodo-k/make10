@@ -563,6 +563,9 @@ body.rings #hint::before{border-color:var(--ring)}
  42%,46%{opacity:1;transform:translate(calc(-50% + var(--gx1)),-50%) scale(1.22)}
  50%,100%{opacity:0;transform:translate(calc(-50% + var(--gx1)),-50%) scale(1)}}
 @keyframes hd-pick{0%,8%{opacity:1}12%,48%{opacity:.22}54%,100%{opacity:1}}
+/* 赤い括弧の見本（10.7。本編だけ。Web のデイリーには無い）。相手のいない括弧は盤の .tok.lone と同じ --coral。
+   見本の盤と同じ部品で、上の決まり（Web から写した部分）には足さない */
+.hdpar .dtok.par.dlone{color:var(--coral)}
 /* アイコン付きの行（9.5。Web の #dhelpbody p.hico と同じ形。入れ物の名前だけ違う）。アイコンは本物のボタンの絵柄の写し */
 #help p.hico{display:flex;align-items:flex-start;gap:8px}
 #help p.hico .hi{flex:0 0 auto;width:20px;height:22.75px;display:flex;align-items:center;justify-content:center}
@@ -973,6 +976,12 @@ button.pressed,[role="button"].pressed{opacity:.5}
     <p data-i18n-html="help.c_place_html"></p>
     <p data-i18n-html="help.c2_html"></p>
     <p data-i18n-html="help.c_tap_html"></p>
+    <!-- 赤い括弧の見本（10.7）。見本の盤と同じ部品（.hfig・.hdemo・.dexpr・.dnum・.dtok）で、本編だけの名前（.hdpar・.dlone・help.red_paren）。
+         Web のデイリーには無い。赤は盤の相手のいない括弧（.tok.lone）と同じ --coral。動きは無い -->
+      <div class="hfig hfpar">
+        <div class="hdemo hdpar" role="img" data-i18n-label="help.red_paren_alt"><div class="dexpr" aria-hidden="true"><span class="dtok par dlone">(</span><span class="dnum">8</span><span class="dtok op">−</span><span class="dnum">7</span><span class="dtok op">×</span><span class="dnum">5</span><span class="dtok op">×</span><span class="dnum">2</span></div></div>
+        <p class="hcap" data-i18n="help.red_paren"></p>
+      </div>
     <h3 data-i18n="help.sec_hint"></h3>
     <p data-i18n="help.hint"></p>
     <p data-i18n="help.hint_sols"></p>
@@ -985,6 +994,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
     <!-- 統計（9.9。10.6 で 3 行に）。太字の名前は統計の画面と同じ文。数え方は renderStats()・win()・record() と同じ（GAME-SPEC 9-2）-->
     <h3 data-i18n="help.sec_stats"></h3>
     <p data-i18n-html="help.st_avg_html"></p>
+    <p data-i18n-html="help.st_hints_used_html"></p>
     <p data-i18n-html="help.st_band_html"></p>
     <p data-i18n-html="help.st_recent_html"></p>
     <!-- デイリー。アイコンは「名前：」の行（ヒント・ギブアップ）だけ。#hi-hint は Web から写した文が絵柄を入れる -->
@@ -1082,7 +1092,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="10.6";
+const APP_VERSION="10.7";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1241,10 +1251,10 @@ const STR_APP={ja:{
   "stats.by_level":"難易度別クリア数",
   "stats.recent":"最近解いた問題",
   "stats.solved":"解いた問題",
-  "stats.course":"クラシックの進み",
+  "stats.course":"クラシック",
   "stats.avg":"平均時間",
-  "stats.chal":"挑戦モードの進み",
-  "stats.hints":"ヒントの残り",
+  "stats.chal":"挑戦モード",
+  "stats.hints_used":"使ったヒント",
   "stats.band_easy":"やさしい",
   "stats.band_normal":"ふつう",
   "stats.band_hard":"むずかしい",
@@ -1300,6 +1310,8 @@ const STR_APP={ja:{
   "daily.help_giveup_html":"<b>ギブアップ</b>：解答例を表示",
   "daily.help_4":"毎日 0 時に更新（端末時刻）",
   "help.c_tap_html":"<b>タップで置く</b>：記号をタップして選び、置き場所をタップ。置いた記号はタップで外す",
+  "help.red_paren":"赤い括弧は対応が取れていない",
+  "help.red_paren_alt":"見本: ( 8 − 7 × 5 × 2 の ( が赤い。対応する ) が無い",
   "help.hint":"3 段階。1 段階開くごとに 1 つ使用",
   "help.hint_sols":"3 段階目の式をタップで、全解答を表示",
   "help.hint_stock":"挑戦モードで 2 問解くごとに 1 つ獲得",
@@ -1311,6 +1323,7 @@ const STR_APP={ja:{
   "help.code_open_html":"<b>ひらく</b>：問題コードをホームの欄に入れて「ひらく」",
   "help.sec_stats":"統計",
   "help.st_avg_html":"<b>平均時間</b>：直近 30 問の、解くまでにかかった時間の平均",
+  "help.st_hints_used_html":"<b>使ったヒント</b>：これまでに開いたヒントの数。デイリーは除く",
   "help.st_band_html":"<b>難易度別クリア数</b>：難易度ごとの解いた回数",
   "help.st_recent_html":"<b>最近解いた問題</b>：新しい順に 30 件。タップで、もう一度挑戦"
 },
@@ -1406,10 +1419,10 @@ en:{
   "stats.by_level":"Clears by difficulty",
   "stats.recent":"Recently solved",
   "stats.solved":"Puzzles solved",
-  "stats.course":"Classic progress",
+  "stats.course":"Classic",
   "stats.avg":"Avg. time",
-  "stats.chal":"Challenge progress",
-  "stats.hints":"Hints left",
+  "stats.chal":"Challenge",
+  "stats.hints_used":"Hints used",
   "stats.band_easy":"Easy",
   "stats.band_normal":"Normal",
   "stats.band_hard":"Hard",
@@ -1464,6 +1477,8 @@ en:{
   "daily.help_giveup_html":"<b>Give up</b> · Shows a solution",
   "daily.help_4":"New puzzle every day at midnight (your local time)",
   "help.c_tap_html":"<b>Tap to place</b> · Tap a symbol, then tap a spot. Tap a placed symbol to remove it",
+  "help.red_paren":"A red parenthesis has no match",
+  "help.red_paren_alt":"Example: in ( 8 − 7 × 5 × 2, the ( is red because it has no )",
   "help.hint":"3 steps. Each new step uses one hint",
   "help.hint_sols":"In step 3, tap the expression to show all solutions",
   "help.hint_stock":"Get one for every 2 Challenge puzzles solved",
@@ -1475,6 +1490,7 @@ en:{
   "help.code_open_html":"<b>Open</b> · Enter a code on Home and tap Open",
   "help.sec_stats":"Stats",
   "help.st_avg_html":"<b>Avg. time</b> · Average solve time of your last 30 puzzles",
+  "help.st_hints_used_html":"<b>Hints used</b> · Total hints opened, not counting Daily",
   "help.st_band_html":"<b>Clears by difficulty</b> · Solves per difficulty",
   "help.st_recent_html":"<b>Recently solved</b> · Your last 30, newest first. Tap one to try again"
 }};
@@ -42818,8 +42834,15 @@ const AVG_RECENT=30;
 function recentAvg(){
   const v=G.hist.slice(0,AVG_RECENT).map(h=>h&&h.s).filter(x=>typeof x==='number'&&isFinite(x)&&x>0);
   return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null}
+/* 使ったヒント（10.7）。G.hints（問題ごとの到達した段階 1〜3）の合計。段階を初めて開くと残数が 1 減り、
+   そのとき到達はちょうど 1 上がる（hintNextLv() は 到達 + 1。見返しは到達を変えない）ので、合計が残数の減った回数と同じになる。
+   デイリー（9.1）は G.hints に触らないので入らない。「進捗をリセット」で G.hints={} なので 0。新しい記録は持たない。
+   壊れた値（数でない・範囲の外）は 0〜3 に収めて数える */
+function hintsUsed(){
+  let n=0;for(const v of Object.values(G.hints)){const x=Math.floor(+v);if(x>0)n+=Math.min(3,x)}
+  return n}
 function renderStats(){
-  const st=G.stats, avg=recentAvg();
+  const st=G.stats, avg=recentAvg(), hu=hintsUsed();
   const rows=[
     // [名前, 数字, 単位]。数字が null なら記録が無い ―― 数字の場所に「—」を副次色で出す（7.4）。
     // 単位は辞書の複数形で引く（7.5）。n は単位が掛かる数（「137 / 1000 問」なら分母）
@@ -42827,7 +42850,7 @@ function renderStats(){
     [t("stats.course"),`${Math.min(G.ci,COURSE.length)} / ${COURSE.length}`,t("unit.puzzle",{n:COURSE.length})],
     [t("stats.avg"),avg,t("unit.sec",{n:avg||0})],   // 「いちばん速かった」は 9.8 で消した
     [t("stats.chal"),`${G.chalDone.length} / ${CHAL.length}`,t("unit.puzzle",{n:CHAL.length})],
-    [t("stats.hints"),G.hintStock,t("unit.times",{n:G.hintStock})]];   // ここは丸めず実数（丸ボタンの数字は 1k 表記）
+    [t("stats.hints_used"),hu,t("unit.times",{n:hu})]];   // 使ったヒント（10.7。9.9〜10.6 は「ヒントの残り」G.hintStock）。丸めず実数
   // 2 列 × 3 段の「大きい数字＋小さい名前」（7.4。7.3 までは「名前 …… 値」の行 .kv）
   $("statlist").innerHTML=rows.map(([k,v,u])=>`<div class="stat"><div class="sv">${
     v===null?'<span class="none">—</span>':`<b>${v}</b><span class="su">${u}</span>`}</div><div class="sk">${k}</div></div>`).join("");

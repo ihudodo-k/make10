@@ -284,6 +284,7 @@ def run(ui):
     ui.ev("Object.defineProperty(navigator,'share',{value:undefined,configurable:true});"
           "Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>{window.__CP=s}},configurable:true})")
     g2 = ui.ev(G_SNAP)
+    hu = ui.ev("hintsUsed()")
     ui.check("ヒントの丸ボタンと共有ボタンが見える", [ui.visible("hint"), ui.visible("share")], [True, True])
     ui.check("もらう前は残り回数を出さない", [ui.text("hintstock"), ui.text("hintlabel")], ["", "ヒント（残り 0 回）"])
     ui.click("hint")
@@ -305,6 +306,7 @@ def run(ui):
     ui.check("2 回目を出している間は無効の見た目", ui.ev("$('hint').getAttribute('aria-disabled')"), "true")
     ui.check("デイリーのヒントを使っても、本編のヒントの残数・段階は変わらない", ui.ev(G_SNAP), g2)
     ui.check("本編のヒントの残数は 57 のまま", ui.ev("G.hintStock"), 57)
+    ui.check("デイリーのヒントを 2 回使っても、統計の使ったヒント（10.7）は増えない", ui.ev("hintsUsed()"), hu)
     time.sleep(1.2)
     ui.solve(wait=1.0)
     rec = ui.ev(STORE)["days"]["31"]

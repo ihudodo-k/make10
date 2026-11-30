@@ -36,6 +36,7 @@ HELP_LINES = {
            ["P", "挑戦モード ・・・ クラシックとフリープレイで 100 問解くと解放"], ["P", "デイリー ・・・ 1 日 1 問"],
            ["H3", "統計"],
            ["P", "平均時間：直近 30 問の、解くまでにかかった時間の平均"],
+           ["P", "使ったヒント：これまでに開いたヒントの数。デイリーは除く"],
            ["P", "難易度別クリア数：難易度ごとの解いた回数"],
            ["P", "最近解いた問題：新しい順に 30 件。タップで、もう一度挑戦"],
            ["H3", "デイリー"],
@@ -60,6 +61,7 @@ HELP_LINES = {
            ["P", "Challenge — Unlocks after 100 solves in Classic and Free Play"], ["P", "Daily — One puzzle a day"],
            ["H3", "Stats"],
            ["P", "Avg. time · Average solve time of your last 30 puzzles"],
+           ["P", "Hints used · Total hints opened, not counting Daily"],
            ["P", "Clears by difficulty · Solves per difficulty"],
            ["P", "Recently solved · Your last 30, newest first. Tap one to try again"],
            ["H3", "Daily"],
@@ -73,17 +75,22 @@ HELP_LINES = {
 }
 # 太字（10.6）: 各行の「：」（英語は「 · 」）の前の名前・モードの名前・決まりの要
 HELP_BOLD = {"ja": ["^ は累乗", "^ は右から計算", "! は階乗", "階乗は 12! まで", "置く", "外す", "タップで置く",
-                    "クラシック", "フリープレイ", "挑戦モード", "デイリー", "平均時間", "難易度別クリア数", "最近解いた問題",
+                    "クラシック", "フリープレイ", "挑戦モード", "デイリー", "平均時間", "使ったヒント", "難易度別クリア数", "最近解いた問題",
                     "ヒント", "ギブアップ", "共有", "コピー", "ひらく"],
              "en": ["^ is power", "^ goes right to left", "! is factorial", "Factorials up to 12!", "Place", "Remove", "Tap to place",
-                    "Classic", "Free Play", "Challenge", "Daily", "Avg. time", "Clears by difficulty", "Recently solved",
+                    "Classic", "Free Play", "Challenge", "Daily", "Avg. time", "Hints used", "Clears by difficulty", "Recently solved",
                     "Hint", "Give up", "Share", "Copy", "Open"]}
-# 見本の 2 組 [手順の番号, 図の名前, 説明]（Web と同じ文）
+# 見本の 2 組 [手順の番号, 図の名前, 説明]（Web と同じ文）と、操作の節の最後の赤い括弧の見本（10.7。本編だけ。手順の番号は無い）
 HELP_FIGS = {"ja": [["1", "見本: 8 7 5 2 の、8 と 7 のあいだに − を置く", "記号を数字のあいだへドラッグして置く\n（設定でタップ配置にもできる）"],
                     ["2", "見本: ( 8 − 7 ) × 5 × 2 は、括弧の中から計算して 10。正解", "括弧の中から先に計算。10 になれば正解"]],
              "en": [["1", "Example: placing − between 8 and 7 in 8 7 5 2", "Drag a symbol between the numbers\n(or turn on Tap to place in Settings)"],
                     ["2", "Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved!",
-                     "Parentheses first. Make 10 and it's solved"]]}
+                     "Parentheses first. Make 10 and it's solved"],
+                    [None, "Example: in ( 8 − 7 × 5 × 2, the ( is red because it has no )", "A red parenthesis has no match"]]}
+HELP_FIGS["ja"].append([None, "見本: ( 8 − 7 × 5 × 2 の ( が赤い。対応する ) が無い", "赤い括弧は対応が取れていない"])
+# 赤い括弧の見本（10.7）の位置: 操作の節の最後の文（タップで置く）のすぐ後で、次はヒントの節の見出し
+RED_FIG_POS = ("(()=>{const f=document.querySelector('#help .hdpar').closest('.hfig'),p=f.previousElementSibling,n=f.nextElementSibling;"
+               "return [p.getAttribute('data-i18n-html'),n.tagName+':'+n.getAttribute('data-i18n')]})()")
 # 3⁴ の 4（<sup>。10.6）: [字, 式の字に対する大きさ, その行の高さが 0 ^ 0 の行と同じか, 行の上に収まるか, 中心が式の字の中心より 2px 以上上か]
 SUP = ("(function(){const s=document.querySelector('#help code sup'),c=s.parentElement,p=c.closest('p'),"
        "z=[...document.querySelectorAll('#help p')].find(e=>e.textContent.trim()==='0 ^ 0 = 1'),"
@@ -146,10 +153,12 @@ def sheet(ui):
                  [ui.ev("document.querySelector('#help h2').textContent"), ui.ev(HELP_SEQ)],
                  [{"ja": "遊び方", "en": "How to play"}[lang], HELP_LINES[lang]])
         ui.check("遊び方（%s）: 見本は 2 組で、最初の文のすぐ後。手順の番号・図の名前・説明（Web と同じ文）" % lang,
-                 [ui.ev("[...document.querySelectorAll('#help .hfig')].map(f=>[f.querySelector('.hstep').textContent,"
+                 [ui.ev("[...document.querySelectorAll('#help .hfig')].map(f=>[f.querySelector('.hstep')?.textContent??null,"
                         "f.querySelector('.hdemo').getAttribute('aria-label'),f.querySelector('.hcap').textContent])"),
                   ui.ev("[1,2,3].map(i=>$('help').children[i].tagName+'.'+$('help').children[i].className).join('|')")],
                  [HELP_FIGS[lang], "P.|DIV.hfig|DIV.hfig"])
+        ui.check("遊び方（%s）: 赤い括弧の見本は操作の節の最後（10.7）" % lang, ui.ev(RED_FIG_POS),
+                 ["help.c_tap_html", "H3:help.sec_hint"])
         ui.check("遊び方（%s）: 太字は、名前・モードの名前・決まりの要だけ（10.6）" % lang,
                  ui.ev("[...document.querySelectorAll('#help p b')].map(e=>e.textContent)"), HELP_BOLD[lang])
         ui.check("遊び方（%s）: 3⁴ の 4 は右上に小さく（式の字の 62%%）出て、行の高さは変わらず、行からはみ出さない（10.6）" % lang,
@@ -202,8 +211,9 @@ def sheet(ui):
              ui.ev("[[...document.querySelectorAll('#help .hd1 .dexpr .dnum,#help .hd1 .dexpr .dtok')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('#help .hd1 .dchip')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('#help .hd2 .deq,#help .hd2 .dsub')].map(e=>e.textContent).join(' '),"
-                   "[...document.querySelectorAll('#help .hd2 .dexpr>*')].map(e=>e.textContent).join(' ')]"),
-             ["8 − 7 5 2", "+ − × ÷ ^ ! ( )", "10 正解", "( 8 − 7 ) × 5 × 2"])
+                   "[...document.querySelectorAll('#help .hd2 .dexpr>*')].map(e=>e.textContent).join(' '),"
+                   "[...document.querySelectorAll('#help .hdpar .dexpr>*')].map(e=>e.textContent).join(' ')]"),
+             ["8 − 7 5 2", "+ − × ÷ ^ ! ( )", "10 正解", "( 8 − 7 ) × 5 × 2", "( 8 − 7 × 5 × 2"])
     ui.check("開いている間: 見本の動きは 12 個。どれも 5 秒で繰り返し、動かすのは transform と opacity だけ",
              ui.ev("(function(){const a=" + HD + ";const keys=new Set();"
                    "a.forEach(x=>x.effect.getKeyframes().forEach(k=>Object.keys(k).forEach(p=>keys.add(p))));"
@@ -238,6 +248,17 @@ def sheet(ui):
     ui.check("遊び方の中で金を使っているのは、見本の「10」だけ（正解の「10」の見本。Web の遊び方と同じ）",
              ui.ev("(()=>{const g=%s('--gold');return [...document.querySelectorAll('#help *')].filter(e=>getComputedStyle(e).color===g"
                    "&&getComputedStyle(e.parentElement).color!==g).map(e=>e.className+':'+e.textContent)})()" % V), ["deq:10"])
+    ui.check("遊び方の中で赤を使っているのは、赤い括弧の見本の「(」だけ（10.7。文字・地・枠のどれも）",
+             ui.ev("(()=>{const r=%s('--coral'),o=[];for(const e of document.querySelectorAll('#help *')){const c=getComputedStyle(e);"
+                   "if(c.color===r&&getComputedStyle(e.parentElement).color!==r)o.push(e.className+':'+e.textContent);"
+                   "if(c.backgroundColor===r||['Top','Right','Bottom','Left'].some(s=>c['border'+s+'Color']===r&&parseFloat(c['border'+s+'Width'])>0))o.push(e.className+':面か枠')}"
+                   "return o})()" % V), ["dtok par dlone:("])
+    ui.check("赤い括弧の見本: 数字・演算・括弧は、ほかの見本と同じ見た目（色は括弧だけ違う）・動きは無い",
+             ui.ev("(()=>{const cs=e=>getComputedStyle(e),k=['color','fontWeight','fontSize','width','height'],"
+                   "a=document.querySelector('#help .hd2'),b=document.querySelector('#help .hdpar'),bad=[];"
+                   "for(const s of ['.dnum','.dtok.op'])for(const p of k)if(cs(a.querySelector(s))[p]!==cs(b.querySelector(s))[p])bad.push(s+'.'+p);"
+                   "for(const p of ['fontWeight','fontSize','width','height'])if(cs(a.querySelector('.dtok.par'))[p]!==cs(b.querySelector('.dlone'))[p])bad.push('(.'+p);"
+                   "return [bad,b.getAnimations({subtree:true}).length]})()"), [[], 0])
     # 動きを減らす設定: 動かさず、置いた後の形で止まっている
     ui.c.ws.call("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
     try:
@@ -302,8 +323,9 @@ def stats_section(ui):
                     "const ps=[];let e=h[i]&&h[i].nextElementSibling;while(e&&e.tagName==='P'){ps.push(e);e=e.nextElementSibling}"
                     "return [h.map(e=>e.textContent),i>0&&h[i-1].textContent===t('help.sec_modes'),"
                     "ps.map(p=>(p.querySelector('b')||{}).textContent),"
-                    "['stats.avg','stats.by_level','stats.recent'].map(k=>t(k)),ps.length]})()")
-        ui.check("遊び方（%s）: 統計の節はモードの節のすぐ後・3 行（10.6）" % lang, [got[1], got[4]], [True, 3])
+                    "['stats.avg','stats.hints_used','stats.by_level','stats.recent'].map(k=>t(k)),ps.length]})()")
+        ui.check("遊び方（%s）: 統計の節はモードの節のすぐ後・4 行（10.6 で 3 行。10.7 で使ったヒントを足した）" % lang,
+                 [got[1], got[4]], [True, 4])
         ui.check("遊び方（%s）: 統計の節の各行の太字は、統計の画面の名前と同じ文（同じ並び）" % lang, got[2], got[3])
     ui.open()
     ui.check("遊び方の文の中の数は、コードの値と同じ（平均時間の 30・挑戦の解放 100・挑戦 2 問でヒント 1 つ・"

@@ -18,7 +18,8 @@ NONE = "rgba(0, 0, 0, 0)"
 V = ("(n=>{const e=document.createElement('i');e.style.color='var('+n+')';"
      "document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c})")
 # ある色を、文字・地・枠のどこかに使っている要素の一覧（見えていない要素も含めて全部）。
-# 遊び方の見本の盤（9.5）は数えない ―― 見本の金の「10」は正解の「10」の見本（Web の遊び方と同じ）。遊び方の中はケース help が見る（9.6 で分けた）。
+# 遊び方の見本の盤（9.5）は数えない ―― 見本の金の「10」は正解の「10」の見本（Web の遊び方と同じ）、赤い括弧の見本（10.7）の「(」は
+# 盤の赤い括弧の見本。遊び方の中はケース help が見る（9.6 で分けた）。
 # 文字色は継承するので、親と同じ色の子は数えない（色を「決めている」要素だけを挙げる）
 USES = ("(v=>{const col=%s(v),out=[];"
         "for(const e of document.querySelectorAll('#app *,#banner,#banner *,#toast')){"
@@ -78,6 +79,15 @@ def run(ui):
     ui.check("括弧が合わない: 赤は注意の文と赤い括弧だけ",
              [ui.text("eq"), ui.text("sub"), uses(ui, "--coral")],
              ["括弧が対応していません", "赤い括弧が余っています", ["#sub:文字", "div.tok.lp.lone:文字"]])
+    ui.ev("$('help').classList.remove('hide')")
+    ui.check("括弧が合わない（遊び方を重ねて開く。10.7）: 遊び方の赤い括弧の見本（数えない）の外で赤は増えない。"
+             "見本の赤い括弧は、盤の赤い括弧と同じ色と太さ",
+             [uses(ui, "--coral"),
+              ui.ev("(()=>{const a=getComputedStyle(document.querySelector('#expr .tok.lp.lone')),"
+                    "b=getComputedStyle(document.querySelector('#help .hdpar .dlone'));"
+                    "return [b.color===%s('--coral'),a.color===b.color,a.fontWeight===b.fontWeight]})()" % V)],
+             [["#sub:文字", "div.tok.lp.lone:文字"], [True, True, True]])
+    ui.ev("$('help').classList.add('hide')")
     ui.check("括弧が合わない: メッセージの本文は赤ではなく副次色",
              ui.ev("getComputedStyle($('eq')).color===%s('--dim')" % V), True)
     ui.ev("clearAll()")

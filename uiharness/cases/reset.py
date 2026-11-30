@@ -53,6 +53,8 @@ def run(ui):
              [ui.ev("JSON.stringify(G.swap)"), ui.ev("JSON.stringify(%s.swap)" % SAVED), ui.ev("G.dev")], ["{}", "{}", True])
     ui.ev("go('stats')")
     ui.check("統計の解いた問題は 0 から", ui.ev(SOLVED_STAT), "0")
+    ui.check("リセットすると 使ったヒント（G.hints の合計。10.7）も 0（リセットの前は 2）・統計の数字も 0",
+             [ui.ev("hintsUsed()"), ui.ev(SOLVED_STAT.replace("stats.solved", "stats.hints_used"))], [0, "0"])
     # ── 解き直す ───────────────────────────────────────────
     got = []
     for i in range(3):

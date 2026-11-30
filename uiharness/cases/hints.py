@@ -190,3 +190,54 @@ def run(ui):
     ui.check("正解のあと押すと閉じる直前の 1 が出る（減らない）", seen(ui), ["1 / 3", "3"])
     ui.check("「つぎへ」は出たまま", ui.visible("wnext"), True)
     ui.check_no_errors("ヒントを一巡しても JS エラー 0")
+    hints_used(ui)
+
+
+# 統計の「使ったヒント」（10.7。GAME-SPEC 9-2）の数字
+USED_STAT = ("(()=>{go('stats');const k=[...$('statlist').querySelectorAll('.stat')].find(e=>e.querySelector('.sk').textContent===t('stats.hints_used'));"
+             "const r=k?k.querySelector('.sv b').textContent:null;go('home');return r})()")
+
+
+def hints_used(ui):
+    """使ったヒント（10.7）。G.hints（問題ごとの到達した段階）の合計で、新しい記録は持たない。
+    古い保存データでもその合計から始まり、クラシック・フリープレイ・挑戦で新しい段階を開くと 1 ずつ増える。
+    見返しでは増えない。保存と読み直しで変わらない（デイリーでは増えないことはケース daily、リセットで 0 はケース reset）"""
+    c0 = ui.ev("codeOf(COURSE[0])")
+    # 10.6 までの保存データ（使ったヒントの項目は無い）。壊れた値（文字・範囲の外・負）は 0〜3 に収めて数える
+    ui.open({"ci": 0, "cleared": 120, "hintStock": 50,
+             "hints": {c0: 1, "ZZZZZ": 3, "AAAAA": 2, "bad1": "x", "bad2": 7, "bad3": -2}})
+    ui.check("古い保存データ: 使ったヒントは G.hints の合計（1 + 3 + 2 + 壊れた値 0・3・0 = 9）・統計の数字も同じ・NaN が出ない",
+             [ui.ev("hintsUsed()"), ui.ev(USED_STAT)], [9, "9"])
+    ui.ev("start('course')")
+    ui.click("hint")
+    ui.check("クラシック: 到達 1 の問題で押すと 1 段階目の見返し（無料）で、使ったヒントは増えない",
+             [ui.ev("[hintLv,G.hintStock,hintsUsed()]")], [[1, 50, 9]])
+    ui.click("hint")
+    ui.click("hint")
+    ui.check("クラシック: 2・3 段階目を初めて開くと、残数が 2 減り、使ったヒントが 2 増える",
+             ui.ev("[hintLv,G.hintStock,hintsUsed()]"), [3, 48, 11])
+    ui.ev("$('hint-prev').click();$('hint-prev').click();$('hint-close').click()")
+    ui.click("hint")
+    ui.check("クラシック: 見返し・閉じて開き直しでは増えない", ui.ev("[G.hintStock,hintsUsed()]"), [48, 11])
+    ui.ev("go('home');start('free')")
+    r0 = ui.ev("[MODE,hintReached()]")
+    ui.click("hint")
+    ui.check("フリープレイ: まだ開いていない問題で 1 段階目を開くと 1 増える", [r0, ui.ev("[G.hintStock,hintsUsed()]")], [["free", 0], [47, 12]])
+    ui.ev("go('home');start('chal')")
+    ui.check("挑戦モードの、まだ開いていない問題が開いている", ui.ev("[MODE,hintReached()]"), ["chal", 0])
+    ui.click("hint")
+    ui.click("hint")
+    ui.check("挑戦モード: 2 段階開くと 2 増える・統計の数字も同じ", [ui.ev("[G.hintStock,hintsUsed()]"), ui.ev(USED_STAT)], [[45, 14], "14"])
+    ui.ev("go('home');G.hintStock=0;start('free')")
+    ui.click("hint")
+    ui.check("残数 0 で押しても開かず、増えない", ui.ev("[hintLv,hintsUsed()]"), [0, 14])
+    ui.ev("G.hintStock=45;save()")
+    time.sleep(0.3)
+    save = ui.ev("JSON.parse(localStorage.getItem(SAVE_KEY))")
+    ui.check("保存データに使ったヒントのキーは増えない（G.hints から数える）",
+             sorted(k for k in save if "hint" in k.lower()), ["hintStock", "hints"])
+    ui.open(save)
+    ui.check("保存と読み直しで、使ったヒントは変わらない", [ui.ev("hintsUsed()"), ui.ev(USED_STAT)], [14, "14"])
+    ui.open({"ci": 0, "cleared": 0})
+    ui.check("保存データが無いとき: 使ったヒントは 0", [ui.ev("hintsUsed()"), ui.ev(USED_STAT)], [0, "0"])
+    ui.check_no_errors("使ったヒントで JS エラー 0")
