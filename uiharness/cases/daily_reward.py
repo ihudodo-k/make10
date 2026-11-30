@@ -6,7 +6,7 @@
 - Web のデイリーで解いた日も同じ記録（make10.daily.v1）なので数える（ここでは記録を仕込んで、Web が書いた形を作る）
 - 古い保存データ（dRew が無い）は、最初に数えたときの達成から始める（それより前の分は渡さない）
 - 「進捗をリセット」は dRew を戻さない（デイリーの記録が残るので、戻すと二度渡す）
-- 結果の画面の一言（DREW_NOTE。試作の案）
+- 知らせはトースト「ヒント +1」だけ（前の区間の分を後から渡すときも同じ文）。結果の画面の一言の案（DREW_NOTE）は使わないので消した
 端末の時計は ui.open(now=…)（#1 は 2026-10-26（月））。
 """
 import datetime
@@ -60,7 +60,7 @@ def run(ui):
         store = ui.ev("JSON.parse(localStorage.getItem(DAILY_KEY))")
         if no == 1:
             ui.check("1 日目の前: ヒント 50・渡した数 0", before, [50, 0])
-    T3, T6 = "デイリー 3 日連続！ ヒント +1", "デイリー 6 日連続！ ヒント +1"
+    T3 = T6 = "ヒント +1"
     ui.check("本編の中で 7 日続けて解く: 3 日目と 6 日目だけ 1 つずつ増え、そのときだけ知らせる（1・2・4・5・7 日目は増えない）",
              got, [[1, 1, [50, 0], []], [2, 2, [50, 0], []], [3, 3, [51, 1], [T3]], [4, 4, [51, 1], []],
                    [5, 5, [51, 1], []], [6, 6, [52, 2], [T6]], [7, 7, [52, 2], []]])
@@ -91,19 +91,18 @@ def run(ui):
     ui.open(BASE, now=day_ms(3), daily=daily({1: "s", 2: "s", 3: "s"}))
     ui.check("Web で 3 日解いた後に本編を開く: ホームで 1 つ渡して知らせる", [ui.ev(STATE), ui.ev(SHOWN)], [[51, 1], [T3]])
     ui.open(BASE, now=day_ms(9), daily=daily({k: "s" for k in range(1, 10)}))
-    ui.check("Web で 9 日解いた後: 3 つまとめて渡す（知らせは 1 回。9 日連続）",
-             [ui.ev(STATE), ui.ev(SHOWN)], [[53, 3], ["デイリー 9 日連続！ ヒント +3"]])
+    ui.check("Web で 9 日解いた後: 3 つまとめて渡す（知らせは 1 回）",
+             [ui.ev(STATE), ui.ev(SHOWN)], [[53, 3], ["ヒント +3"]])
     ui.open(BASE, now=day_ms(5), daily=daily({1: "s", 2: "s", 3: "s", 5: "g"}))
-    ui.check("前の区間の達成で、今日の連続が 3 の倍数でないとき: 数を言わない知らせ",
-             [ui.ev(STATE), ui.ev(SHOWN)], [[51, 1], ["デイリーの連続日数で ヒント +1"]])
+    ui.check("前の区間の達成を後から渡すとき（今日の連続が 3 の倍数でない）も、同じ知らせ",
+             [ui.ev(STATE), ui.ev(SHOWN)], [[51, 1], ["ヒント +1"]])
     ui.open(BASE, now=day_ms(2), daily=daily({k: "s" for k in range(1, 7)}))
     ui.check("今日より先の日（時計を戻した後の記録）は数えない", [ui.ev(STATE), ui.ev("dlyRewardDue()")], [[50, 0], 0])
 
     # ── 英語の知らせ ─────────────────────────────────────
     ui.open(BASE, now=day_ms(3), daily=daily({1: "s", 2: "s", 3: "s"}), lang="en")
-    ui.check("英語の知らせ", ui.ev(SHOWN), ["3-day Daily streak! Hint +1"])
-    ui.check("英語の数で変わる形", ui.ev("[t('toast.daily_reward',{d:6,n:2}),t('toast.daily_reward_n',{n:1}),t('daily.reward_left',{n:1}),t('daily.reward_left',{n:2})]"),
-             ["6-day Daily streak! Hint +2", "Daily streak bonus · Hint +1", "1 more day to Hint +1", "2 more days to Hint +1"])
+    ui.check("英語の知らせ", ui.ev(SHOWN), ["Hint +1"])
+    ui.check("英語の数で変わる形（まとめて渡すとき）", ui.ev("[t('toast.daily_reward',{n:1}),t('toast.daily_reward',{n:2})]"), ["Hint +1", "Hint +2"])
 
     # ── 進捗をリセット: 前に渡した分をもう一度渡さない ──────────────
     ui.open(BASE, now=day_ms(3), daily=daily({1: "s", 2: "s", 3: "s"}))
@@ -142,23 +141,11 @@ def run(ui):
     ui.open(old, now=day_ms(6), daily=daily({1: "s", 2: "s", 3: "s", 4: "s", 5: "s", 6: "s"}))
     ui.check("古い保存データで始めた後: 次の達成（6 日目）で 1 つ増える", ui.ev(STATE), [51, 2])
 
-    # ── 結果の画面の一言（試作の案。DREW_NOTE）──────────────────
-    note = []
-    for on in (False, True):
-        for res, no, act in (({1: "s"}, 2, "s"), ({1: "s", 2: "s"}, 3, "s"), ({1: "s", 2: "s"}, 3, "g")):
-            ui.open(BASE, now=day_ms(no), daily=daily(res))
-            ui.ev("DREW_NOTE=%s" % ("true" if on else "false"))
-            ui.click("m-daily")
-            if act == "s":
-                ui.solve(wait=1.4)
-            else:
-                ui.ev("dlyGiveUp()")
-                time.sleep(0.6)
-            note.append([on, no, act, ui.text("r-note"), ui.visible("r-note")])
-    ui.check("結果の一言: 出さない案では空で見えない／出す案では「あと N 日」と「N 日連続で」（ギブアップの後はあと 3 日）",
-             note, [[False, 2, "s", "", False], [False, 3, "s", "", False], [False, 3, "g", "", False],
-                    [True, 2, "s", "あと 1 日で ヒント +1", True], [True, 3, "s", "3 日連続で ヒント +1", True],
-                    [True, 3, "g", "あと 3 日で ヒント +1", True]])
+    # ── 結果の画面の一言の案（10.8 の試作で作り、使わないので消した）──────
+    ui.open(BASE, now=day_ms(2), daily=daily({1: "s"}))
+    ui.click("m-daily")
+    ui.solve(wait=1.4)
+    ui.check("結果の画面に一言の要素は無い・3 列のまま", [ui.ev("$('r-note')===null"), ui.ev("document.querySelectorAll('#result .rcols>*').length")], [True, 3])
     ui.open(BASE)
-    ui.check("決まりの数は 3（遊び方の文と同じ）・結果の一言は既定で出さない（試作の案 A）", ui.ev("[DREW_EVERY,DREW_NOTE]"), [3, False])
+    ui.check("決まりの数は 3（遊び方の文と同じ）・結果の一言の切り替え DREW_NOTE は無い", ui.ev("[DREW_EVERY,typeof DREW_NOTE]"), [3, "undefined"])
     ui.check_no_errors("デイリーの連続でヒントで JS エラー 0")
