@@ -53,7 +53,7 @@ PLACE_LINES = ("(function(){const p=document.querySelector('#dhelpbody .hd1').pa
 # 見本の図の名前（読み上げ用。D0.16）
 ALTS = {"ja": ["見本: 8 7 5 2 の、8 と 7 のあいだに − を置く", "見本: ( 8 − 7 ) × 5 × 2 は、括弧の中から計算して 10。正解"],
         "en": ["Example: placing − between 8 and 7 in 8 7 5 2",
-               "Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved!"]}
+               "Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved"]}
 # 見本の動き（名前が hd- で始まる CSS のアニメーション）
 HD = "document.getAnimations().filter(a=>(a.animationName||'').startsWith('hd-'))"
 FREEZE = HD + ".forEach(a=>{a.pause();a.currentTime=%d})"
@@ -308,7 +308,7 @@ def run(ui):
     ui.check("英語: 見本の図の名前と、手順の番号",
              ui.ev("[...document.querySelectorAll('#dhelpbody .hfig')].map(f=>[f.querySelector('.hstep').textContent,"
                    "f.querySelector('.hdemo').getAttribute('aria-label')])"), [["1", ALTS["en"][0]], ["2", ALTS["en"][1]]])
-    ui.check("英語: 見本の「正解」は Solved!", ui.ev("document.querySelector('.hd2 .dsub').textContent"), "Solved!")
+    ui.check("英語: 見本の「正解」は Solved（D1.5 で ! を外した）", ui.ev("document.querySelector('.hd2 .dsub').textContent"), "Solved")
     click("dhelp-close")
 
     # ══ 収まり: 日本語でも、縦にも横にも動かさずに収まる（文の所が中身より低くない）══

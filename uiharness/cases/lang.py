@@ -62,7 +62,7 @@ def run(ui):
              ui.ev("[...Object.keys(STR_CORE.en).filter(k=>!(k in STR_CORE.ja)),"
                    "...Object.keys(STR_APP.en).filter(k=>!(k in STR_APP.ja))]"), [])
     ui.check("英語のキーがあるうちは英語の文が出る",
-             ui.ev('[t("home.free"),t("read.solved")]'), ["Free Play", "Solved!"])
+             ui.ev('[t("home.free"),t("read.solved")]'), ["Free Play", "Solved"])
     ui.ev("delete STR_APP.en['home.free'];delete STR_CORE.en['read.solved'];"
           "delete STR_APP.en['home.total'];applyLang(true)")
     ui.check("英語が無いキーは日本語の文で出る（本編だけの塊・共通の塊。キーの数は変わらない）",

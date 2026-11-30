@@ -84,7 +84,7 @@ HELP_BOLD = {"ja": ["^ は累乗", "^ は右から計算", "! は階乗", "階�
 HELP_FIGS = {"ja": [["1", "見本: 8 7 5 2 の、8 と 7 のあいだに − を置く", "記号を数字のあいだへドラッグして置く\n（設定でタップ配置にもできる）"],
                     ["2", "見本: ( 8 − 7 ) × 5 × 2 は、括弧の中から計算して 10。正解", "括弧の中から先に計算。10 になれば正解"]],
              "en": [["1", "Example: placing − between 8 and 7 in 8 7 5 2", "Drag a symbol between the numbers\n(or turn on Tap to place in Settings)"],
-                    ["2", "Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved!",
+                    ["2", "Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved",
                      "Parentheses first. Make 10 and it's solved"],
                     [None, "Example: in ( 8 − 7 × 5 × 2, the ( is red because it has no )", "A red parenthesis has no match"]]}
 HELP_FIGS["ja"].append([None, "見本: ( 8 − 7 × 5 × 2 の ( が赤い。対応する ) が無い", "赤い括弧は対応が取れていない"])
@@ -168,7 +168,7 @@ def sheet(ui):
                        "return [getComputedStyle(p).whiteSpace,Math.round(p.getBoundingClientRect().height/parseFloat(getComputedStyle(p).lineHeight))]})()"),
                  ["pre-line", 2])
         ui.check("遊び方（%s）: 見本の「正解」は辞書の文" % lang, ui.ev("document.querySelector('#help .hd2 .dsub').textContent"),
-                 {"ja": "正解", "en": "Solved!"}[lang])
+                 {"ja": "正解", "en": "Solved"}[lang])
         # はみ出し: 今の画面と、compact のときは 360×640 も。いちばん下へ送った後も見る
         for size in ([None] if ui.viewport == "normal" else [None, (360, 640)]):
             if size:

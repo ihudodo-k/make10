@@ -337,7 +337,7 @@ def run(ui):
                      ui.ev("[...document.querySelectorAll('.rcol .rn')].map(e=>e.textContent)"
                            ".concat([rshare.textContent.trim(),document.querySelector('.applink').textContent.trim(),"
                            "document.querySelector('#solbox .hbin').firstChild.nodeValue,sub.textContent])"),
-                     ["Time", "Hints", "Streak", "Share result", "Want more puzzles? Play Make10", "Solution", "Solved!"])
+                     ["Time", "Hints", "Streak", "Share result", "Want more puzzles? Play Make10", "Solution", "Solved"])
             ui.check("英語: ヒントの回数は数字だけ（単位の箱は出さず、数字は列の中央）。日数は 1 day",
                      ui.ev("(function(){const u=document.getElementById('r-hints-u'),b=document.getElementById('r-hints')"
                            ".getBoundingClientRect(),c=u.closest('.rcol').getBoundingClientRect();"
@@ -379,7 +379,7 @@ def run(ui):
     texts = {n: a["texts"] + a["labels"] for n, a in seen["en"]}
     ui.check("en: 集めた文字に、その状態の文が入っている",
              ["Give up?" in texts["ギブアップの確認"], "Gave up" in texts["ギブアップの後"],
-              "Other solutions" in texts["ギブアップの後"], "Copied!" in texts["トースト（コピーしました）"],
+              "Other solutions" in texts["ギブアップの後"], "Copied" in texts["トースト（コピーしました）"],
               "Couldn't copy" in texts["トースト（コピーできません）"], "Max streak" in texts["統計"],
               "How to play" in texts["遊び方"], "No puzzle today" in texts["問題がありません"],
               "Share with a friend to unlock a hint" in texts["ヒントをもらう前の知らせ"],

@@ -208,6 +208,16 @@ def run(ui):
         """(()=>{const bad=[];for(const d of [STR_CORE.ja,STR_APP.ja])for(const [k,v] of Object.entries(d)){
              const s=typeof v==='string'?v:Object.values(v).join('');if(s.includes('本編'))bad.push(k)}
            return bad})()"""), [])
+    # 10.9: 文の中で感嘆の ！ / ! を使わない（CLAUDE.md・BRAND.md）。階乗の !（4!・12!・( 3! )!・「! は階乗」）は記号なので別 ――
+    # 文字（英字・かな・漢字）のすぐ後の ! を感嘆とみなす。数字・) ・! ・空白・行頭・タグの後の ! は記号。全角の ！ はいつも感嘆
+    ui.check("日本語・英語の辞書の文に感嘆の ！ / ! が無い（階乗の ! は別。10.9）", ui.ev(
+        r"""(()=>{const bad=[];for(const d of [STR_CORE,STR_APP])for(const lang of ['ja','en'])for(const [k,v] of Object.entries(d[lang])){
+             for(const s of (typeof v==='string'?[v]:Object.values(v))){const x=s.replace(/<[^>]*>/g,' ');
+               if(/！/.test(x)||/[A-Za-z぀-ヿ㐀-鿿]!/.test(x))bad.push(lang+':'+k+' '+s)}}
+           return bad})()"""), [])
+    ui.check("感嘆の ! の見分けが、階乗の ! を拾わない（式・記号の名前の文が辞書にあり、確かめに掛からない）", ui.ev(
+        r"""[STR_CORE,STR_APP].flatMap(d=>['ja','en'].flatMap(l=>Object.values(d[l]).flatMap(v=>typeof v==='string'?[v]:Object.values(v))))
+             .filter(s=>s.includes('!')).length>0"""), True)
     ui.check("_html で終わるキーだけがタグを含む", ui.ev(
         """(()=>{const bad=[];for(const d of [STR_CORE.ja,STR_APP.ja])for(const [k,v] of Object.entries(d)){
              const s=typeof v==='string'?v:Object.values(v).join('');

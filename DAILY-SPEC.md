@@ -1534,7 +1534,7 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
     `en-GB` では月日の並びが変わる。1 回で整えた場合の実測は `Wed 7 Oct`）
 - 置き換えの印は、日本語と英語で同じ名前・同じ数にする
 - 書体は本編と同じ（今の書体のまま。英語のときだけ別の書体にはしない）
-- 単位の訳は本編に揃える（秒は `s`）。「正解」は `Solved!`
+- 単位の訳は本編に揃える（秒は `s`）。「正解」は `Solved`（D1.5 で `Solved!` から ! を外した。文の中で感嘆の ! を使わない。CLAUDE.md・BRAND.md 8 章）
 - 統計の単位「日」は複数形の仕組みで持つ（`daily.unit_day`。英語は `1 day` / `2 days` / `0 days`）
 - **結果の 3 列のヒントの回数は、英語では単位を出さない**（数字だけ。列の名前が `Hints` なので `1 time` は不自然。D0.5）。
   辞書には空の文で持ち（`daily.unit_times` の `one`・`other` とも `""`）、空の箱は CSS で隠して数字を列の中央に置く
@@ -1557,7 +1557,7 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
 | `daily.btn_share` | 共有ボタンの名前（上のバー） | 共有 | Share | 足 |
 | `daily.share_result` | 解いた後の並びの共有ボタン | 結果を共有 | Share result | 足（D0.4。Figma の D08。英語は D0.5 で決めた） |
 | `read.banned` | 制約がある日の 1 行（13-2） | {op} は使えません | {op} isn't allowed | ◎ 決 |
-| `read.solved` | 解いた後の「正解」 | 正解 | Solved! | ◎ |
+| `read.solved` | 解いた後の「正解」 | 正解 | Solved | ◎ |
 | `read.paren_mismatch` | 注意 | 括弧が対応していません | Parentheses don't match | ◎ |
 | （`read.` のほかのキー） | 読み出し行の注意 | 本編と同じ | 本編と同じ | ◎ |
 | `btn.clear`・`btn.hint` | 丸ボタンの名前 | 全部消す・ヒント | Clear all・Hint | ◎ |
@@ -1625,7 +1625,7 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
 | `daily.close` | 遊び方・統計を閉じるボタンの名前 | 閉じる | Close | 足 |
 | `daily.nopuzzle` | 問題がありません | 問題がありません | No puzzle today | 決 |
 | `daily.testmode` | テスト表示 | テスト表示（記録しません） | Test mode (not saved) | |
-| `daily.toast_copied` | トースト | コピーしました | Copied! | |
+| `daily.toast_copied` | トースト | コピーしました | Copied | |
 | `daily.toast_copy_failed` | トースト（コピーできなかったとき） | コピーできません | Couldn't copy | 足 |
 
 **共有文**（画面の外。言語ごとに持つ。URL は後ろに付ける）
@@ -1706,11 +1706,11 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
   | `daily.help_place` | 手順 1 の説明 | 記号を数字のあいだへドラッグして置きます（設定でタップ配置にもできます） | Drag a symbol between the numbers (or turn on Tap to place in Settings) |
   | `daily.help_solve` | 手順 2 の説明 | 括弧の中から先に計算します。10 になれば正解です | Parentheses are calculated first. Make 10 and it's solved |
   | `daily.help_demo1_alt` | 手順 1 の図の名前（読み上げ） | 見本: 8 7 5 2 の、8 と 7 のあいだに − を置く | Example: placing − between 8 and 7 in 8 7 5 2 |
-  | `daily.help_demo2_alt` | 手順 2 の図の名前（読み上げ） | 見本: ( 8 − 7 ) × 5 × 2 は、括弧の中から計算して 10。正解 | Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved! |
+  | `daily.help_demo2_alt` | 手順 2 の図の名前（読み上げ） | 見本: ( 8 − 7 ) × 5 × 2 は、括弧の中から計算して 10。正解 | Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved |
   | `daily.help_hint_html` | 電球の行 | `<b>ヒント</b>：共有でもらえます（1 日 2 回まで）` | `<b>Hint</b> · Share to get one (up to 2 a day)` |
   | `daily.help_giveup_html` | 旗の行 | `<b>ギブアップ</b>：解答例を見て、その日を終えます` | `<b>Give up</b> · See a solution and end the day's puzzle` |
 
-  - 見本の「正解」は、共通の塊の `read.solved`（正解 / Solved!）。`^`・`!`・`0!`・毎日 0 時・プライバシーポリシーの文は変えていない
+  - 見本の「正解」は、共通の塊の `read.solved`（正解 / Solved）。`^`・`!`・`0!`・毎日 0 時・プライバシーポリシーの文は変えていない
   - 英語の区切りは「 · 」（16-3）。見本の説明の文末には、日本語の句点も英語のピリオドも付けない（図の下の短い文）
 - **D0.37 で、別の端末へ移す 21 キーを入れた**（10-1。本編には無い文。英語の辞書にも全部ある）
 

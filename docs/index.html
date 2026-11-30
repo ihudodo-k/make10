@@ -1094,7 +1094,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="10.8";
+const APP_VERSION="10.9";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1139,7 +1139,7 @@ en:{
   "read.paren_extra":"A red parenthesis has no partner",
   "read.no_calc":"This can't be calculated",
   "read.no_calc_why":"e.g. dividing by 0 or a factorial that's too big",
-  "read.solved":"Solved!",
+  "read.solved":"Solved",
   "read.banned":"{op} isn't allowed",
   "read.dead_paren":"Gray parentheses have no effect",
   "read.no_hint":"No hints left",
@@ -1340,7 +1340,7 @@ en:{
   "home.total_den":"/ {total} puzzles",
   "home.total":{one:"Solved: {n}",other:"Solved: {n}"},
   "home.chal_locked":{one:"{n} more to unlock",other:"{n} more to unlock"},
-  "home.chal_all_clear":"All cleared!",
+  "home.chal_all_clear":"All cleared",
   "home.code_placeholder":"Share code (5 characters)",
   "home.code_open":"Open",
   "home.code_bad":"Invalid code",
@@ -1388,7 +1388,7 @@ en:{
   "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nFaster than {pct}% of solvers\nHow fast are you?",
   "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nI gave up…\nCan you?",
   "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nI gave up… ({pct}% solved it)\nCan you?",
-  "daily.toast_copied":"Copied!",
+  "daily.toast_copied":"Copied",
   "daily.toast_copy_failed":"Couldn't copy",
   "daily.agg_title":"Everyone's results",
   "daily.agg_pending":"Collecting results",
@@ -1408,8 +1408,8 @@ en:{
   "play.alt_none":"No other puzzle found",
   "play.fact_btn":"Factorials",
   "play.fact_note":"( 3! )! is 6!, which is 720. Factorials go up to 12!.",
-  "toast.copied":"Copied!",
-  "toast.share_copied":"Share text copied!",
+  "toast.copied":"Copied",
+  "toast.share_copied":"Share text copied",
   "toast.copy_failed":"Couldn't copy · {code}",
   "toast.hint_reward":"Hint +1 ({stock} left)",
   "toast.daily_reward":{one:"Hint +{n}",other:"Hint +{n}"},
@@ -1474,7 +1474,7 @@ en:{
   "daily.help_place":"Drag a symbol between the numbers\n(or turn on Tap to place in Settings)",
   "daily.help_solve":"Parentheses first. Make 10 and it's solved",
   "daily.help_demo1_alt":"Example: placing − between 8 and 7 in 8 7 5 2",
-  "daily.help_demo2_alt":"Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved!",
+  "daily.help_demo2_alt":"Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved",
   "daily.help_pow_html":"<b>^ is power</b> · <code>3 ^ 4 = 3<sup>4</sup> = 81</code>",
   "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
   "daily.help_fac_html":"<b>! is factorial</b> · <code>4! = 4 × 3 × 2 × 1 = 24</code>",
