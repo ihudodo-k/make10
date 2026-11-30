@@ -274,7 +274,7 @@ def run(ui):
              ["Daily", "One puzzle a day", "Hint · Share to get one. Up to 2 a day", "Give up · Shows a solution", "Get one Classic hint for every 3-day streak",
               "New puzzle every day at midnight (your local time)"])
     ui.check("英語: 遊び方のモードに 4 行目", ui.ev("document.querySelector('#help [data-i18n-html$=m4_html]').textContent"),
-             "Daily — One puzzle a day")
+             "Daily · One puzzle a day")
     ui.check("英語: 遊び方に日本語が出ない・はみ出さない", ui.ev(EN_OK % "help"), [False, 0])
 
     # ── ヒントと共有（9.1）。本編のヒントの残数（G）は減らさない ──────
@@ -428,5 +428,5 @@ def run(ui):
              ["デイリー", "1 日 1 問", "ヒント：共有して獲得。1 日 2 回まで", "ギブアップ：解答例を表示", "3 日連続で解くごとに、クラシックのヒントを 1 つ獲得",
               "毎日 0 時に更新（端末時刻）"])
     ui.check("遊び方のモードに 4 行目", ui.ev("document.querySelector('#help [data-i18n-html$=m4_html]').textContent"),
-             "デイリー ・・・ 1 日 1 問")
+             "デイリー：1 日 1 問")
     ui.check_no_errors("デイリーを回しても JS エラー 0")

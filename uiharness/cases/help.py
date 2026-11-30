@@ -4,7 +4,9 @@
 9.5 まではケース look の中にあった（9.6 で分けた。1 ファイル 1 主題）:
   - 並びと文・見本の盤 2 組（Web のデイリーと同じ部品。盤の実物と同じ見た目・同じ動き）・式・アイコン
   - 金は見本の「10」だけ・動きを減らす設定・はみ出し（日本語・英語・360×640 も）
-  - 節の見出しの様式（9.7 で 13px・700・副次色）とモードの行の区切り（9.7。日本語「・・・」・英語「 — 」）
+  - 節の見出しの様式（9.7 で 13px・700・副次色）
+  - 名前と説明の行の区切り（11.0。日本語は全部「：」、英語は全部「 · 」。9.7〜10.9 はモードの行だけ「・・・」「 — 」だった）。
+    計算のきまりの行（名前＋式の見本）は対象の外
   - 題の行（9.6）: シートを下へ動かしても、題の行（＜ と 題）が上に残り、＜ が本文に重ならない。
     本文は題の行の下地の下をくぐる。同じ作りの統計のシートも見る（題の行の決まり .sheet h2 は 4 枚のシートで共通）
 Web と同じ文と部品がそろっていることは verify_daily.py のケース sync が照合する。
@@ -32,8 +34,8 @@ HELP_LINES = {
            ["P", "3 段階。1 段階開くごとに 1 つ使用"], ["P", "3 段階目の式をタップで、全解答を表示"],
            ["P", "挑戦モードで 2 問解くごとに 1 つ獲得"],
            ["H3", "モード"],
-           ["P", "クラシック ・・・ 進むほど高難度"], ["P", "フリープレイ ・・・ まだ解いていない問題を優先して出題"],
-           ["P", "挑戦モード ・・・ クラシックとフリープレイで 100 問解くと解放"], ["P", "デイリー ・・・ 1 日 1 問"],
+           ["P", "クラシック：進むほど高難度"], ["P", "フリープレイ：まだ解いていない問題を優先して出題"],
+           ["P", "挑戦モード：クラシックとフリープレイで 100 問解くと解放"], ["P", "デイリー：1 日 1 問"],
            ["H3", "統計"],
            ["P", "平均時間：直近 30 問の、解くまでにかかった時間の平均"],
            ["P", "使ったヒント：これまでに開いたヒントの数。デイリーは除く"],
@@ -57,8 +59,8 @@ HELP_LINES = {
            ["P", "3 steps. Each new step uses one hint"], ["P", "In step 3, tap the expression to show all solutions"],
            ["P", "Get one for every 2 Challenge puzzles solved"],
            ["H3", "Modes"],
-           ["P", "Classic — Harder as you go"], ["P", "Free Play — Unsolved puzzles first"],
-           ["P", "Challenge — Unlocks after 100 solves in Classic and Free Play"], ["P", "Daily — One puzzle a day"],
+           ["P", "Classic · Harder as you go"], ["P", "Free Play · Unsolved puzzles first"],
+           ["P", "Challenge · Unlocks after 100 solves in Classic and Free Play"], ["P", "Daily · One puzzle a day"],
            ["H3", "Stats"],
            ["P", "Avg. time · Average solve time of your last 30 puzzles"],
            ["P", "Hints used · Total hints opened, not counting Daily"],
@@ -103,6 +105,17 @@ NUMS = ("[AVG_RECENT,CHAL_AT,CHAL_REWARD_N,codeOf(COURSE[0]).length,"
         "fct(R(12n))!==null&&fct(R(13n))===null,(()=>{const o=shareCount,u=hintUsed;shareCount=9;hintUsed=0;"
         "const n=hintLeft();shareCount=o;hintUsed=u;return n})()]")
 NUMS_WANT = [30, 100, 2, 5, True, 2]
+# 名前と説明の行の区切り（11.0）: 計算のきまりの節（名前＋式の見本）を除き、行の頭が太字の名前の行を集めて
+# [節のキー, 太字の名前, 太字のすぐ後の 3 文字] を返す。見本の盤（div）の説明と、アイコンの行の span の中も見る
+SEP_ROWS = ("(()=>{const out=[];let sec=null;for(const e of $('help').children){"
+            "if(e.tagName==='H3'){sec=e.getAttribute('data-i18n');continue}"
+            "if(e.tagName!=='P'||sec==='help.sec_rules')continue;"
+            "const b=e.querySelector('b');if(!b)continue;"
+            "const host=b.parentElement;if(host.firstChild!==b||(host!==e&&!(e.classList.contains('hico')&&host.parentElement===e)))continue;"
+            "const n=b.nextSibling;out.push([sec,b.textContent,n&&n.nodeType===3?n.textContent.slice(0,3):null])}"
+            "return out})()")
+# 名前と説明の行の数（11.0）: 操作 3・モード 4・統計 4・デイリー 2（ヒント・ギブアップ）・共有コード 3
+SEP_N = 16
 # 遊び方の並び: 見出し（H3）と文（P。見本の説明は .hfig の中なので入らない）
 HELP_SEQ = "[...$('help').children].filter(e=>e.tagName==='P'||e.tagName==='H3').map(e=>[e.tagName,e.textContent.trim()])"
 HD = "document.getAnimations().filter(a=>(a.animationName||'').startsWith('hd-'))"
@@ -159,6 +172,14 @@ def sheet(ui):
                  [HELP_FIGS[lang], "P.|DIV.hfig|DIV.hfig"])
         ui.check("遊び方（%s）: 赤い括弧の見本は操作の節の最後（10.7）" % lang, ui.ev(RED_FIG_POS),
                  ["help.c_tap_html", "H3:help.sec_hint"])
+        rows = ui.ev(SEP_ROWS)
+        sep = {"ja": "：", "en": " · "}[lang]
+        bad = [r for r in rows
+               if not (r[2] or "").startswith(sep) or (lang == "en" and (r[2] or "")[3:4] == " ")]
+        ui.check("遊び方（%s）: 名前と説明の行（計算のきまりを除く）は %d 行で、区切りはどれも「%s」（11.0。・・・ や — が残っていたら赤）"
+                 % (lang, SEP_N, sep), [len(rows), bad], [SEP_N, []])
+        ui.check("遊び方（%s）: 遊び方の文に「・・・」「—」が無い（11.0）" % lang,
+                 ui.ev("(()=>{const x=$('help').textContent;return [x.includes('・・・'),x.includes('—')]})()"), [False, False])
         ui.check("遊び方（%s）: 太字は、名前・モードの名前・決まりの要だけ（10.6）" % lang,
                  ui.ev("[...document.querySelectorAll('#help p b')].map(e=>e.textContent)"), HELP_BOLD[lang])
         ui.check("遊び方（%s）: 3⁴ の 4 は右上に小さく（式の字の 62%%）出て、行の高さは変わらず、行からはみ出さない（10.6）" % lang,

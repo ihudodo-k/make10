@@ -1328,6 +1328,8 @@ d8 は 180 → 73 問・d9 は 164 → 158 問）。**動いたのは 28 問目�
 **10.6 で文を替えた**（ユーザーの指示）: 日本語は「です・ます」をやめ、**短い言い切り（〜する・〜できる）と体言止め**にした。英語は短い命令形と体言止め。
 行を減らし、節の並びは 計算のきまり → 操作 → ヒント → モード → 統計 → デイリー → 共有コード。太字（`<b>`）は、各行の「：」（英語は「 · 」）の前の名前・
 モードの名前・決まりの要（累乗・右から・階乗・12! まで）だけ。小見出し・行の形（13px・行間 1.75・段落の間 6px）は変えていない。
+**名前と説明の行の区切りは、日本語は全部「：」（前後に空白なし）、英語は全部「 · 」**（11.0。計算のきまりの行（名前＋式の見本）は対象の外で、名前と式の間は日本語が全角の空白・英語が「 · 」のまま）。
+9.7〜10.9 はモードの 4 行だけ日本語「 ・・・ 」・英語「 — 」だった。ケース `help` が、計算のきまりの外の名前と説明の行（16 行）の区切りを見張る。
 文は下の表のとおり（英語は表の次）。
 
 | 並び | 中身（日本語） | Web と同じ文・部品か |
@@ -1339,18 +1341,18 @@ d8 は 180 → 73 問・d9 は 164 → 158 問）。**動いたのは 28 問目�
 | 操作 | **置く**：記号を式の中へドラッグ／**外す**：置いた記号を式の外へドラッグ／**タップで置く**：記号をタップして選び、置き場所をタップ。置いた記号はタップで外す／最後に赤い括弧の見本（10.7。下） | 本編の文（`help.c_place_html`・`help.c2_html`・`help.c_tap_html`） |
 | 赤い括弧の見本（10.7） | 小さな見本の盤 `( 8 − 7 × 5 × 2`（相手のいない「(」が赤）。手順の番号は無い。説明「赤い括弧は対応が取れていない」 | **本編だけ**（Web のデイリーには無い）。部品は見本の盤と同じ（`.hfig`・`.hdemo`・`.dexpr`・`.dnum`・`.dtok`）で、名前は本編だけのもの（`.hfpar`・`.hdpar`・`.dlone`・`help.red_paren`・`help.red_paren_alt`） |
 | ヒント | 3 段階。1 段階開くごとに 1 つ使用／3 段階目の式をタップで、全解答を表示／挑戦モードで 2 問解くごとに 1 つ獲得 | 本編の文（`help.hint`・`help.hint_sols`・`help.hint_stock`） |
-| モード | **クラシック** ・・・ 進むほど高難度／**フリープレイ** ・・・ まだ解いていない問題を優先して出題／**挑戦モード** ・・・ クラシックとフリープレイで 100 問解くと解放／**デイリー** ・・・ 1 日 1 問。名前と説明の間は、日本語「 ・・・ 」・英語「 — 」（9.7） | 本編の文 |
+| モード | **クラシック**：進むほど高難度／**フリープレイ**：まだ解いていない問題を優先して出題／**挑戦モード**：クラシックとフリープレイで 100 問解くと解放／**デイリー**：1 日 1 問。名前と説明の間は、ほかの行と同じ「：」（前後に空白を入れない）。英語は「 · 」（11.0。9.7〜10.9 は、モードの行だけ日本語「 ・・・ 」・英語「 — 」だった） | 本編の文 |
 | 統計（9.9） | **平均時間**：直近 30 問の、解くまでにかかった時間の平均／**使ったヒント**：これまでに開いたヒントの数。デイリーは除く（10.7）／**難易度別クリア数**：難易度ごとの解いた回数／**最近解いた問題**：新しい順に 30 件。タップで、もう一度挑戦（4 行。太字の名前は統計の画面と同じ文。数え方は 9-2） | 本編の文 |
 | デイリー | 1 日 1 問／**ヒント**：共有して獲得。1 日 2 回まで（アイコン）／**ギブアップ**：解答例を表示（アイコン）／毎日 0 時に更新（端末時刻） | ヒント・ギブアップ・毎日 0 時の 3 行は同じ（`daily.help_hint_html`・`daily.help_giveup_html`・`daily.help_4`） |
 | 共有コード | 問題ごとに設定された 5 文字のコード／**共有**：問題の画面の右上から、コードを送信（アイコン）／**コピー**：問題の画面の上のコードをタップ／**ひらく**：問題コードをホームの欄に入れて「ひらく」 | 本編の文 |
 
-英語（10.6。同じ中身・同じ並び。名前と説明の区切りは「 · 」、モードは「 — 」）: Make 10 using all four numbers in order ／
+英語（10.6。同じ中身・同じ並び。名前と説明の区切りは「 · 」。11.0 からモードも「 · 」。10.9 まではモードだけ「 — 」）: Make 10 using all four numbers in order ／
 見本 1「Drag a symbol between the numbers / (or turn on Tap to place in Settings)」・見本 2「Parentheses first. Make 10 and it's solved」／
 **Rules**: **^ is power** · `3 ^ 4 = 3⁴ = 81`／**^ goes right to left** · `2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )`／`0 ^ 0 = 1`／**! is factorial** · `4! = 4 × 3 × 2 × 1 = 24`／`0! = 1`／
 **Factorials up to 12!**. 13! and above not allowed／Division by 0 not allowed ／
 **Controls**: **Place** · Drag a symbol into the expression／**Remove** · Drag a placed symbol out of the expression／**Tap to place** · Tap a symbol, then tap a spot. Tap a placed symbol to remove it／赤い括弧の見本「A red parenthesis has no match」（10.7）／
 **Hints**: 3 steps. Each new step uses one hint／In step 3, tap the expression to show all solutions／Get one for every 2 Challenge puzzles solved ／
-**Modes**: **Classic** — Harder as you go／**Free Play** — Unsolved puzzles first／**Challenge** — Unlocks after 100 solves in Classic and Free Play／**Daily** — One puzzle a day ／
+**Modes**: **Classic** · Harder as you go／**Free Play** · Unsolved puzzles first／**Challenge** · Unlocks after 100 solves in Classic and Free Play／**Daily** · One puzzle a day ／
 **Stats**: **Avg. time** · Average solve time of your last 30 puzzles／**Hints used** · Total hints opened, not counting Daily（10.7）／**Clears by difficulty** · Solves per difficulty／**Recently solved** · Your last 30, newest first. Tap one to try again ／
 **Daily**: One puzzle a day／**Hint** · Share to get one. Up to 2 a day／**Give up** · Shows a solution／New puzzle every day at midnight (your local time) ／
 **Share codes**: Every puzzle has its own 5-character code／**Share** · Send the code from the top right of the puzzle screen／**Copy** · Tap the code at the top of the puzzle screen／**Open** · Enter a code on Home and tap Open
