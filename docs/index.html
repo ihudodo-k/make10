@@ -1143,7 +1143,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.1";
+const APP_VERSION="11.2";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -41659,6 +41659,7 @@ function pwr(a,b){if(!isInt(b))return null;const e=b.n,m=e<0n?-e:e;
 const TOKEN_METRICS={
   // num/op/fac/par = 箱幅、numF/opF/facF/parF = 文字サイズ、h = トークンの高さ、
   // facMl = .tok.fac の margin-left（左の数字・括弧への食い込み。負の値）、
+  // facHit = 置いた階乗のつまめる範囲（見た目は変えず、つまむ判定 facPick() だけを左右に広げる px。式の縮小率を掛ける。11.2）、
   // btn = .iconbtn / .plainbtn（#gear / #navback もこれ）、ic = アイコン SVG（.ic）、
   // chipF = トレイの記号の文字サイズ、trayGap = .tray の gap、trayPad = .tray の padding。
   // btn は箱の大きさしか変えないので、中の線の大きさは ic で別に持つ。
@@ -41667,13 +41668,16 @@ const TOKEN_METRICS={
   // compact は DevTools のデバイス表示（412×690）で、それぞれ実際に見ながら決めた値。
   // compact は normal からの比では作っていない（別々に測った）ので、
   // 項目によっては縮み方が揃っていない。
-  // 調整用のスライダー（SIZE-TRIAL、3.3〜4.2）は値が決まったので 4.3 で撤去した。
-  normal :{num:32,numMx:2,op:30,fac:19,par:16,h:59,facMl:-3,
-           numF:52,opF:32,facF:39,parF:42,btn:52,ic:28,
+  // 調整用のスライダー（SIZE-TRIAL、3.3〜4.2）は値が決まったので 4.3 で撤去した（11.1 で本編の開発者パネルに戻した）。
+  // 階乗の 3 項目は 2026-12-01 に決め直した（11.2・D1.6）: compact は実機（Galaxy S23 Ultra の Chrome）で、
+  // 開発者パネルのスライダーを触って fac 17→18・facF 34→36・facHit 0→3。normal は compact と同じだけ足した値
+  // （fac 19→20・facF 39→41・facHit 0→3。アプリにすると同じ端末が normal になるため）。ほかの項目は変えていない
+  normal :{num:32,numMx:2,op:30,fac:20,par:16,h:59,facMl:-3,facHit:3,
+           numF:52,opF:32,facF:41,parF:42,btn:52,ic:28,
            chipF:38,trayGap:4,trayPad:9},
   // numMx だけはスライダーを持たなかった項目で、2.5 の実機調整の値をそのまま引き継ぐ
-  compact:{num:29,numMx:1,op:24,fac:17,par:12,h:50,facMl:-3,
-           numF:44,opF:29,facF:34,parF:36,btn:44,ic:26,
+  compact:{num:29,numMx:1,op:24,fac:18,par:12,h:50,facMl:-3,facHit:3,
+           numF:44,opF:29,facF:36,parF:36,btn:44,ic:26,
            chipF:33,trayGap:4,trayPad:8},
 };
 const COMPACT_MQ="(max-height:700px)";
@@ -42221,6 +42225,34 @@ $("expr").addEventListener("pointerdown",e=>{
   // .live な枠は livePositions(held) の位置（canPut かつ重複しない）だけ
   if(z&&tapMode&&held&&z.classList.contains("live")){const k=held,p=+z.dataset.p;
     captureCloseSet(afterInsert(p));put(k,p);held=null;moves++;render(k)}});
+/* 置いた階乗のつまめる範囲（11.2・D1.6。本編と Web のデイリーで同じ文。11.1 では本編の開発者だけの仕掛けだった）。
+   見た目は変えず、つまむ判定だけを左右に MET.facHit px 広げる（式の縮小率を掛ける。箱幅と同じく縮小前の px）。0 なら何もしない。
+   - 広げた範囲が、つまめる隣（演算子・括弧）と重なる所では、指に近い中心の方をつまむ（横の距離。同じなら指の真下の方）。
+     数字とは比べない（数字はつまめないので、広げた範囲の中なら階乗をつまむ）。数字とも中心で比べると、数字の箱は広いので
+     境目が 2 つの中心の真ん中になり、数字の側へはほとんど広がらない
+   - 開いている枠（タップ配置で記号を選んでいるとき）の上は奪わない
+   - 階乗に決まったときは、元の pointerdown を止めて、同じ位置の pointerdown を階乗へ送り直す。式の pointerdown
+     （上の文）がそれを受けて、今までどおりにつまむ・タップで外す。送り直した分はここを素通りする（facRe）*/
+let facRe=false;
+function facPick(e){
+  if(facRe)return;
+  const hit=(MET.facHit||0)*curExprScale;
+  if(!(hit>0))return;
+  const tg=e.target;
+  if(tg.closest?.(".zone.live"))return;
+  const x=e.clientX,y=e.clientY,own=tg.closest?.(".tok")||null,cand=own?[own]:[];   // 数字（.num）は候補にしない
+  for(const f of $("expr").querySelectorAll(".tok.fac")){if(f===own)continue;const b=f.getBoundingClientRect();
+    if(y>=b.top&&y<=b.bottom&&x>=b.left-hit&&x<=b.right+hit)cand.push(f)}
+  let best=null,bd=1e9;
+  for(const el of cand){const b=el.getBoundingClientRect(),d=Math.abs(x-(b.left+b.right)/2);if(d<bd){bd=d;best=el}}
+  if(!best||best===own||!best.classList.contains("fac"))return;
+  e.stopImmediatePropagation();
+  facRe=true;
+  try{best.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,composed:true,clientX:x,clientY:y,
+    pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary,button:e.button,buttons:e.buttons}))}
+  finally{facRe=false}
+}
+$("expr").addEventListener("pointerdown",facPick,true);
 
 /* 点数（スコア）は 8.7 で消した（計算・最高点・星・ヒントの減点・設定の「スコアを表示する」）*/
 
@@ -42721,17 +42753,16 @@ $("devbody").addEventListener("click",e=>{
 /* ═══ 寸法のスライダー（11.1）═══
    4.3 で撤去した SIZE-TRIAL（3.3〜4.2）を、今のコードに合わせて組み直したもの。**値を決めるための一時的な仕掛けで、
    決まったら撤去する**（決まった値は TOKEN_METRICS に書き、Web のデイリーへ写す。GAME-SPEC 3-4・DESIGN.md 3-1）。
-   - 対象は TOKEN_METRICS の全項目（16）と、置いた階乗のつまめる範囲 facHit（TOKEN_METRICS には無い。既定 0 ＝ 今と同じ）。
+   - 対象は TOKEN_METRICS の全項目（17。置いた階乗のつまめる範囲 facHit は 11.2 で TOKEN_METRICS に入り、全員に効く facPick() が読む）。
      4.1 と同じく、今の画面のモード（normal / compact）の組を直接動かす
    - 値は devVars.sizeN / sizeC に、動かした項目だけを持つ。**開発者（G.dev）のときだけ**、applyMetrics() が作った MET の上に重ね、
      CSS 変数を書き直す。開発者でなければ applyDevSizes() は applyMetrics() と同じで、見た目も動きも変わらない
-   - applyMetrics()・TOKEN_METRICS・DEV_DEFAULT・式の pointerdown は Web のデイリーと 1 文字も同じ文（verify_daily.py の sync）なので
-     触らない。寸法を重ねるのも、つまめる範囲を広げるのも、本編だけの文でする */
-const SIZE_KEYS=[...Object.keys(TOKEN_METRICS.normal),"facHit"];
+   - applyMetrics()・TOKEN_METRICS・DEV_DEFAULT・式の pointerdown・facPick() は Web のデイリーと 1 文字も同じ文（verify_daily.py の sync）なので
+     触らない。寸法を重ねるのは本編だけの文でする。facHit を動かすと MET.facHit が変わり、facPick() がそれを読む */
+const SIZE_KEYS=Object.keys(TOKEN_METRICS.normal);   // 11.2 から facHit も TOKEN_METRICS にある
 // 寸法の名前と CSS 変数（applyMetrics() が流す名前と同じ）。facHit と numMx 以外は箱・字の大きさ
 const SIZE_VAR={num:"--numW",numMx:"--numMx",op:"--opW",fac:"--facW",facMl:"--facMl",par:"--parW",h:"--tokH",
   numF:"--numF",opF:"--opF",facF:"--facF",parF:"--parF",btn:"--btnW",ic:"--icW",chipF:"--chipF",trayGap:"--trayGap",trayPad:"--trayPad"};
-const FAC_HIT=0;              // つまめる範囲の既定（0 ＝ 広げない。今の動き）
 const sizeMode=()=>matchMedia(COMPACT_MQ).matches?"compact":"normal";
 const sizeSlot=m=>m==="compact"?"sizeC":"sizeN";
 /* 保存の値を、寸法の名前で有限の数のものだけに絞る（古い・壊れた保存データへの保険）*/
@@ -42741,10 +42772,10 @@ function sizeClean(o){
   for(const k of SIZE_KEYS)if(typeof o[k]==="number"&&isFinite(o[k]))r[k]=o[k];
   return r;
 }
-/* そのモードの、いま効いている値（開発者の値 → TOKEN_METRICS → facHit の既定）*/
+/* そのモードの、いま効いている値（開発者の値 → TOKEN_METRICS）*/
 function sizeVal(m,k){
   const o=G.dev?sizeClean((G.devVars||{})[sizeSlot(m)]):{};
-  return k in o?o[k]:k==="facHit"?FAC_HIT:TOKEN_METRICS[m][k];
+  return k in o?o[k]:TOKEN_METRICS[m][k];
 }
 function applyDevSizes(){
   applyMetrics();
@@ -42768,7 +42799,7 @@ function renderSizes(){
   $("dv-mode").textContent=m+" · ";   // 題の前（狭い画面で題の後ろが省略されても、モードは見える）
   for(const el of document.querySelectorAll("#devbody .dvsize")){const k=el.dataset.k,v=sizeVal(m,k);
     el.value=v;$("dv-"+k+"-v").textContent=v+"px"}
-  // 受け渡し用: 2 行。TOKEN_METRICS の並び（＋ facHit）で、いま効いている値
+  // 受け渡し用: 2 行。TOKEN_METRICS の並びで、いま効いている値
   $("dv-sizeline").value=["normal","compact"].map(md=>
     (md+" ").padEnd(8)+SIZE_KEYS.map(k=>`${k}:${sizeVal(md,k)}`).join(" ")).join("\n");
 }
@@ -42790,33 +42821,6 @@ $("dv-sizecopy").onclick=async()=>{
 /* 画面の高さが compact の境目をまたいだとき（DevTools でデバイスを変えたときなど）。寸法は resize が拾うので、
    ここは編集するモードの表示とスライダーの値を切り替えるだけ */
 matchMedia(COMPACT_MQ).addEventListener("change",()=>{if(devOpen)renderSizes()});
-/* 置いた階乗のつまめる範囲（11.1。開発者だけ）。見た目は変えず、つまむ判定だけを左右に MET.facHit px 広げる
-   （式の縮小率を掛ける。箱幅と同じく縮小前の px）。0 なら何もしない（今と同じ）。
-   - 広げた範囲が、つまめる隣（演算子・括弧）と重なる所では、**指に近い中心の方**をつまむ（横の距離。同じなら指の真下の方）。
-     数字とは比べない（数字はつまめないので、広げた範囲の中なら階乗をつまむ）。数字とも中心で比べると、数字の箱は広いので
-     境目が 2 つの中心の真ん中になり、数字の側へはほとんど広がらない（normal で 1.75px。facHit を上げても変わらない）
-   - 開いている枠（タップ配置で記号を選んでいるとき）の上は奪わない
-   - 階乗に決まったときは、元の pointerdown を止めて、同じ位置の pointerdown を階乗へ送り直す。式の pointerdown
-     （Web と同じ文）がそれを受けて、今までどおりにつまむ・タップで外す。送り直した分はここを素通りする（facRe）*/
-let facRe=false;
-$("expr").addEventListener("pointerdown",e=>{
-  if(facRe||!G.dev)return;
-  const hit=(MET.facHit||0)*curExprScale;
-  if(!(hit>0))return;
-  const tg=e.target;
-  if(tg.closest?.(".zone.live"))return;
-  const x=e.clientX,y=e.clientY,own=tg.closest?.(".tok")||null,cand=own?[own]:[];   // 数字（.num）は候補にしない
-  for(const f of $("expr").querySelectorAll(".tok.fac")){if(f===own)continue;const b=f.getBoundingClientRect();
-    if(y>=b.top&&y<=b.bottom&&x>=b.left-hit&&x<=b.right+hit)cand.push(f)}
-  let best=null,bd=1e9;
-  for(const el of cand){const b=el.getBoundingClientRect(),d=Math.abs(x-(b.left+b.right)/2);if(d<bd){bd=d;best=el}}
-  if(!best||best===own||!best.classList.contains("fac"))return;
-  e.stopImmediatePropagation();
-  facRe=true;
-  try{best.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,composed:true,clientX:x,clientY:y,
-    pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary,button:e.button,buttons:e.buttons}))}
-  finally{facRe=false}
-},true);
 /* .num と同じ font（body 継承の font-family、font-weight:700、指定 px）で
    数字 0〜9 の描画（インク）幅を測る。箱の幅はレイアウトで固定なので、
    ここで見るのは「1文字が箱からはみ出すか」と「片側にどれだけ余白が残るか」だけ。 */

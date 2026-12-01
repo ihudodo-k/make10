@@ -2081,10 +2081,10 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
 | 盤 | `GLYPH`・`NEST`・`TRAY`・`S`・`$`・`T`・`canPut`・`insSeq`・`livePositions`・`put`・`dropTok`・`clearAll` |
 | 寸法と縮小 | `TOKEN_METRICS`・`COMPACT_MQ`・`ZONE_BASE`・`ZONE_MIN`・`MET`・`applyMetrics`・`tokensWidth`・`curExprScale`・`MIN_SCALE`・`applyScale`・`scaleFor`・`fit` |
 | 枠 | `zoneCalc`・`devSnap`・`layoutZones`・`closeSet`・`afterInsert`・`afterRemove`・`captureCloseSet`・`showZones`・`hideZones`・`DEV_CATCH`・`DEV_SWAP`・`DEV_DEFAULT`・`buzz`・`lastHot` |
-| ドラッグ | `ghost`・`GHOST_LIFT`・`gmove`・`inkCtx`・`dragBox`・`measureDrag`・`offRow`・`startDrag`・`nearest`・`nearZone`・`nearSwap`・`tgt`・`onMove`・`onUp`（`GHOST_LIFT`・`inkCtx`・`dragBox`・`measureDrag`・`offRow` は D1.3 で足した） |
+| ドラッグ | `ghost`・`GHOST_LIFT`・`gmove`・`inkCtx`・`dragBox`・`measureDrag`・`offRow`・`startDrag`・`nearest`・`nearZone`・`nearSwap`・`tgt`・`onMove`・`onUp`・`facRe`・`facPick`（`GHOST_LIFT`・`inkCtx`・`dragBox`・`measureDrag`・`offRow` は D1.3 で、置いた階乗のつまめる範囲 `facRe`・`facPick` は D1.6 で足した） |
 | ボタンの振動 | `btnOf`・`btnOff` |
 | 全解答の箱 | `HINT_ROW`・`HINT_GLYPH`・`HINT_TEXT`・`hintExprW`・`hintExprScale`・`SHARE_BTN`・`NEXT_BTN`・`pretty`・`ICON_HCLOSE`（`pretty` と `ICON_HCLOSE` は D0.3 で足した。`hintExprScale` は使っていないが、1 文字も変えずに残してある） |
-| 名前の無い文 | `document.body.appendChild(ghost);`・トレイと式の `pointerdown` の 2 つ・ボタンの振動の `click` の 2 つ・`$("clear").onclick=()=>clearAll();` |
+| 名前の無い文 | `document.body.appendChild(ghost);`・トレイと式の `pointerdown` の 2 つ・`$("expr").addEventListener("pointerdown",facPick,true);`（D1.6）・ボタンの振動の `click` の 2 つ・`$("clear").onclick=()=>clearAll();` |
 
 - **`applyMetrics` は、読んでいる定数ごと複製する**（本編の共有ボタンと「つぎへ」の寸法 `SHARE_BTN`・`NEXT_BTN` も、
   デイリーでは使わなくても 1 文字も変えずに持つ）

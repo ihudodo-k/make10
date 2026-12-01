@@ -693,7 +693,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.5";
+const DAILY_VERSION="1.6";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -2120,6 +2120,7 @@ function pwr(a,b){if(!isInt(b))return null;const e=b.n,m=e<0n?-e:e;
 const TOKEN_METRICS={
   // num/op/fac/par = 箱幅、numF/opF/facF/parF = 文字サイズ、h = トークンの高さ、
   // facMl = .tok.fac の margin-left（左の数字・括弧への食い込み。負の値）、
+  // facHit = 置いた階乗のつまめる範囲（見た目は変えず、つまむ判定 facPick() だけを左右に広げる px。式の縮小率を掛ける。11.2）、
   // btn = .iconbtn / .plainbtn（#gear / #navback もこれ）、ic = アイコン SVG（.ic）、
   // chipF = トレイの記号の文字サイズ、trayGap = .tray の gap、trayPad = .tray の padding。
   // btn は箱の大きさしか変えないので、中の線の大きさは ic で別に持つ。
@@ -2128,13 +2129,16 @@ const TOKEN_METRICS={
   // compact は DevTools のデバイス表示（412×690）で、それぞれ実際に見ながら決めた値。
   // compact は normal からの比では作っていない（別々に測った）ので、
   // 項目によっては縮み方が揃っていない。
-  // 調整用のスライダー（SIZE-TRIAL、3.3〜4.2）は値が決まったので 4.3 で撤去した。
-  normal :{num:32,numMx:2,op:30,fac:19,par:16,h:59,facMl:-3,
-           numF:52,opF:32,facF:39,parF:42,btn:52,ic:28,
+  // 調整用のスライダー（SIZE-TRIAL、3.3〜4.2）は値が決まったので 4.3 で撤去した（11.1 で本編の開発者パネルに戻した）。
+  // 階乗の 3 項目は 2026-12-01 に決め直した（11.2・D1.6）: compact は実機（Galaxy S23 Ultra の Chrome）で、
+  // 開発者パネルのスライダーを触って fac 17→18・facF 34→36・facHit 0→3。normal は compact と同じだけ足した値
+  // （fac 19→20・facF 39→41・facHit 0→3。アプリにすると同じ端末が normal になるため）。ほかの項目は変えていない
+  normal :{num:32,numMx:2,op:30,fac:20,par:16,h:59,facMl:-3,facHit:3,
+           numF:52,opF:32,facF:41,parF:42,btn:52,ic:28,
            chipF:38,trayGap:4,trayPad:9},
   // numMx だけはスライダーを持たなかった項目で、2.5 の実機調整の値をそのまま引き継ぐ
-  compact:{num:29,numMx:1,op:24,fac:17,par:12,h:50,facMl:-3,
-           numF:44,opF:29,facF:34,parF:36,btn:44,ic:26,
+  compact:{num:29,numMx:1,op:24,fac:18,par:12,h:50,facMl:-3,facHit:3,
+           numF:44,opF:29,facF:36,parF:36,btn:44,ic:26,
            chipF:33,trayGap:4,trayPad:8},
 };
 const COMPACT_MQ="(max-height:700px)";
@@ -2590,6 +2594,34 @@ $("expr").addEventListener("pointerdown",e=>{
   // .live な枠は livePositions(held) の位置（canPut かつ重複しない）だけ
   if(z&&tapMode&&held&&z.classList.contains("live")){const k=held,p=+z.dataset.p;
     captureCloseSet(afterInsert(p));put(k,p);held=null;moves++;render(k)}});
+/* 置いた階乗のつまめる範囲（11.2・D1.6。本編と Web のデイリーで同じ文。11.1 では本編の開発者だけの仕掛けだった）。
+   見た目は変えず、つまむ判定だけを左右に MET.facHit px 広げる（式の縮小率を掛ける。箱幅と同じく縮小前の px）。0 なら何もしない。
+   - 広げた範囲が、つまめる隣（演算子・括弧）と重なる所では、指に近い中心の方をつまむ（横の距離。同じなら指の真下の方）。
+     数字とは比べない（数字はつまめないので、広げた範囲の中なら階乗をつまむ）。数字とも中心で比べると、数字の箱は広いので
+     境目が 2 つの中心の真ん中になり、数字の側へはほとんど広がらない
+   - 開いている枠（タップ配置で記号を選んでいるとき）の上は奪わない
+   - 階乗に決まったときは、元の pointerdown を止めて、同じ位置の pointerdown を階乗へ送り直す。式の pointerdown
+     （上の文）がそれを受けて、今までどおりにつまむ・タップで外す。送り直した分はここを素通りする（facRe）*/
+let facRe=false;
+function facPick(e){
+  if(facRe)return;
+  const hit=(MET.facHit||0)*curExprScale;
+  if(!(hit>0))return;
+  const tg=e.target;
+  if(tg.closest?.(".zone.live"))return;
+  const x=e.clientX,y=e.clientY,own=tg.closest?.(".tok")||null,cand=own?[own]:[];   // 数字（.num）は候補にしない
+  for(const f of $("expr").querySelectorAll(".tok.fac")){if(f===own)continue;const b=f.getBoundingClientRect();
+    if(y>=b.top&&y<=b.bottom&&x>=b.left-hit&&x<=b.right+hit)cand.push(f)}
+  let best=null,bd=1e9;
+  for(const el of cand){const b=el.getBoundingClientRect(),d=Math.abs(x-(b.left+b.right)/2);if(d<bd){bd=d;best=el}}
+  if(!best||best===own||!best.classList.contains("fac"))return;
+  e.stopImmediatePropagation();
+  facRe=true;
+  try{best.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,composed:true,clientX:x,clientY:y,
+    pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary,button:e.button,buttons:e.buttons}))}
+  finally{facRe=false}
+}
+$("expr").addEventListener("pointerdown",facPick,true);
 /* clearAll() が呼ぶ。本編では正解カードを隠す関数。デイリーには正解カードが無いので何もしない（除外の一覧）*/
 function hideWin(){}
 const pretty=s=>s.replace(/\*/g,"×").replace(/\//g,"÷").replace(/-/g,"−");
