@@ -77,7 +77,10 @@ button.pressed,[role="button"].pressed{opacity:.5}
 .sub.warn{color:var(--coral)}
 .sub.ok{color:color-mix(in srgb,var(--paper) 82%,transparent);letter-spacing:.24em;text-indent:.24em}
 .field{flex:1 1 0;min-height:96px;display:flex;align-items:center;justify-content:center; background:none;border:1px solid transparent;border-radius:13px;padding:12px 8px; margin-bottom:10px;position:relative}
-.exprwrap{width:100%;display:flex;justify-content:center;overflow:hidden}
+/* touch-action:none（11.3・D1.7）: 式の行の上から始まったタッチを、ブラウザーの横スクロール・拡大に取られないようにする。
+   .tok だけが none で、数字（.num）・枠・隙間は body の manipulation のままだったので、置いた ! のつまめる範囲（facPick。数字の上）から
+   つまんで動かすと、ブラウザーが pointercancel を出していた。touch-action は祖先との積で決まるので、行に付ければ中身すべてに効く */
+.exprwrap{width:100%;display:flex;justify-content:center;overflow:hidden;touch-action:none}
 .expr{display:flex;align-items:center;flex-wrap:nowrap;width:max-content; transform-origin:center center;will-change:transform; transition:transform var(--dur) var(--zoneEase)}
 .num{width:var(--numW);height:var(--tokH);flex:0 0 auto;background:none;color:var(--paper); display:flex;align-items:center;justify-content:center;font-size:var(--numF);font-weight:700; font-variant-numeric:tabular-nums;margin:0 var(--numMx)}
 /* 正解したとき、式の下に細い線が中央から左右へ引かれ、少し見せて消える（8.4。答えに下線を引く）。数字は動かず、光らない。
@@ -693,7 +696,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.6";
+const DAILY_VERSION="1.7";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -2496,8 +2499,8 @@ function startDrag(e,src){drag=src;lastHot=null;buzz("vibPick");ghost.textConten
   if(src.el)src.el.classList.add("lift");showZones(src.op);
   dragBox=src.id?measureDrag():null;   // 外す判定の箱（置いてある記号だけ）。ドラッグ中は測り直さない
   document.addEventListener("pointermove",onMove,{passive:false});
-  document.addEventListener("pointerup",onUp,{once:true});
-  document.addEventListener("pointercancel",onUp,{once:true})}
+  document.addEventListener("pointerup",onUp);
+  document.addEventListener("pointercancel",onCancel)}   // 取り消しは「離した」と別（11.3・D1.7）。どちらも endDrag() が 3 つとも外す
 function nearest(e,sel,max){
   // 置いてある記号は、ゴーストが式の行に少しでも重なっている間だけ（offRow）。
   // 新しく持ってきた記号は、指が式エリアの中にある間だけ（今までどおり）
@@ -2544,9 +2547,24 @@ function onMove(e){if(!drag)return;e.preventDefault();gmove(e);
     if(el){el.classList.add("hot"); if(t.z)el.classList.add("snap"); buzz("vibHover")}
     lastHot=el;
   }}
-function onUp(e){
+/* ドラッグの合図を外す（11.3・D1.7）。10.x までは pointerup と pointercancel の両方に {once:true} で onUp を付けていて、
+   片方が来ると、もう片方が残っていた */
+function endDrag(){
   document.removeEventListener("pointermove",onMove);
+  document.removeEventListener("pointerup",onUp);
+  document.removeEventListener("pointercancel",onCancel);
   ghost.style.display="none";
+}
+/* ブラウザーがタッチを取り消したとき（pointercancel）。指はまだ離れていないかもしれず、位置も (0,0) で来るので、
+   置かない・外さない。つまむ前の状態に戻す（ゴースト・枠・lift を消す。手数は数えない）。onUp の「どこにも当たらない」と同じ戻し方。
+   11.2 までは onUp を呼んでいて、(0,0) を「式の外で離した」と読んで、置いてある記号を外していた（11.3・D1.7）*/
+function onCancel(){
+  endDrag();
+  const d=drag;drag=null;dragBox=null;lastHot=null;if(!d){hideZones();return}
+  captureCloseSet(i=>i);
+  render(d.op)}
+function onUp(e){
+  endDrag();
   const d=drag;drag=null;if(!d){dragBox=null;hideZones();return}
   const t=tgt(e),off=offRow(e);dragBox=null;
   if(t&&t.z){const p=+t.z.dataset.p;
