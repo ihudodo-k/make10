@@ -117,7 +117,7 @@ def run(ui):
     ui.ev("__place('(12!)!34')")
     live = ui.ev("(()=>{const rp=T().find(t=>t.t==='rp');return [T().indexOf(rp),[...livePositions('rp')]]})()")
     ui.check("運べる枠に、今の場所のすぐ右がある（そこへ置くと列は変わらない）", [live[0], live[0] + 1 in live[1]], [4, True])
-    drag(ui, RP, ".zone.live[data-p='5']")
+    drag(ui, RP, ".zone.live[data-p='4']")   # 元の位置の枠（11.4・D1.8 から、つまんだ記号のすぐ左に 1 つだけ開く。11.3 までは右隣の 5 が同じ所だった）
     ui.check(") をつまんで元の場所へ戻す: 列はそのまま（! は 2 つとも残る）", ui.ev("__toks()"), BASE)
     drag(ui, RP, lambda: center(ui, RP))
     ui.check(") をつまんで、そのまま離す: 列はそのまま", ui.ev("__toks()"), BASE)
