@@ -1026,11 +1026,60 @@ button.pressed,[role="button"].pressed{opacity:.5}
      SCREENS には入れない ―― go() が切り替える「画面」ではなく、どの画面にも
      重なる道具だから。表示は G.dev のときだけ（devPanelShow）-->
 <div id="devpanel" class="hide">
-  <div id="devhead"><h3>開発者パネル</h3>
+  <div id="devhead"><h3><span id="dv-mode"></span>開発者パネル</h3>
     <span><button id="dv-pos">上へ</button>
     <button id="dv-min">たたむ</button>
     <button id="dv-close">閉じる</button></span></div>
   <div id="devbody">
+      <!-- 寸法のスライダー（11.1。4.3 で撤去した SIZE-TRIAL を、今のコードに合わせて組み直した。
+           値を決めるための一時的な仕掛けで、決まったら撤去する）。今の画面のモード（#dv-mode）の組を動かす。
+           値は devVars.sizeN / sizeC、開発者のときだけ TOKEN_METRICS の上に重ねる（applyDevSizes()）-->
+      <h3 class="sec" data-sec="tok"><span class="mk"></span>式のトークン（寸法・値を決めたら撤去）</h3>
+      <div class="dv"><span>数字の箱幅（num）</span><b id="dv-num-v"></b></div>
+      <input type="range" id="dv-num" class="dvsize" data-k="num" min="16" max="44" step="1">
+      <div class="dv"><span>数字の左右の空き（numMx）</span><b id="dv-numMx-v"></b></div>
+      <input type="range" id="dv-numMx" class="dvsize" data-k="numMx" min="0" max="8" step="1">
+      <div class="dv"><span>数字の文字（numF）</span><b id="dv-numF-v"></b></div>
+      <input type="range" id="dv-numF" class="dvsize" data-k="numF" min="24" max="68" step="1">
+      <div class="dv"><span>演算子の箱幅（op）</span><b id="dv-op-v"></b></div>
+      <input type="range" id="dv-op" class="dvsize" data-k="op" min="16" max="48" step="1">
+      <div class="dv"><span>演算子の文字（opF）</span><b id="dv-opF-v"></b></div>
+      <input type="range" id="dv-opF" class="dvsize" data-k="opF" min="16" max="48" step="1">
+      <div class="dv"><span>階乗の箱幅（fac）</span><b id="dv-fac-v"></b></div>
+      <input type="range" id="dv-fac" class="dvsize" data-k="fac" min="10" max="32" step="1">
+      <div class="dv"><span>階乗の文字（facF）</span><b id="dv-facF-v"></b></div>
+      <input type="range" id="dv-facF" class="dvsize" data-k="facF" min="16" max="52" step="1">
+      <div class="dv"><span>階乗の食い込み（負で左へ）（facMl）</span><b id="dv-facMl-v"></b></div>
+      <input type="range" id="dv-facMl" class="dvsize" data-k="facMl" min="-12" max="0" step="1">
+      <div class="dv"><span>置いた階乗のつまめる範囲（左右に足す・見た目は変えない）（facHit）</span><b id="dv-facHit-v"></b></div>
+      <input type="range" id="dv-facHit" class="dvsize" data-k="facHit" min="0" max="24" step="1">
+      <div class="dv"><span>括弧の箱幅（par）</span><b id="dv-par-v"></b></div>
+      <input type="range" id="dv-par" class="dvsize" data-k="par" min="8" max="32" step="1">
+      <div class="dv"><span>括弧の文字（parF）</span><b id="dv-parF-v"></b></div>
+      <input type="range" id="dv-parF" class="dvsize" data-k="parF" min="18" max="56" step="1">
+      <div class="dv"><span>トークンの高さ（h）</span><b id="dv-h-v"></b></div>
+      <input type="range" id="dv-h" class="dvsize" data-k="h" min="36" max="88" step="1">
+      <h3 class="sec" data-sec="tray"><span class="mk"></span>トレイ（寸法）</h3>
+      <div class="dv"><span>記号の文字（chipF）</span><b id="dv-chipF-v"></b></div>
+      <input type="range" id="dv-chipF" class="dvsize" data-k="chipF" min="16" max="52" step="1">
+      <div class="dv"><span>記号の間隔（gap）（trayGap）</span><b id="dv-trayGap-v"></b></div>
+      <input type="range" id="dv-trayGap" class="dvsize" data-k="trayGap" min="0" max="24" step="1">
+      <div class="dv"><span>内側の余白（padding）（trayPad）</span><b id="dv-trayPad-v"></b></div>
+      <input type="range" id="dv-trayPad" class="dvsize" data-k="trayPad" min="0" max="24" step="1">
+      <h3 class="sec" data-sec="btn"><span class="mk"></span>ボタン・アイコン（寸法）</h3>
+      <div class="dv"><span>丸ボタン（.iconbtn / .plainbtn・#gear・#navback）（btn）</span><b id="dv-btn-v"></b></div>
+      <input type="range" id="dv-btn" class="dvsize" data-k="btn" min="32" max="64" step="1">
+      <div class="dv"><span>アイコンの線の大きさ（.ic）（ic）</span><b id="dv-ic-v"></b></div>
+      <input type="range" id="dv-ic" class="dvsize" data-k="ic" min="16" max="40" step="1">
+      <button id="dv-size-reset" style="margin-top:10px">寸法を初期値に戻す</button>
+      <div class="dv" style="margin-top:8px"><span>今の値（normal・compact の 2 行。コピーして送る）</span></div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <textarea id="dv-sizeline" readonly rows="2" wrap="off"
+         style="flex:1;min-width:0;font-size:11px;font-variant-numeric:tabular-nums;
+          background:var(--panel);color:var(--paper);border:1px solid var(--edge);
+          border-radius:8px;padding:6px 8px;resize:vertical;white-space:pre"></textarea>
+        <button id="dv-sizecopy" style="white-space:nowrap">コピー</button>
+      </div>
       <h3 class="sec" data-sec="basic"><span class="mk"></span>枠・吸着（基本）</h3>
       <div class="dv"><span>配色（開発用）</span><span id="dv-themes"></span></div>
       <div class="dv"><span>枠の開閉時間</span><b id="dv-dur-v"></b></div>
@@ -1094,7 +1143,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.0";
+const APP_VERSION="11.1";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -41520,6 +41569,9 @@ function load(){
         const d=Object.fromEntries(
           Object.entries(s.devVars).filter(([k])=>k in DEV_DEFAULT));
         G.devVars={...DEV_DEFAULT,...d};
+        // 寸法のスライダー（11.1）の値。DEV_DEFAULT には入れない（Web のデイリーと同じ文のため）ので、
+        // 上で捨てた sizeN / sizeC を、寸法の名前と数だけに絞って拾い直す。壊れた値・無い組は持たない
+        for(const m of ["sizeN","sizeC"]){const o=sizeClean(s.devVars[m]);if(Object.keys(o).length)G.devVars[m]=o}
       }
       // 節の開閉。撤去した節（tok / tray / btn）のキーが残っていても拾わない
       if(s.devSecs)G.devSecs={...DEV_SEC_DEFAULT,
@@ -41836,7 +41888,7 @@ function fit(){const w=$("exprwrap"),e=$("expr");
   applyScale(e.offsetWidth>w.clientWidth
     ? Math.max(MIN_SCALE,w.clientWidth/e.offsetWidth) : 1);
 }
-addEventListener("resize",()=>{applyMetrics();fit();
+addEventListener("resize",()=>{applyDevSizes();fit();
   if(cur&&hintLv)showHint()});     // ヒントの式の縮小率は箱の幅で決まるので組み直す（7.1）
 
 function render(closing){
@@ -42487,6 +42539,7 @@ $("reset").onclick=()=>{
 let devN=0,devT=0;
 function devOn(msg){
   G.cleared=Math.max(G.cleared,CHAL_AT);G.dev=true;save();renderHome();
+  applyDevSizes();fit();      // 寸法のスライダー（11.1）の保存値は、開発者のときだけ効く
   const c=$("m-chal-v");c.textContent=msg;c.style.color="var(--paper)";
 }
 function devCode(raw){
@@ -42587,7 +42640,7 @@ const VIB_KEYS=["vibPick","vibHover","vibDrop","vibBtn"];   // 開発者パネ�
    スライダーを動かして実測値を読む、が 1 往復なので同時に開いているほうが速い。
    画面高 690px（clientHeight 275px）での実測は basic のみ 636px・basic+meas 964px で、
    どちらにしてもスクロールは要る ―― 片方を閉じても届く画面数が変わるだけなので開けておく */
-const DEV_SEC_DEFAULT={basic:1,vib:1,ten:1,ring:1,meas:1,copy:0};
+const DEV_SEC_DEFAULT={tok:1,tray:1,btn:1,basic:1,vib:1,ten:1,ring:1,meas:1,copy:0};   // tok・tray・btn は寸法（11.1）
 
 function applyDevVars(){
   const dv=G.devVars||DEV_DEFAULT;
@@ -42634,6 +42687,7 @@ function renderDevPanel(){
   for(const k of VIB_KEYS){$("dv-"+k).value=dv[k]; $("dv-"+k+"-v").textContent=dv[k]+"ms"}
   $("dv-tenScale").value=dv.tenScale; $("dv-tenScale-v").textContent=dv.tenScale+"倍";
   $("dv-btnRing").textContent=dv.btnRing?"輪あり":"輪なし（既定）";
+  renderSizes();
   applySecs();
   renderDevMeasured();
 }
@@ -42664,6 +42718,105 @@ $("devbody").addEventListener("click",e=>{
   G.devSecs[h.dataset.sec]=G.devSecs[h.dataset.sec]?0:1;
   applySecs(); save();
 });
+/* ═══ 寸法のスライダー（11.1）═══
+   4.3 で撤去した SIZE-TRIAL（3.3〜4.2）を、今のコードに合わせて組み直したもの。**値を決めるための一時的な仕掛けで、
+   決まったら撤去する**（決まった値は TOKEN_METRICS に書き、Web のデイリーへ写す。GAME-SPEC 3-4・DESIGN.md 3-1）。
+   - 対象は TOKEN_METRICS の全項目（16）と、置いた階乗のつまめる範囲 facHit（TOKEN_METRICS には無い。既定 0 ＝ 今と同じ）。
+     4.1 と同じく、今の画面のモード（normal / compact）の組を直接動かす
+   - 値は devVars.sizeN / sizeC に、動かした項目だけを持つ。**開発者（G.dev）のときだけ**、applyMetrics() が作った MET の上に重ね、
+     CSS 変数を書き直す。開発者でなければ applyDevSizes() は applyMetrics() と同じで、見た目も動きも変わらない
+   - applyMetrics()・TOKEN_METRICS・DEV_DEFAULT・式の pointerdown は Web のデイリーと 1 文字も同じ文（verify_daily.py の sync）なので
+     触らない。寸法を重ねるのも、つまめる範囲を広げるのも、本編だけの文でする */
+const SIZE_KEYS=[...Object.keys(TOKEN_METRICS.normal),"facHit"];
+// 寸法の名前と CSS 変数（applyMetrics() が流す名前と同じ）。facHit と numMx 以外は箱・字の大きさ
+const SIZE_VAR={num:"--numW",numMx:"--numMx",op:"--opW",fac:"--facW",facMl:"--facMl",par:"--parW",h:"--tokH",
+  numF:"--numF",opF:"--opF",facF:"--facF",parF:"--parF",btn:"--btnW",ic:"--icW",chipF:"--chipF",trayGap:"--trayGap",trayPad:"--trayPad"};
+const FAC_HIT=0;              // つまめる範囲の既定（0 ＝ 広げない。今の動き）
+const sizeMode=()=>matchMedia(COMPACT_MQ).matches?"compact":"normal";
+const sizeSlot=m=>m==="compact"?"sizeC":"sizeN";
+/* 保存の値を、寸法の名前で有限の数のものだけに絞る（古い・壊れた保存データへの保険）*/
+function sizeClean(o){
+  if(!o||typeof o!=="object"||Array.isArray(o))return {};
+  const r={};
+  for(const k of SIZE_KEYS)if(typeof o[k]==="number"&&isFinite(o[k]))r[k]=o[k];
+  return r;
+}
+/* そのモードの、いま効いている値（開発者の値 → TOKEN_METRICS → facHit の既定）*/
+function sizeVal(m,k){
+  const o=G.dev?sizeClean((G.devVars||{})[sizeSlot(m)]):{};
+  return k in o?o[k]:k==="facHit"?FAC_HIT:TOKEN_METRICS[m][k];
+}
+function applyDevSizes(){
+  applyMetrics();
+  if(!G.dev)return MET;
+  const o=sizeClean((G.devVars||{})[sizeSlot(sizeMode())]);
+  if(!Object.keys(o).length)return MET;
+  MET={...MET,...o};
+  const st=document.documentElement.style;
+  for(const k in o)if(SIZE_VAR[k])st.setProperty(SIZE_VAR[k],o[k]+"px");
+  return MET;
+}
+/* 寸法を変えた後の描き直し。式（縮小・枠・正解の線は MET から）、ヒントの箱（縮小率は箱の幅から）、パネルの実測値 */
+function applySizes(){
+  applyDevSizes();
+  if(cur){render();if(hintLv)showHint()}
+  else fit();
+  renderDevMeasured();
+}
+function renderSizes(){
+  const m=sizeMode();
+  $("dv-mode").textContent=m+" · ";   // 題の前（狭い画面で題の後ろが省略されても、モードは見える）
+  for(const el of document.querySelectorAll("#devbody .dvsize")){const k=el.dataset.k,v=sizeVal(m,k);
+    el.value=v;$("dv-"+k+"-v").textContent=v+"px"}
+  // 受け渡し用: 2 行。TOKEN_METRICS の並び（＋ facHit）で、いま効いている値
+  $("dv-sizeline").value=["normal","compact"].map(md=>
+    (md+" ").padEnd(8)+SIZE_KEYS.map(k=>`${k}:${sizeVal(md,k)}`).join(" ")).join("\n");
+}
+for(const el of document.querySelectorAll("#devbody .dvsize"))el.addEventListener("input",e=>{
+  const k=e.target.dataset.k,slot=sizeSlot(sizeMode());
+  G.devVars={...DEV_DEFAULT,...(G.devVars||{})};
+  G.devVars[slot]={...sizeClean(G.devVars[slot]),[k]:+e.target.value};   // 組は作り直す（既定や前の組を共有しない）
+  save();applySizes();renderSizes();
+});
+$("dv-size-reset").onclick=()=>{                 // normal / compact の 2 組とも TOKEN_METRICS へ
+  G.devVars={...DEV_DEFAULT,...(G.devVars||{})};
+  delete G.devVars.sizeN;delete G.devVars.sizeC;
+  save();applySizes();renderSizes();
+};
+$("dv-sizecopy").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("dv-sizeline").value);toast("コピーしました")}
+  catch(e){$("dv-sizeline").select()}
+};
+/* 画面の高さが compact の境目をまたいだとき（DevTools でデバイスを変えたときなど）。寸法は resize が拾うので、
+   ここは編集するモードの表示とスライダーの値を切り替えるだけ */
+matchMedia(COMPACT_MQ).addEventListener("change",()=>{if(devOpen)renderSizes()});
+/* 置いた階乗のつまめる範囲（11.1。開発者だけ）。見た目は変えず、つまむ判定だけを左右に MET.facHit px 広げる
+   （式の縮小率を掛ける。箱幅と同じく縮小前の px）。0 なら何もしない（今と同じ）。
+   - 広げた範囲が、つまめる隣（演算子・括弧）と重なる所では、**指に近い中心の方**をつまむ（横の距離。同じなら指の真下の方）。
+     数字とは比べない（数字はつまめないので、広げた範囲の中なら階乗をつまむ）。数字とも中心で比べると、数字の箱は広いので
+     境目が 2 つの中心の真ん中になり、数字の側へはほとんど広がらない（normal で 1.75px。facHit を上げても変わらない）
+   - 開いている枠（タップ配置で記号を選んでいるとき）の上は奪わない
+   - 階乗に決まったときは、元の pointerdown を止めて、同じ位置の pointerdown を階乗へ送り直す。式の pointerdown
+     （Web と同じ文）がそれを受けて、今までどおりにつまむ・タップで外す。送り直した分はここを素通りする（facRe）*/
+let facRe=false;
+$("expr").addEventListener("pointerdown",e=>{
+  if(facRe||!G.dev)return;
+  const hit=(MET.facHit||0)*curExprScale;
+  if(!(hit>0))return;
+  const tg=e.target;
+  if(tg.closest?.(".zone.live"))return;
+  const x=e.clientX,y=e.clientY,own=tg.closest?.(".tok")||null,cand=own?[own]:[];   // 数字（.num）は候補にしない
+  for(const f of $("expr").querySelectorAll(".tok.fac")){if(f===own)continue;const b=f.getBoundingClientRect();
+    if(y>=b.top&&y<=b.bottom&&x>=b.left-hit&&x<=b.right+hit)cand.push(f)}
+  let best=null,bd=1e9;
+  for(const el of cand){const b=el.getBoundingClientRect(),d=Math.abs(x-(b.left+b.right)/2);if(d<bd){bd=d;best=el}}
+  if(!best||best===own||!best.classList.contains("fac"))return;
+  e.stopImmediatePropagation();
+  facRe=true;
+  try{best.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,composed:true,clientX:x,clientY:y,
+    pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary,button:e.button,buttons:e.buttons}))}
+  finally{facRe=false}
+},true);
 /* .num と同じ font（body 継承の font-family、font-weight:700、指定 px）で
    数字 0〜9 の描画（インク）幅を測る。箱の幅はレイアウトで固定なので、
    ここで見るのは「1文字が箱からはみ出すか」と「片側にどれだけ余白が残るか」だけ。 */
@@ -42758,7 +42911,9 @@ devVarInput("hotDur","ms"); devVarInput("delta","px"); devVarInput("zoneMin","px
 devVarInput("swapCatch","px");
 for(const k of VIB_KEYS)devVarInput(k,"ms");
 devVarInput("tenScale","倍");
-$("dv-reset").onclick=()=>{G.devVars={...DEV_DEFAULT};applyDevVars();save();renderDevPanel()};
+$("dv-reset").onclick=()=>{const o=G.devVars||{};G.devVars={...DEV_DEFAULT};
+  for(const m of ["sizeN","sizeC"])if(o[m])G.devVars[m]=o[m];   // 寸法（11.1）は残す
+  applyDevVars();save();renderDevPanel()};
 /* 設定シートからの導線。開いたあとは元の画面（問題画面）へ戻し、パネルを重ねた
    状態にする。閉じるのはパネル内のボタン */
 $("dv-open").onclick=()=>{devPanelShow(true);goBack()};
@@ -43738,7 +43893,7 @@ function dlyAggResend(){
 }
 window.addEventListener("resize",()=>{if(SCR==="play"&&dlyOn()&&dayRecord())dlyLayout()});
 
-load();applyLang();applyTheme();applyMetrics();applyDevVars();tapMode=G.tap;
+load();applyLang();applyTheme();applyDevSizes();applyDevVars();tapMode=G.tap;
 // 絵柄は 1 定義から流し込む（4.5）。役割が固定になったので差し替えは起きない（5.1）
 $("menu").innerHTML=ICON_MENU; $("gear").innerHTML=ICON_MENU;
 $("share").innerHTML=ICON_SHARE;
