@@ -235,6 +235,23 @@ def run(ui):
               ui.ev("$('dv-sfxline').value.split(' ').map(x=>x.split(':')[0])")],
              [2, ui.ev("%s('pick',1)" % WANT), True,
               ["sfxVol", "sfxPick", "sfxHover", "sfxDrop", "sfxRemove", "sfxSwap", "sfxWin", "sfxHint", "sfxDeny"]])
+    # 「なし」（11.5 追補）: どの場面も最後の案は声を作らない。パネルのボタンは「なし」
+    ui.check("どの場面も、最後の案は「なし」（声が 0）・パネルの案の数と同じ・ボタンの文字は「なし」",
+             ui.ev("Object.keys(SFX).map(k=>{const v=SFX[k][SFX[k].length-1],n=(v.lv?v.lv.flat():v).length,"
+                   "bs=[...document.querySelectorAll('#dv-sfxrows button[data-sfx=\"'+k+'\"]')];"
+                   "return [k,n,bs.length===SFX[k].length&&SFX_NAME[k][1].length===SFX[k].length,bs[bs.length-1].textContent]})"),
+             [[k, 0, True, "なし"] for k in SCENES])
+    made = {}
+    for k in SCENES:
+        n = ui.ev("SFX[%s].length-1" % json.dumps(k))
+        ui.ev("document.querySelector('#dv-sfxrows button[data-sfx=\"%s\"][data-i=\"%d\"]').click()" % (k, n))
+        ui.ev("sfxLast={};__au.nodes=0")
+        made[k] = [ui.ev("sfx(%s,3)" % json.dumps(k)), ui.ev("__au.nodes")]
+    ui.check("開発者パネル: 8 つの場面それぞれで「なし」を選ぶと、鳴らしても声を 1 つも作らない",
+             made, {k: [False, 0] for k in SCENES})
+    ui.check("正解の案は 10 と「なし」の 11。低い音の案（段階 1 のいちばん低い音が 270Hz 未満）が 5 つ以上",
+             ui.ev("[SFX.win.length,SFX.win.filter(v=>v.lv[0].length&&Math.min(...v.lv[0].map(o=>o.f))<270).length>=5,"
+                   "SFX.win.slice(0,10).every(v=>v.lv.every(l=>l.length>0))]"), [11, True, True])
     ui.ev("(()=>{const e=$('dv-sfxVol');e.value=0;e.dispatchEvent(new Event('input'))})()")
     ui.ev("sfxLast={};__au.nodes=0")
     ui.check("開発者パネル: 音量 0 なら鳴らない", [ui.ev("sfx('drop')"), ui.ev("__au.nodes")], [False, 0])
