@@ -158,8 +158,14 @@ def common(ui, solve, hint, win_lv, where, toggle, fresh):
     ui.check("%s画面が隠れたら止め（鳴らない）、戻ったら再開する" % where, st, ["suspended", False, "running", True])
 
 
+# 既定の案（2026-12-02 にユーザーが選んだ。11.5 追補 2）。ゲームの DEV_DEFAULT とは別に書く
+CHOSEN = {"sfxVol": 40, "sfxPick": 4, "sfxHover": 1, "sfxDrop": 3, "sfxRemove": 3, "sfxSwap": 3, "sfxWin": 4, "sfxHint": 1, "sfxDeny": 2}
+
+
 def run(ui):
     ui.open({"ci": 0, "cleared": 0, "hintStock": 50})
+    ui.check("既定の案は、ユーザーが選んだもの（つまむ・外す・差し替えるは「なし」）", ui.ev("Object.fromEntries(%s.map(k=>[k,DEV_DEFAULT[k]]))" % json.dumps(list(CHOSEN))), CHOSEN)
+    ui.check("既定で「なし」の場面（つまむ・外す・差し替える）は、最後の案", ui.ev("['pick','remove','swap'].map(k=>SFX[k].length-1)"), [4, 3, 3])
     ui.ev("go('home');start('free')")
     ui.check("古い保存データ（G.sfx が無い）: 効果音はオン", ui.ev("G.sfx"), True)
 
@@ -180,9 +186,15 @@ def run(ui):
     ui.ev("__place('8+842')")
     time.sleep(0.4)
     p = Pointer(ui, "mouse")
+    # トレイの記号を開いた枠へ運んで置く（振動はつまむ・吸着・置く、音は既定で吸着・置く。つまむは既定が「なし」）
     x, y = press_chip(ui, p, free_op(ui))
+    p.move(x, y - 60, 4)
+    time.sleep(0.4)
+    z = center(ui, "#expr .zone.live")
+    p.move(z[0], z[1] + 12)
+    time.sleep(0.15)
     p.release()
-    ui.check("振動と効果音の両方がオンなら、両方とも出る（つまむ）", [ui.ev("__vib") > 0, ui.ev("__au.nodes") > 0], [True, True])
+    ui.check("振動と効果音の両方がオンなら、両方とも出る（運んで置く）", [ui.ev("__vib") > 0, ui.ev("__au.nodes") > 0], [True, True])
     # 設定の行・保存・リセット
     ui.ev("go('settings')")
     ui.check("設定: 「効果音」の行は振動のすぐ後・オンの見た目",
