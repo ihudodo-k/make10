@@ -1,21 +1,24 @@
 # -*- coding: utf-8 -*-
-"""効果音（11.5。Web のデイリーは D1.9。GAME-SPEC 5-7）。
+"""効果音（11.5 で試作し、11.6 で音を決めた。Web のデイリーは D1.9・D1.10。GAME-SPEC 5-7）。
 
 音は Web Audio API で合成する。AudioContext は、最初に画面に触れたとき（pointerdown）に作る。ここでは本物の音は鳴らさず、
 ページの AudioContext を「作った声を記録するだけのもの」（FAKE）に差し替えて、どの場面でどの声が作られたかを見る。
-期待は、ゲームの SFX の表のうち、選んでいる案の声の並び（[波形, 高さ]。noise は [noise, フィルター, 周波数]）。
-- オンなら 8 つの場面（つまむ・吸着・置く・外す・差し替える・正解・ヒント・押せない記号）でそれぞれの案の声が作られる。操作は本物のマウス（CDP）
-- オフ（設定の「効果音」）なら、8 つの場面のどれも声（ノード）を作らない。鳴らす関数（sfx）は呼ばれている
+期待（EXPECT）は、ユーザーが 2026-12-02 に選んだ音の声の並び（[波形, 高さ]。noise は [noise, フィルター, 周波数]）。ゲームの SFX の表は読まない。
+- 鳴る場面は 6 つ（つまむ・吸着 = 短い木の粒・置く = 乾いたクリック・正解 = 低いマリンバ・ヒント = 柔らかい高い音・押せない記号 = 低い 2 回）。
+  外す・差し替えるは鳴らさない（鳴らす関数も呼ばない）。操作は本物のマウス（CDP）
+- つまんでから 100ms の吸着は鳴らさない（つまむと同じ音が 2 回重ならない。置いた記号はつまむと元の位置に枠が開く。マウスとタッチ）
+- オフ（設定の「効果音」）なら、どの場面も声（ノード）を作らない
 - 触る前は鳴らない（AudioContext を作らない）・AudioContext が無いブラウザーで JS エラーが出ない
 - 画面が隠れたら止め（suspend）、戻ったら再開する・吸着は 70ms あけないと続けて鳴らない・振動と両方オンなら両方とも出る
 - 設定の行（日本語「効果音」・英語「Sound effects」）・古い保存データはオン・保存と読み直し・進捗をリセットしても変わらない
-- 開発者パネル: 案を選ぶと devVars に入り、その案が鳴る・音量 0 で鳴らない・書き出しの 1 行
+- 11.5 の開発者パネルの効果音の節は無い。古い保存データの devVars に効果音のキーが残っていても捨てて、壊れない
 Web のデイリーは verify_daily.py のケース sfx が、同じ道具で見る（設定の行は Web の設定）。
 """
 import json
 import time
 
 from uiharness.cases.origin_zone import PLACE, Pointer, center
+from uiharness.cases.touch_cancel import touch_off, touch_on
 
 NAME = "効果音"
 
@@ -33,11 +36,15 @@ window.__FakeAC=class{constructor(){__au.made++;__au.ctx=this;this.state='runnin
   resume(){this.state='running';return Promise.resolve()}
   suspend(){this.state='suspended';return Promise.resolve()}};
 window.AudioContext=__FakeAC;try{delete window.webkitAudioContext}catch(e){}
-window.__sfxCalls=[];if(typeof sfx==='function'){const o=sfx;sfx=function(k,l){__sfxCalls.push(k);return o(k,l)}}return true})()"""
-# 期待: SFX の表の、案 i（段階 lv）の声の並び
-WANT = ("((k,lv)=>{const dv=G.devVars||DEV_DEFAULT,i=dv['sfx'+k[0].toUpperCase()+k.slice(1)]|0,v=SFX[k][i],"
-        "vs=v.lv?v.lv[lv-1]:v;return vs.map(o=>o.w==='noise'?['noise',o.ft||'bandpass',o.f]:[o.w,o.f])})")
+window.__sfxCalls=[];window.__sfxRes=[];if(typeof sfx==='function'){const o=sfx;sfx=function(k,l){__sfxCalls.push(k);const r=o(k,l);__sfxRes.push([k,r]);return r}}return true})()"""
+# 期待: 決めた音の声の並び（2026-12-02 にユーザーが選んだ。11.6）
+WOOD = [["noise", "bandpass", 3200]]                 # 短い木の粒（つまむ・吸着）
+EXPECT = {"pick": WOOD, "hover": WOOD, "drop": [["noise", "bandpass", 1500]], "remove": [], "swap": [],
+          "hint": [["sine", 880]], "deny": [["sine", 180], ["sine", 180]]}
+WIN = {1: [["sine", 261.63], ["sine", 1046.5]], 2: [["sine", 261.63], ["sine", 329.63]],
+       3: [["sine", 261.63], ["sine", 329.63], ["sine", 392], ["sine", 523.25]]}   # 低いマリンバ
 SCENES = ["pick", "hover", "drop", "remove", "swap", "win", "hint", "deny"]
+SOUNDING = ["deny", "drop", "hint", "hover", "pick", "win"]          # 鳴らす関数を呼ぶ場面（外す・差し替えるは呼ばない）
 
 
 def take(ui):
@@ -57,7 +64,7 @@ def press_chip(ui, p, op):
 
 
 def scenes(ui, solve, hint, win_lv):
-    """8 つの場面を本物のマウスで起こし、場面ごとに作られた声を返す。solve()・hint() は場面を起こす関数、win_lv は正解の段階"""
+    """8 つの場面を本物のマウスで起こし、場面ごとに作られた声を返す。solve()・hint() は場面を起こす関数"""
     ui.ev(PLACE)
     got = {}
     p = Pointer(ui, "mouse")
@@ -121,8 +128,40 @@ def scenes(ui, solve, hint, win_lv):
     take(ui)
     solve()
     got["win"] = take(ui)
-    want = {k: ui.ev("%s(%s,%d)" % (WANT, json.dumps(k), win_lv() if k == "win" else 1)) for k in SCENES}
-    return got, want
+    return got
+
+
+def quiet(ui, where):
+    """置いた記号をつまむと、元の位置の枠にすぐ吸着する。つまんでから 100ms の吸着は鳴らさない（同じ音が 2 回重ならない）。
+    100ms を過ぎて別の枠に来たら、吸着は鳴る。マウスとタッチ"""
+    ui.ev(PLACE)
+    for kind in ("mouse", "touch"):
+        if kind == "touch":
+            touch_on(ui)
+        try:
+            p = Pointer(ui, kind)
+            ui.ev("__place('8+842')")
+            time.sleep(0.5)
+            x, y = center(ui, "#expr .tok.op")
+            take(ui)
+            ui.ev("__sfxCalls.length=0;__sfxRes.length=0;sfxLast={}")
+            p.press(x, y)
+            p.move(x + 1, y, 1)
+            time.sleep(0.15)
+            first = [take(ui), ui.ev("__sfxRes.slice(0,2)"), ui.ev("(()=>{const h=document.querySelector('#expr .zone.hot');return h?+h.dataset.p:null})()")]
+            to = ui.ev("(()=>{const z=[...document.querySelectorAll('#expr .zone.live')].filter(z=>+z.dataset.p!==1)[0];"
+                       "if(!z)return null;const b=z.getBoundingClientRect();return [(b.left+b.right)/2,(b.top+b.bottom)/2]})()")
+            p.move(to[0], to[1] + 12)
+            time.sleep(0.15)
+            later = take(ui)
+            p.release()
+            take(ui)
+            ui.check("%s%s: 置いた記号をつまむと、すぐ元の位置の枠に吸着するが、鳴るのはつまむ音だけ（[場面, 鳴らしたか] が つまむ 鳴る・吸着 鳴らない）" % (where, "マウス" if kind == "mouse" else "タッチ"),
+                     first, [WOOD, [["pick", True], ["hover", False]], 1])
+            ui.check("%s%s: 100ms を過ぎて別の枠に来たら、吸着は鳴る" % (where, "マウス" if kind == "mouse" else "タッチ"), later, WOOD)
+        finally:
+            if kind == "touch":
+                touch_off(ui)
 
 
 def common(ui, solve, hint, win_lv, where, toggle, fresh):
@@ -130,19 +169,21 @@ def common(ui, solve, hint, win_lv, where, toggle, fresh):
     ui.check("%s触る前: AudioContext はまだ作らない・鳴らそうとしても何もしない（エラーにしない）" % where,
              [ui.ev(FAKE), ui.ev("typeof sfxCtx!=='undefined'&&sfxCtx===null"), ui.ev("typeof sfx==='function'&&sfx('pick')"), ui.ev("__au.made")],
              [True, True, False, 0])
-    got, want = scenes(ui, solve, hint, win_lv)
+    quiet(ui, where)                         # 正解の前に（デイリーは解くと盤が止まる）
+    got = scenes(ui, solve, hint, win_lv)
     ui.check("%s最初に触れたときに AudioContext を 1 つだけ作る" % where, ui.ev("__au.made"), 1)
+    want = dict(EXPECT, win=WIN[win_lv()])
     for k in SCENES:
-        ui.check("%sオン: %s で、選んでいる案の声が作られる" % (where, k), got[k], want[k])
+        ui.check("%sオン: %s で、決めた音の声が作られる（外す・差し替えるは鳴らない）" % (where, k), got[k], want[k])
     # オフ
     fresh()
     toggle()
     ui.check("%s設定の効果音をオフにする" % where, ui.ev("G.sfx"), False)
     ui.ev("__au.nodes=0;__sfxCalls.length=0")
-    got, _ = scenes(ui, solve, hint, win_lv)
-    ui.check("%sオフ: 8 つの場面のどれも声（ノード）を作らない（鳴らす関数は 8 つとも呼ばれている）" % where,
+    got = scenes(ui, solve, hint, win_lv)
+    ui.check("%sオフ: 8 つの場面のどれも声（ノード）を作らない（鳴らす関数は、鳴らす 6 つの場面で呼ばれている）" % where,
              [{k: v for k, v in got.items() if v}, ui.ev("__au.nodes"), sorted(set(ui.ev("__sfxCalls")) & set(SCENES))],
-             [{}, 0, sorted(SCENES)])
+             [{}, 0, SOUNDING])
     toggle()
     ui.check("%s設定の効果音をオンに戻す" % where, ui.ev("G.sfx"), True)
     # 吸着は 70ms あける
@@ -158,14 +199,8 @@ def common(ui, solve, hint, win_lv, where, toggle, fresh):
     ui.check("%s画面が隠れたら止め（鳴らない）、戻ったら再開する" % where, st, ["suspended", False, "running", True])
 
 
-# 既定の案（2026-12-02 にユーザーが選んだ。11.5 追補 2）。ゲームの DEV_DEFAULT とは別に書く
-CHOSEN = {"sfxVol": 40, "sfxPick": 4, "sfxHover": 1, "sfxDrop": 3, "sfxRemove": 3, "sfxSwap": 3, "sfxWin": 4, "sfxHint": 1, "sfxDeny": 2}
-
-
 def run(ui):
     ui.open({"ci": 0, "cleared": 0, "hintStock": 50})
-    ui.check("既定の案は、ユーザーが選んだもの（つまむ・外す・差し替えるは「なし」）", ui.ev("Object.fromEntries(%s.map(k=>[k,DEV_DEFAULT[k]]))" % json.dumps(list(CHOSEN))), CHOSEN)
-    ui.check("既定で「なし」の場面（つまむ・外す・差し替える）は、最後の案", ui.ev("['pick','remove','swap'].map(k=>SFX[k].length-1)"), [4, 3, 3])
     ui.ev("go('home');start('free')")
     ui.check("古い保存データ（G.sfx が無い）: 効果音はオン", ui.ev("G.sfx"), True)
 
@@ -186,7 +221,7 @@ def run(ui):
     ui.ev("__place('8+842')")
     time.sleep(0.4)
     p = Pointer(ui, "mouse")
-    # トレイの記号を開いた枠へ運んで置く（振動はつまむ・吸着・置く、音は既定で吸着・置く。つまむは既定が「なし」）
+    # トレイの記号を開いた枠へ運んで置く（振動も音も、つまむ・吸着・置く）
     x, y = press_chip(ui, p, free_op(ui))
     p.move(x, y - 60, 4)
     time.sleep(0.4)
@@ -227,44 +262,27 @@ def run(ui):
     ui.solve(wait=0.4)
     ui.check("AudioContext が無いブラウザー: 触っても作らず、音なしで動く（正解まで）", [ui.ev("sfxCtx"), ui.text("eq")], [None, "10"])
     ui.check_no_errors("AudioContext が無くても JS エラー 0")
-    # 開発者パネル: 案を選ぶ・音量
-    ui.open({"ci": 0, "cleared": 0, "dev": True})
-    ui.ev("go('home');start('free')")
+    # 11.5 の開発者パネルの効果音の節は無い。古い保存データの devVars に効果音のキーが残っていても捨てる
+    old = {"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "sfxVol": 80, "sfxPick": 2, "sfxWin": 7, "sfxDeny": 9}}
+    ui.open(old)
+    ui.ev("go('home');start('free');devPanelShow(true)")
+    ui.check("古い保存データの devVars の効果音のキー（11.5）は捨てる・開発者パネルに効果音の節が無い・DEV_DEFAULT にも無い",
+             [ui.ev("Object.keys(G.devVars).filter(k=>k.startsWith('sfx'))"), ui.ev("!!document.querySelector('#dv-sfxrows,#dv-sfxVol,#dv-sfxline,[data-sec=\"sfx\"]')"),
+              ui.ev("Object.keys(DEV_DEFAULT).filter(k=>k.startsWith('sfx'))"), ui.ev("G.devVars.dur")],
+             [[], False, [], 300])
+    ui.ev("devPanelShow(false)")             # パネルはトレイに重なるので閉じてから押す
     ui.ev(FAKE)
     ui.ev(PLACE)
     ui.ev("__place('8+842')")
     time.sleep(0.4)
     p = Pointer(ui, "mouse")
-    press_chip(ui, p, free_op(ui))
+    x, y = press_chip(ui, p, "lp")
     p.release()
-    ui.ev("devPanelShow(true)")
-    ui.ev("document.querySelector('#dv-sfxrows button[data-sfx=\"pick\"][data-i=\"2\"]').click()")
+    ui.ev("__place('((((8842')")
+    time.sleep(0.3)
     take(ui)
     ui.ev("sfxLast={}")
-    ui.ev("sfx('pick')")
-    ui.check("開発者パネル: つまむの案 C を選ぶと devVars.sfxPick が 2 になり、その案が鳴る・書き出しの 1 行に入る",
-             [ui.ev("G.devVars.sfxPick"), take(ui), "sfxPick:2" in ui.ev("$('dv-sfxline').value"),
-              ui.ev("$('dv-sfxline').value.split(' ').map(x=>x.split(':')[0])")],
-             [2, ui.ev("%s('pick',1)" % WANT), True,
-              ["sfxVol", "sfxPick", "sfxHover", "sfxDrop", "sfxRemove", "sfxSwap", "sfxWin", "sfxHint", "sfxDeny"]])
-    # 「なし」（11.5 追補）: どの場面も最後の案は声を作らない。パネルのボタンは「なし」
-    ui.check("どの場面も、最後の案は「なし」（声が 0）・パネルの案の数と同じ・ボタンの文字は「なし」",
-             ui.ev("Object.keys(SFX).map(k=>{const v=SFX[k][SFX[k].length-1],n=(v.lv?v.lv.flat():v).length,"
-                   "bs=[...document.querySelectorAll('#dv-sfxrows button[data-sfx=\"'+k+'\"]')];"
-                   "return [k,n,bs.length===SFX[k].length&&SFX_NAME[k][1].length===SFX[k].length,bs[bs.length-1].textContent]})"),
-             [[k, 0, True, "なし"] for k in SCENES])
-    made = {}
-    for k in SCENES:
-        n = ui.ev("SFX[%s].length-1" % json.dumps(k))
-        ui.ev("document.querySelector('#dv-sfxrows button[data-sfx=\"%s\"][data-i=\"%d\"]').click()" % (k, n))
-        ui.ev("sfxLast={};__au.nodes=0")
-        made[k] = [ui.ev("sfx(%s,3)" % json.dumps(k)), ui.ev("__au.nodes")]
-    ui.check("開発者パネル: 8 つの場面それぞれで「なし」を選ぶと、鳴らしても声を 1 つも作らない",
-             made, {k: [False, 0] for k in SCENES})
-    ui.check("正解の案は 10 と「なし」の 11。低い音の案（段階 1 のいちばん低い音が 270Hz 未満）が 5 つ以上",
-             ui.ev("[SFX.win.length,SFX.win.filter(v=>v.lv[0].length&&Math.min(...v.lv[0].map(o=>o.f))<270).length>=5,"
-                   "SFX.win.slice(0,10).every(v=>v.lv.every(l=>l.length>0))]"), [11, True, True])
-    ui.ev("(()=>{const e=$('dv-sfxVol');e.value=0;e.dispatchEvent(new Event('input'))})()")
-    ui.ev("sfxLast={};__au.nodes=0")
-    ui.check("開発者パネル: 音量 0 なら鳴らない", [ui.ev("sfx('drop')"), ui.ev("__au.nodes")], [False, 0])
+    press_chip(ui, p, "lp")
+    p.release()
+    ui.check("古い保存データでも、決めた音が鳴る（押せない記号 = 低い 2 回）", take(ui), EXPECT["deny"])
     ui.check_no_errors("JS エラー 0")

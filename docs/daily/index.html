@@ -700,7 +700,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.9";
+const DAILY_VERSION="1.10";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -2491,82 +2491,32 @@ function hideZones(){
 let DEV_CATCH=40;      // 枠に吸着する許容距離
 let DEV_SWAP=40;       // 差し替えに吸着する許容距離（枠とは別のキー）
 const buzz=key=>{if(G.vib)navigator.vibrate?.((G.devVars||DEV_DEFAULT)[key])};
-/* ═══ 効果音（11.5・D1.9。GAME-SPEC 5-7・DESIGN.md 4 章）═══
+/* ═══ 効果音（11.5・D1.9 で試作し、11.6・D1.10 で音を決めた。GAME-SPEC 5-7・DESIGN.md 4 章）═══
    ファイルは使わず、Web Audio API で合成する（素材を買わない・外から読まない。端末の中だけで作り、どこへも送らない）。
-   音の方向は BRAND.md（知的・落ち着いている）: 短く乾いた音。派手な音・ゲームらしい「ピコーン」・長い余韻は避ける。
-   場面は 8 つ（つまむ・枠に吸着・置く・外す・差し替える・正解・ヒントを開く・押せない記号を押した）。BGM は無い。
-   場面ごとに案を 3〜10 と「なし」を持ち（SFX）、本編の開発者パネルで鳴らし比べる（**音を決めるための一時的な仕掛け。決まったら撤去する**）。
-   既定の案は DEV_DEFAULT（2026-12-02 にユーザーが選んだ。11.5 追補 2）。
-   どの案を鳴らすかと音量は devVars（DEV_DEFAULT の sfx…）。開発者でない人と Web のデイリーは既定で鳴る。
-   声（1 つの音）の形: w = 波形（sine / triangle / noise）、f = 高さ（Hz。noise はフィルターの周波数）、e = 終わりの高さ（滑らせる）、
+   音の方向は BRAND.md（知的・落ち着いている）: 短く乾いた音。派手な音・ゲームらしい「ピコーン」・長い余韻は避ける。BGM は無い。
+   鳴らす場面は 6 つ（つまむ・枠に吸着・置く・正解・ヒントを開く・押せない記号）。外す・差し替えるは鳴らさない（11.6。鳴らす呼び出しも消した）。
+   音は 2026-12-02 にユーザーが 11.5 の開発者パネルで鳴らし比べて選んだもの（ほかの案と、開発者パネルの節は 11.6 で消した）。
+   声（1 つの音）の形: w = 波形（sine / noise）、f = 高さ（Hz。noise はフィルターの周波数）、e = 終わりの高さ（滑らせる）、
    ft = noise のフィルター（既定 bandpass）、q = フィルターの Q、t = 鳴り始め（秒）、a = 立ち上がり（秒。既定 0.003）、d = 消えるまで（秒）、g = 大きさ。
-   正解（win）だけは、読み出し行の段階 1〜3 ごとの声の並び lv を持つ（段階 3 がいちばん印象に残る）。
-   どの場面も、最後の案は「なし」（声を 1 つも作らない。11.5 追補） */
+   正解（win）だけは、読み出し行の段階 1〜3 ごとの声の並び lv を持つ（段階 3 がいちばん印象に残る） */
 const SFX={
-  pick:[[{w:"noise",f:2400,q:2,d:.025,g:.5},{w:"sine",f:880,e:700,d:.04,g:.25}],
-        [{w:"sine",f:1250,d:.03,g:.3}],
-        [{w:"sine",f:360,e:300,d:.07,g:.4}],
-        [{w:"noise",ft:"highpass",f:3500,d:.02,g:.35}],[]],
-  hover:[[{w:"sine",f:1700,d:.012,g:.12}],
-         [{w:"noise",f:3200,q:3,d:.01,g:.25}],
-         [{w:"triangle",f:620,d:.016,g:.18}],[]],
-  drop:[[{w:"sine",f:240,e:190,d:.08,g:.5},{w:"noise",f:1800,q:2,d:.015,g:.35}],
-        [{w:"sine",f:1320,d:.09,g:.22},{w:"sine",f:1980,d:.06,g:.1}],
-        [{w:"triangle",f:440,e:392,d:.08,g:.35}],
-        [{w:"noise",f:1500,q:1.5,d:.03,g:.45}],[]],
-  remove:[[{w:"sine",f:620,e:260,d:.12,g:.25}],
-          [{w:"noise",ft:"lowpass",f:1200,a:.02,d:.12,g:.3}],
-          [{w:"sine",f:660,d:.05,g:.22},{w:"sine",f:440,t:.06,d:.06,g:.22}],[]],
-  swap:[[{w:"sine",f:1000,d:.025,g:.25},{w:"sine",f:1300,t:.04,d:.03,g:.25}],
-        [{w:"sine",f:700,e:1000,d:.05,g:.25}],
-        [{w:"noise",f:2000,q:2,d:.015,g:.35},{w:"noise",f:2600,q:2,t:.045,d:.015,g:.35}],[]],
-  // 正解は 10 の案と「なし」（11.5 追補）。低い音の案は D・E・F・G・J
-  win:[{lv:[[{w:"sine",f:523.25,d:.3,g:.32},{w:"sine",f:2093,d:.05,g:.05}],
-            [{w:"sine",f:523.25,d:.3,g:.3},{w:"sine",f:659.25,t:.07,d:.32,g:.28}],
-            [{w:"sine",f:523.25,d:.3,g:.28},{w:"sine",f:659.25,t:.07,d:.3,g:.26},{w:"sine",f:783.99,t:.14,d:.32,g:.26},
-             {w:"sine",f:1046.5,t:.21,d:.42,g:.22}]]},
-       {lv:[[{w:"sine",f:783.99,d:.35,g:.25},{w:"sine",f:2164,d:.12,g:.06}],
-            [{w:"sine",f:783.99,d:.35,g:.24},{w:"sine",f:987.77,t:.08,d:.38,g:.22},{w:"sine",f:2726,t:.08,d:.1,g:.05}],
-            [{w:"sine",f:783.99,d:.35,g:.22},{w:"sine",f:987.77,t:.08,d:.35,g:.2},{w:"sine",f:1174.7,t:.16,d:.45,g:.2},
-             {w:"sine",f:3242,t:.16,d:.12,g:.05}]]},
-       {lv:[[{w:"triangle",f:659.25,d:.25,g:.3}],
-            [{w:"triangle",f:659.25,d:.22,g:.28},{w:"triangle",f:783.99,t:.09,d:.28,g:.28}],
-            [{w:"triangle",f:659.25,d:.2,g:.26},{w:"triangle",f:783.99,t:.09,d:.22,g:.26},{w:"triangle",f:987.77,t:.18,d:.35,g:.26}]]},
-       {lv:[[{w:"sine",f:261.63,d:.25,g:.35},{w:"sine",f:392,d:.25,g:.25}],
-            [{w:"sine",f:261.63,d:.25,g:.33},{w:"sine",f:329.63,t:.05,d:.25,g:.25},{w:"sine",f:392,t:.1,d:.28,g:.25}],
-            [{w:"sine",f:261.63,d:.28,g:.32},{w:"sine",f:329.63,t:.06,d:.28,g:.25},{w:"sine",f:392,t:.12,d:.3,g:.25},
-             {w:"sine",f:523.25,t:.18,d:.38,g:.25}]]},
-       {lv:[[{w:"sine",f:261.63,d:.3,g:.36},{w:"sine",f:1046.5,d:.04,g:.05}],
-            [{w:"sine",f:261.63,d:.3,g:.34},{w:"sine",f:329.63,t:.07,d:.32,g:.3}],
-            [{w:"sine",f:261.63,d:.28,g:.32},{w:"sine",f:329.63,t:.07,d:.28,g:.28},{w:"sine",f:392,t:.14,d:.3,g:.28},
-             {w:"sine",f:523.25,t:.21,d:.4,g:.26}]]},
-       {lv:[[{w:"sine",f:196,d:.45,g:.3},{w:"sine",f:541,d:.15,g:.06}],
-            [{w:"sine",f:196,d:.45,g:.28},{w:"sine",f:541,d:.15,g:.05},{w:"sine",f:246.94,t:.09,d:.45,g:.26},{w:"sine",f:681.6,t:.09,d:.12,g:.05}],
-            [{w:"sine",f:196,d:.45,g:.26},{w:"sine",f:246.94,t:.09,d:.45,g:.24},{w:"sine",f:293.66,t:.18,d:.55,g:.26},
-             {w:"sine",f:810.5,t:.18,d:.14,g:.05}]]},
-       {lv:[[{w:"triangle",f:130.81,d:.3,g:.4}],
-            [{w:"triangle",f:130.81,d:.3,g:.38},{w:"triangle",f:196,t:.1,d:.32,g:.34}],
-            [{w:"triangle",f:130.81,d:.3,g:.36},{w:"triangle",f:196,t:.1,d:.3,g:.32},{w:"triangle",f:261.63,t:.2,d:.4,g:.32}]]},
-       {lv:[[{w:"sine",f:523.25,d:.25,g:.28},{w:"sine",f:1046.5,d:.12,g:.1},{w:"sine",f:1569.75,d:.06,g:.05}],
-            [{w:"sine",f:523.25,d:.25,g:.26},{w:"sine",f:1046.5,d:.12,g:.08},{w:"sine",f:783.99,t:.08,d:.3,g:.26},{w:"sine",f:1567.98,t:.08,d:.1,g:.08}],
-            [{w:"sine",f:523.25,d:.35,g:.24},{w:"sine",f:659.25,t:.03,d:.35,g:.22},{w:"sine",f:783.99,t:.06,d:.38,g:.22},
-             {w:"sine",f:1046.5,t:.06,d:.15,g:.08}]]},
-       {lv:[[{w:"sine",f:1318.5,d:.07,g:.25},{w:"noise",f:4000,q:3,d:.01,g:.2}],
-            [{w:"sine",f:1318.5,d:.07,g:.24},{w:"sine",f:1567.98,t:.08,d:.07,g:.24}],
-            [{w:"sine",f:1318.5,d:.07,g:.24},{w:"sine",f:1567.98,t:.08,d:.07,g:.24},{w:"sine",f:2093,t:.16,d:.1,g:.24}]]},
-       {lv:[[{w:"sine",f:110,d:.45,g:.45},{w:"sine",f:220,d:.3,g:.2}],
-            [{w:"sine",f:110,d:.45,g:.42},{w:"sine",f:220,d:.3,g:.18},{w:"sine",f:164.81,t:.1,d:.45,g:.3}],
-            [{w:"sine",f:110,d:.45,g:.4},{w:"sine",f:164.81,t:.1,d:.45,g:.3},{w:"sine",f:220,t:.2,d:.5,g:.32},{w:"sine",f:440,t:.2,d:.2,g:.08}]]},
-       {lv:[[],[],[]]}],
-  hint:[[{w:"noise",ft:"highpass",f:2500,a:.015,d:.07,g:.25},{w:"noise",ft:"highpass",f:4000,t:.03,a:.01,d:.05,g:.15}],
-        [{w:"sine",f:880,d:.12,g:.22}],
-        [{w:"sine",f:660,d:.06,g:.2},{w:"sine",f:880,t:.07,d:.08,g:.2}],[]],
-  deny:[[{w:"triangle",f:150,e:120,d:.06,g:.45}],
-        [{w:"noise",ft:"lowpass",f:450,d:.04,g:.5}],
-        [{w:"sine",f:180,d:.035,g:.4},{w:"sine",f:180,t:.07,d:.035,g:.4}],[]],
+  pick:[{w:"noise",f:3200,q:3,d:.01,g:.25}],                          // 短い木の粒（吸着と同じ）
+  hover:[{w:"noise",f:3200,q:3,d:.01,g:.25}],                         // 短い木の粒
+  drop:[{w:"noise",f:1500,q:1.5,d:.03,g:.45}],                        // 乾いたクリック
+  win:{lv:[[{w:"sine",f:261.63,d:.3,g:.36},{w:"sine",f:1046.5,d:.04,g:.05}],          // 低いマリンバ
+           [{w:"sine",f:261.63,d:.3,g:.34},{w:"sine",f:329.63,t:.07,d:.32,g:.3}],
+           [{w:"sine",f:261.63,d:.28,g:.32},{w:"sine",f:329.63,t:.07,d:.28,g:.28},{w:"sine",f:392,t:.14,d:.3,g:.28},
+            {w:"sine",f:523.25,t:.21,d:.4,g:.26}]]},
+  hint:[{w:"sine",f:880,d:.12,g:.22}],                                // 柔らかい高い音
+  deny:[{w:"sine",f:180,d:.035,g:.4},{w:"sine",f:180,t:.07,d:.035,g:.4}],   // 低い 2 回
 };
 const SFX_GAP={hover:70};      // 同じ場面を続けて鳴らさない間（ms）。指を動かすたびに鳴る吸着は 70ms あける。ほかは 25ms
-const SFX_BASE=.5;             // 音量 100% のときの全体の大きさ（控えめ。devVars.sfxVol を掛ける）
+/* つまんでから、この間（ms）の吸着は鳴らさない（11.6）。つまむと吸着は同じ音で、置いた記号をつまむと元の位置に枠が開くので（11.4）、
+   つまんだ直後の最初の動きで吸着が起き、同じ音が 2 回続いて聞こえた。CDP で測ると、置いた記号では吸着がつまんでから 4〜26ms
+   （マウス 4〜19ms・タッチ 20〜26ms）で起き、トレイの記号では指が枠から遠いので起きなかった。実機の指は最初の動きまでもう少しかかるので、
+   余裕を見て 100ms。これより後の吸着は、指を動かして別の枠に来たもので、2 つの短い音として聞き分けられる */
+const SFX_PICK_QUIET=100;
+const SFX_GAIN=.2;             // 全体の大きさ（控えめ。11.5 の 0.5 × 音量 40%）
 let sfxCtx=null,sfxNoise=null,sfxLast={};
 /* AudioContext は、最初に画面に触れたとき（pointerdown）に作る・再開する。それまでは鳴らさない。
    使えないブラウザー（AudioContext が無い・作れない）では何もしない（音なしで動く） */
@@ -2600,25 +2550,23 @@ function sfxVoice(o,t0,m){
   }
   g.connect(c.destination);src.start(t);src.stop(end+.02);
 }
-/* 場面 key の案 i を鳴らす（設定・間あけを見ない。開発者パネルの試聴もこれ）。lv は正解の段階 */
-function sfxPlay(key,lv,i){
+/* 場面 key の音を鳴らす（設定・間あけを見ない）。lv は正解の段階 */
+function sfxPlay(key,lv){
   if(!sfxCtx||sfxCtx.state!=="running")return false;
-  const list=SFX[key];if(!list)return false;
-  const v=list[Math.max(0,Math.min(list.length-1,i|0))],voices=v.lv?v.lv[Math.max(1,Math.min(3,lv|0||1))-1]:v;
-  const m=Math.max(0,Math.min(100,+(G.devVars||DEV_DEFAULT).sfxVol||0))/100*SFX_BASE;
-  if(!(m>0))return false;
+  const v=SFX[key];if(!v)return false;
+  const voices=v.lv?v.lv[Math.max(1,Math.min(3,lv|0||1))-1]:v;
   const t0=sfxCtx.currentTime+.005;
-  try{for(const o of voices)sfxVoice(o,t0,m)}catch(e){return false}
-  return voices.length>0;                 // 「なし」の案は何も作らない
+  try{for(const o of voices)sfxVoice(o,t0,SFX_GAIN)}catch(e){return false}
+  return voices.length>0;
 }
-/* 場面の音を鳴らす。設定（G.sfx）がオフ・まだ触っていない・続けて鳴らした直後なら何もしない。振動（G.vib）とは別 */
+/* 場面の音を鳴らす。設定（G.sfx）がオフ・まだ触っていない・続けて鳴らした直後・つまんだ直後の吸着なら何もしない。振動（G.vib）とは別 */
 function sfx(key,lv){
   if(!G.sfx||!sfxCtx)return false;
   const now=performance.now();
   if(now-(sfxLast[key]||-1e9)<(SFX_GAP[key]||25))return false;
+  if(key==="hover"&&now-(sfxLast.pick||-1e9)<SFX_PICK_QUIET)return false;   // 同じ音が 2 回重ならないように
   sfxLast[key]=now;
-  const dv=G.devVars||DEV_DEFAULT;
-  return sfxPlay(key,lv,dv["sfx"+key[0].toUpperCase()+key.slice(1)]);
+  return sfxPlay(key,lv);
 }
 let lastHot=null;
 const ghost=document.createElement("div");ghost.id="ghost";ghost.style.display="none";
@@ -2744,9 +2692,9 @@ function onUp(e){
     // waste = moves − トークン数 は空回りの量を測るもので、何も変えていない
     // 操作を空回りとして減点するのは筋が違う
     const changed=moved||T()[j].v!==d.op;
-    T()[j].v=d.op;if(changed)moves++;buzz("vibDrop");sfx(changed?"swap":"drop");render(d.op);return}
+    T()[j].v=d.op;if(changed)moves++;buzz("vibDrop");if(!changed)sfx("drop");render(d.op);return}
   if(d.id&&off){const was=T().findIndex(x=>x.id===d.id);
-    sfx("remove");dropTok(d.id);const fx=dropFacRun();
+    dropTok(d.id);const fx=dropFacRun();
     captureCloseSet(i=>fx(afterRemove(was)(i)));render(d.op);return}
   captureCloseSet(i=>i);
   render(d.op)}
@@ -2761,12 +2709,12 @@ $("expr").addEventListener("pointerdown",e=>{
     if(tapMode){
       if(held&&"+-*/^".includes(held)&&tk.t==="op"){
         const changed=tk.v!==held;         // 同じ記号なら式が変わらない（GAME-SPEC 4-3）
-        tk.v=held;held=null;if(changed)moves++;sfx(changed?"swap":"drop");render();return}
+        tk.v=held;held=null;if(changed)moves++;if(!changed)sfx("drop");render();return}
       // 記号を持っている間は消さない（GAME-SPEC 4-1）。持っている状態は「置く」意図が
       // 確定している場面で、しかもこの消去は手数に残らず後から追えない。
       // 消したいときはトレイの同じチップをもう一度押して選択を解いてからにする
       if(held)return;
-      sfx("remove");dropTok(id);dropFacRun();render();return}
+      dropTok(id);dropFacRun();render();return}
     startDrag(e,{op:tk.t==="op"?tk.v:tk.t==="fac"?"!":tk.t,el:t,id});return}
   const z=e.target.closest(".zone");
   // .live な枠は livePositions(held) の位置（canPut かつ重複しない）だけ
@@ -2828,10 +2776,6 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   // load() が DEV_DEFAULT に無いキーを捨てるので読まれない
   // 「全部消す」「ヒント」の薄い輪（7.3。0=出さない / 1=出す。実機で決めるための仮の切り替え）
   btnRing:0,
-  // 効果音（11.5・D1.9）。sfxVol は全体の音量（%）、ほかは場面ごとの案の番号（SFX の並び。最後は「なし」）。
-  // 既定は 2026-12-02 にユーザーが開発者パネルで鳴らし比べて選んだ案（11.5 追補 2）: つまむ なし・吸着 短い木の粒・置く 乾いたクリック・
-  // 外す なし・差し替える なし・正解 低いマリンバ・ヒント 柔らかい高い音・押せない記号 低い 2 回
-  sfxVol:40,sfxPick:4,sfxHover:1,sfxDrop:3,sfxRemove:3,sfxSwap:3,sfxWin:4,sfxHint:1,sfxDeny:2,
   devTop:0};         // 開発者パネルを上側に付けるか（0=下 / 1=上）。開き直しても維持する
 const btnOf=e=>e.target.closest?.("button,[role=button]");
 /* 押した瞬間の手応え（8.0）。ボタンに指が触れた瞬間に .pressed を付け、離す・取り消されると外す。

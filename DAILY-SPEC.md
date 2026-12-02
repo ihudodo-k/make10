@@ -1244,7 +1244,7 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
   - 「タップで配置」/「Tap to place」
   - 「ダークモード」/「Dark mode」（D0.31。15 章）。切り替えたら、その場で色だけが替わる（盤は描き直さない）
   - 「効果音」/「Sound effects」（D1.9。`#t-sfx`。`daily.set_sfx`。ダークモードの次）。保存はデイリーの保存の `set.sfx`（1 / 0。無ければ 1 ＝ オン。本編の保存のキー `make10.progress.v4` は使わない）。
-    盤の `G.sfx` に当てる（`applySet()`）。切り替えても盤は描き直さない。音そのものは本編と同じ（GAME-SPEC 5-7。盤の音の文は本編と同じ・正解は段階 3・ヒントは `pressHint`）。
+    盤の `G.sfx` に当てる（`applySet()`）。切り替えても盤は描き直さない。音そのものは本編と同じ（GAME-SPEC 5-7。盤の音の文は本編と同じ・正解は段階 3・ヒントは `pressHint`。D1.10 で音を決めた）。
     **置き場所を選んだ理由**: 案は (1) この設定のカードに行を足す（採った）・(2) 上のバーに小さなスピーカーのボタンを置く・(3) 本編の保存と共有する。
     (1) は、ダークモードやタップ配置と同じ「その端末の好み」の置き場所で、探す所が増えない。(2) は上のバーのボタンが増えて詰まり（13-2）、押し間違いも増える。
     (3) は、Web のデイリーだけを使う人は本編を開かないので、切り替えられない（本編の Web 版は、アプリの公開後に非公開にする）
@@ -2086,7 +2086,7 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
 | 盤 | `GLYPH`・`NEST`・`TRAY`・`S`・`$`・`T`・`canPut`・`insSeq`・`livePositions`・`put`・`dropTok`・`clearAll` |
 | 寸法と縮小 | `TOKEN_METRICS`・`COMPACT_MQ`・`ZONE_BASE`・`ZONE_MIN`・`MET`・`applyMetrics`・`tokensWidth`・`curExprScale`・`MIN_SCALE`・`applyScale`・`scaleFor`・`fit` |
 | 枠 | `zoneCalc`・`devSnap`・`layoutZones`・`closeSet`・`afterInsert`・`afterRemove`・`captureCloseSet`・`showZones`・`hideZones`・`DEV_CATCH`・`DEV_SWAP`・`DEV_DEFAULT`・`buzz`・`lastHot` |
-| ドラッグ | `ghost`・`GHOST_LIFT`・`gmove`・`inkCtx`・`dragBox`・`measureDrag`・`offRow`・`startDrag`・`nearest`・`nearZone`・`nearSwap`・`tgt`・`onMove`・`onUp`・`facRe`・`facPick`・`endDrag`・`onCancel`・`dragLive`・`PICK_SLOP`（`GHOST_LIFT`・`inkCtx`・`dragBox`・`measureDrag`・`offRow` は D1.3 で、置いた階乗のつまめる範囲 `facRe`・`facPick` は D1.6 で、効果音の `SFX`・`SFX_GAP`・`SFX_BASE`・`sfxCtx`・`sfxInit`・`sfxVis`・`sfxVoice`・`sfxPlay`・`sfx` は D1.9 で（`useHint`・`pressHint`・`DATA` も D1.9 で直し、本編と同じ文のまま。名前の無い文に `document.addEventListener("pointerdown",sfxInit,true);`・`document.addEventListener("visibilitychange",sfxVis);` を足した）、タッチの取り消しで戻す `endDrag`・`onCancel` は D1.7 で、つまむと元の位置にも枠が開く `dragLive`・`PICK_SLOP` は D1.8 で足した（`tokensWidth`・`showZones`・`startDrag`・`onMove`・`onUp` と CSS の `.tok.lift` も D1.8 で直し、本編と同じ文のまま）。CSS の `.exprwrap` も D1.7 で `touch-action:none` を足し、本編と同じ規則のまま） |
+| ドラッグ | `ghost`・`GHOST_LIFT`・`gmove`・`inkCtx`・`dragBox`・`measureDrag`・`offRow`・`startDrag`・`nearest`・`nearZone`・`nearSwap`・`tgt`・`onMove`・`onUp`・`facRe`・`facPick`・`endDrag`・`onCancel`・`dragLive`・`PICK_SLOP`（`GHOST_LIFT`・`inkCtx`・`dragBox`・`measureDrag`・`offRow` は D1.3 で、置いた階乗のつまめる範囲 `facRe`・`facPick` は D1.6 で、効果音の `SFX`・`SFX_GAP`・`SFX_BASE`（D1.10 で `SFX_GAIN` に替え、つまんだ直後の吸着を鳴らさない `SFX_PICK_QUIET` を足した）・`sfxCtx`・`sfxInit`・`sfxVis`・`sfxVoice`・`sfxPlay`・`sfx` は D1.9 で（`useHint`・`pressHint`・`DATA` も D1.9 で直し、本編と同じ文のまま。名前の無い文に `document.addEventListener("pointerdown",sfxInit,true);`・`document.addEventListener("visibilitychange",sfxVis);` を足した）、タッチの取り消しで戻す `endDrag`・`onCancel` は D1.7 で、つまむと元の位置にも枠が開く `dragLive`・`PICK_SLOP` は D1.8 で足した（`tokensWidth`・`showZones`・`startDrag`・`onMove`・`onUp` と CSS の `.tok.lift` も D1.8 で直し、本編と同じ文のまま）。CSS の `.exprwrap` も D1.7 で `touch-action:none` を足し、本編と同じ規則のまま） |
 | ボタンの振動 | `btnOf`・`btnOff` |
 | 全解答の箱 | `HINT_ROW`・`HINT_GLYPH`・`HINT_TEXT`・`hintExprW`・`hintExprScale`・`SHARE_BTN`・`NEXT_BTN`・`pretty`・`ICON_HCLOSE`（`pretty` と `ICON_HCLOSE` は D0.3 で足した。`hintExprScale` は使っていないが、1 文字も変えずに残してある） |
 | 名前の無い文 | `document.body.appendChild(ghost);`・トレイと式の `pointerdown` の 2 つ・`$("expr").addEventListener("pointerdown",facPick,true);`（D1.6）・ボタンの振動の `click` の 2 つ・`$("clear").onclick=()=>clearAll();` |
