@@ -936,6 +936,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
     <div class="group">
       <button class="toggle" id="t-easy"><span data-i18n="settings.easy"></span><span class="sw"></span></button>
       <button class="toggle" id="t-vib"><span data-i18n="settings.vib"></span><span class="sw"></span></button>
+      <button class="toggle" id="t-sfx"><span data-i18n="settings.sfx"></span><span class="sw"></span></button>
       <button class="toggle" id="t-tap"><span data-i18n="settings.tap"></span><span class="sw"></span></button>
     </div>
     <h3 data-i18n="settings.sec_other"></h3>
@@ -1117,6 +1118,19 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <input type="range" id="dv-tenScale" min="1" max="3" step="0.05">
       <h3 class="sec" data-sec="ring"><span class="mk"></span>丸ボタンの輪（仮・実機で決める）</h3>
       <div class="dv"><span>「全部消す」「ヒント」の薄い輪</span><button id="dv-btnRing" style="padding:3px 9px;font-size:11px"></button></div>
+      <!-- 効果音（11.5。音を決めるための一時的な仕掛け。決まったら撤去する）。場面ごとに案を選ぶボタンと、鳴らすボタン。全体の音量 -->
+      <h3 class="sec" data-sec="sfx"><span class="mk"></span>効果音（音を決めたら撤去）</h3>
+      <div class="dv"><span>全体の音量</span><b id="dv-sfxVol-v"></b></div>
+      <input type="range" id="dv-sfxVol" min="0" max="100" step="5">
+      <div id="dv-sfxrows"></div>
+      <div class="dv" style="margin-top:8px"><span>今の案（1 行。コピーして送る）</span></div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="text" id="dv-sfxline" readonly
+         style="flex:1;min-width:0;font-size:11px;font-variant-numeric:tabular-nums;
+          background:var(--panel);color:var(--paper);border:1px solid var(--edge);
+          border-radius:8px;padding:6px 8px">
+        <button id="dv-sfxcopy" style="white-space:nowrap">コピー</button>
+      </div>
       <h3 class="sec" data-sec="meas"><span class="mk"></span>実測値（読み取り専用・今つまんでいる記号について）</h3>
       <div class="dv"><span>隙間の上限</span><b id="dv-zbase-v"></b></div>
       <div class="dv"><span>通常時の隙間幅（--zoneW・採用値）</span><b id="dv-zused-v"></b></div>
@@ -1149,7 +1163,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.4";
+const APP_VERSION="11.5";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1328,6 +1342,7 @@ const STR_APP={ja:{
   "settings.sec_controls":"操作",
   "settings.easy":"途中の値を表示する",
   "settings.vib":"振動",
+  "settings.sfx":"効果音",
   "settings.tap":"タップで配置する",
   "settings.sec_other":"その他",
   "settings.help":"遊び方",
@@ -1498,6 +1513,7 @@ en:{
   "settings.sec_controls":"Controls",
   "settings.easy":"Show intermediate values",
   "settings.vib":"Vibration",
+  "settings.sfx":"Sound effects",
   "settings.tap":"Tap to place",
   "settings.sec_other":"Other",
   "settings.help":"How to play",
@@ -41513,7 +41529,7 @@ const shareText=p=>t("share.text",{code:codeOf(p)});
 
 /* ═══ 進捗（端末に保存） ═══ */
 const SAVE_KEY="make10.progress.v4";
-const G={ci:0,cleared:0,tap:false,fact:false,vib:true,easy:false,theme:'ai',
+const G={ci:0,cleared:0,tap:false,fact:false,vib:true,sfx:true,easy:false,theme:'ai',
   stats:{n:0,sec:0,band:{}},hist:[],seen:[],swap:{},chalDone:[],
   // 挑戦モードで「出題した」問題のコード。クリアしたかは問わない。chalDone（クリア済み）
   // と同じ形の配列。抽選はこちらを除外するので、解かずに送った問題も二度は出ない
@@ -41546,7 +41562,8 @@ function load(){
     const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
     if(s&&typeof s.ci==="number"){
       G.ci=s.ci|0; G.cleared=s.cleared|0; G.tap=!!s.tap; G.fact=!!s.fact;
-      G.vib=s.vib!==false; G.easy=!!s.easy; G.dev=!!s.dev; if(s.theme)G.theme=s.theme;
+      // 効果音（11.5）が無い保存データはオン
+      G.vib=s.vib!==false; G.sfx=s.sfx!==false; G.easy=!!s.easy; G.dev=!!s.dev; if(s.theme)G.theme=s.theme;
       // 9.8 で「いちばん速かった」を消した。統計の best は読み捨てる（次の save() で JSON からも消える）
       if(s.stats&&typeof s.stats==='object'){const {best,...r}=s.stats;Object.assign(G.stats,r)}
       // 8.7 で点数を消した。履歴の行の点数 p と星 st は読み捨てる。最高点 best と
@@ -41970,7 +41987,7 @@ function render(closing){
       const okC=!c||used===0;                 // 制約は使用禁止のみ。使っていたら不正解
       if(ten&&okC){eq.classList.add("hit");
         // 記録は最初の 1 回だけ。崩して組み直しても win() を予約し直さない
-        if(!solved){solved=true;hitLv=winLevel();ruleLine();setTimeout(()=>win(),260)}
+        if(!solved){solved=true;hitLv=winLevel();sfx("win",MODE==="daily"?3:hitLv);ruleLine();setTimeout(()=>win(),260)}   // 音: デイリーは Web と同じ段階 3
         // 「正解」を出すのはここだけ（6.5。正解カードには出さない）。6.6 で
         // 「お見事」をやめ、段階によらず「正解」の 1 語にした（表示を減らすため）。
         // 段階 hitLv 自体は win() の光り方と振動の強さが使うので残す
@@ -42102,6 +42119,110 @@ let DEV_SWAP=40;       // 差し替えに吸着する許容距離（枠とは別
    既定値は DEV_DEFAULT）。呼ぶ側はキーの名前で呼び、ミリ秒を直接書かない。
    iPhone のブラウザには navigator.vibrate が無いので ?. で何もしない */
 const buzz=key=>{if(G.vib)navigator.vibrate?.((G.devVars||DEV_DEFAULT)[key])};
+/* ═══ 効果音（11.5・D1.9。GAME-SPEC 5-7・DESIGN.md 4 章）═══
+   ファイルは使わず、Web Audio API で合成する（素材を買わない・外から読まない。端末の中だけで作り、どこへも送らない）。
+   音の方向は BRAND.md（知的・落ち着いている）: 短く乾いた音。派手な音・ゲームらしい「ピコーン」・長い余韻は避ける。
+   場面は 8 つ（つまむ・枠に吸着・置く・外す・差し替える・正解・ヒントを開く・押せない記号を押した）。BGM は無い。
+   場面ごとに案を 3〜4 つ持ち（SFX。0 番が既定）、本編の開発者パネルで鳴らし比べる（**音を決めるための一時的な仕掛け。決まったら撤去する**）。
+   どの案を鳴らすかと音量は devVars（DEV_DEFAULT の sfx…）。開発者でない人と Web のデイリーは既定で鳴る。
+   声（1 つの音）の形: w = 波形（sine / triangle / noise）、f = 高さ（Hz。noise はフィルターの周波数）、e = 終わりの高さ（滑らせる）、
+   ft = noise のフィルター（既定 bandpass）、q = フィルターの Q、t = 鳴り始め（秒）、a = 立ち上がり（秒。既定 0.003）、d = 消えるまで（秒）、g = 大きさ。
+   正解（win）だけは、読み出し行の段階 1〜3 ごとの声の並び lv を持つ（段階 3 がいちばん印象に残る） */
+const SFX={
+  pick:[[{w:"noise",f:2400,q:2,d:.025,g:.5},{w:"sine",f:880,e:700,d:.04,g:.25}],
+        [{w:"sine",f:1250,d:.03,g:.3}],
+        [{w:"sine",f:360,e:300,d:.07,g:.4}],
+        [{w:"noise",ft:"highpass",f:3500,d:.02,g:.35}]],
+  hover:[[{w:"sine",f:1700,d:.012,g:.12}],
+         [{w:"noise",f:3200,q:3,d:.01,g:.25}],
+         [{w:"triangle",f:620,d:.016,g:.18}]],
+  drop:[[{w:"sine",f:240,e:190,d:.08,g:.5},{w:"noise",f:1800,q:2,d:.015,g:.35}],
+        [{w:"sine",f:1320,d:.09,g:.22},{w:"sine",f:1980,d:.06,g:.1}],
+        [{w:"triangle",f:440,e:392,d:.08,g:.35}],
+        [{w:"noise",f:1500,q:1.5,d:.03,g:.45}]],
+  remove:[[{w:"sine",f:620,e:260,d:.12,g:.25}],
+          [{w:"noise",ft:"lowpass",f:1200,a:.02,d:.12,g:.3}],
+          [{w:"sine",f:660,d:.05,g:.22},{w:"sine",f:440,t:.06,d:.06,g:.22}]],
+  swap:[[{w:"sine",f:1000,d:.025,g:.25},{w:"sine",f:1300,t:.04,d:.03,g:.25}],
+        [{w:"sine",f:700,e:1000,d:.05,g:.25}],
+        [{w:"noise",f:2000,q:2,d:.015,g:.35},{w:"noise",f:2600,q:2,t:.045,d:.015,g:.35}]],
+  win:[{lv:[[{w:"sine",f:523.25,d:.3,g:.32},{w:"sine",f:2093,d:.05,g:.05}],
+            [{w:"sine",f:523.25,d:.3,g:.3},{w:"sine",f:659.25,t:.07,d:.32,g:.28}],
+            [{w:"sine",f:523.25,d:.3,g:.28},{w:"sine",f:659.25,t:.07,d:.3,g:.26},{w:"sine",f:783.99,t:.14,d:.32,g:.26},
+             {w:"sine",f:1046.5,t:.21,d:.42,g:.22}]]},
+       {lv:[[{w:"sine",f:783.99,d:.35,g:.25},{w:"sine",f:2164,d:.12,g:.06}],
+            [{w:"sine",f:783.99,d:.35,g:.24},{w:"sine",f:987.77,t:.08,d:.38,g:.22},{w:"sine",f:2726,t:.08,d:.1,g:.05}],
+            [{w:"sine",f:783.99,d:.35,g:.22},{w:"sine",f:987.77,t:.08,d:.35,g:.2},{w:"sine",f:1174.7,t:.16,d:.45,g:.2},
+             {w:"sine",f:3242,t:.16,d:.12,g:.05}]]},
+       {lv:[[{w:"triangle",f:659.25,d:.25,g:.3}],
+            [{w:"triangle",f:659.25,d:.22,g:.28},{w:"triangle",f:783.99,t:.09,d:.28,g:.28}],
+            [{w:"triangle",f:659.25,d:.2,g:.26},{w:"triangle",f:783.99,t:.09,d:.22,g:.26},{w:"triangle",f:987.77,t:.18,d:.35,g:.26}]]},
+       {lv:[[{w:"sine",f:261.63,d:.25,g:.35},{w:"sine",f:392,d:.25,g:.25}],
+            [{w:"sine",f:261.63,d:.25,g:.33},{w:"sine",f:329.63,t:.05,d:.25,g:.25},{w:"sine",f:392,t:.1,d:.28,g:.25}],
+            [{w:"sine",f:261.63,d:.28,g:.32},{w:"sine",f:329.63,t:.06,d:.28,g:.25},{w:"sine",f:392,t:.12,d:.3,g:.25},
+             {w:"sine",f:523.25,t:.18,d:.38,g:.25}]]}],
+  hint:[[{w:"noise",ft:"highpass",f:2500,a:.015,d:.07,g:.25},{w:"noise",ft:"highpass",f:4000,t:.03,a:.01,d:.05,g:.15}],
+        [{w:"sine",f:880,d:.12,g:.22}],
+        [{w:"sine",f:660,d:.06,g:.2},{w:"sine",f:880,t:.07,d:.08,g:.2}]],
+  deny:[[{w:"triangle",f:150,e:120,d:.06,g:.45}],
+        [{w:"noise",ft:"lowpass",f:450,d:.04,g:.5}],
+        [{w:"sine",f:180,d:.035,g:.4},{w:"sine",f:180,t:.07,d:.035,g:.4}]],
+};
+const SFX_GAP={hover:70};      // 同じ場面を続けて鳴らさない間（ms）。指を動かすたびに鳴る吸着は 70ms あける。ほかは 25ms
+const SFX_BASE=.5;             // 音量 100% のときの全体の大きさ（控えめ。devVars.sfxVol を掛ける）
+let sfxCtx=null,sfxNoise=null,sfxLast={};
+/* AudioContext は、最初に画面に触れたとき（pointerdown）に作る・再開する。それまでは鳴らさない。
+   使えないブラウザー（AudioContext が無い・作れない）では何もしない（音なしで動く） */
+function sfxInit(){
+  if(sfxCtx){if(sfxCtx.state==="suspended"&&!document.hidden)sfxCtx.resume().catch(()=>{});return}
+  const A=window.AudioContext||window.webkitAudioContext;
+  if(!A)return;
+  try{sfxCtx=new A()}catch(e){sfxCtx=null}
+}
+document.addEventListener("pointerdown",sfxInit,true);
+/* 画面が隠れたら止め、戻ったら再開する */
+function sfxVis(){if(!sfxCtx)return;try{(document.hidden?sfxCtx.suspend():sfxCtx.resume()).catch(()=>{})}catch(e){}}
+document.addEventListener("visibilitychange",sfxVis);
+/* 声を 1 つ鳴らす。t0 は鳴らし始め、m は全体の大きさ */
+function sfxVoice(o,t0,m){
+  const c=sfxCtx,t=t0+(o.t||0),a=o.a||.003,end=t+a+o.d,g=c.createGain();
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.linearRampToValueAtTime(Math.max(.0001,o.g*m),t+a);
+  g.gain.exponentialRampToValueAtTime(.0001,end);
+  let src;
+  if(o.w==="noise"){
+    if(!sfxNoise){const n=Math.floor(c.sampleRate*.3),b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);
+      for(let k=0;k<n;k++)ch[k]=Math.random()*2-1;sfxNoise=b}
+    src=c.createBufferSource();src.buffer=sfxNoise;
+    const f=c.createBiquadFilter();f.type=o.ft||"bandpass";f.frequency.value=o.f;f.Q.value=o.q||1;
+    src.connect(f);f.connect(g);
+  }else{
+    src=c.createOscillator();src.type=o.w;src.frequency.setValueAtTime(o.f,t);
+    if(o.e)src.frequency.exponentialRampToValueAtTime(o.e,end);
+    src.connect(g);
+  }
+  g.connect(c.destination);src.start(t);src.stop(end+.02);
+}
+/* 場面 key の案 i を鳴らす（設定・間あけを見ない。開発者パネルの試聴もこれ）。lv は正解の段階 */
+function sfxPlay(key,lv,i){
+  if(!sfxCtx||sfxCtx.state!=="running")return false;
+  const list=SFX[key];if(!list)return false;
+  const v=list[Math.max(0,Math.min(list.length-1,i|0))],voices=v.lv?v.lv[Math.max(1,Math.min(3,lv|0||1))-1]:v;
+  const m=Math.max(0,Math.min(100,+(G.devVars||DEV_DEFAULT).sfxVol||0))/100*SFX_BASE;
+  if(!(m>0))return false;
+  const t0=sfxCtx.currentTime+.005;
+  try{for(const o of voices)sfxVoice(o,t0,m)}catch(e){return false}
+  return true;
+}
+/* 場面の音を鳴らす。設定（G.sfx）がオフ・まだ触っていない・続けて鳴らした直後なら何もしない。振動（G.vib）とは別 */
+function sfx(key,lv){
+  if(!G.sfx||!sfxCtx)return false;
+  const now=performance.now();
+  if(now-(sfxLast[key]||-1e9)<(SFX_GAP[key]||25))return false;
+  sfxLast[key]=now;
+  const dv=G.devVars||DEV_DEFAULT;
+  return sfxPlay(key,lv,dv["sfx"+key[0].toUpperCase()+key.slice(1)]);
+}
 let lastHot=null;
 
 /* ═══ ドラッグ ═══ */
@@ -42144,7 +42265,7 @@ function offRow(e){
 /* 置いた記号を「ほとんど動かさずに」離したら、元に戻す（11.4・D1.8）。つまんだ位置から、ドラッグ中にいちばん離れた距離がこれ未満なら。
    つまむと記号が抜けて枠が開くので、式の並びが指の下でずれ、指の真下や近くに別の枠が来ることがある（ケース origin_zone で確かめた）*/
 const PICK_SLOP=10;
-function startDrag(e,src){drag=src;src.x0=e.clientX;src.y0=e.clientY;src.far=0;lastHot=null;buzz("vibPick");ghost.textContent=GLYPH[src.op];ghost.style.display="block";gmove(e);
+function startDrag(e,src){drag=src;src.x0=e.clientX;src.y0=e.clientY;src.far=0;lastHot=null;buzz("vibPick");sfx("pick");ghost.textContent=GLYPH[src.op];ghost.style.display="block";gmove(e);
   if(src.el)src.el.classList.add("lift");showZones(src.op);
   dragBox=src.id?measureDrag():null;   // 外す判定の箱（置いてある記号だけ）。ドラッグ中は測り直さない
   document.addEventListener("pointermove",onMove,{passive:false});
@@ -42197,7 +42318,7 @@ function onMove(e){if(!drag)return;e.preventDefault();gmove(e);
   // live が外れる（枠が閉じる）ときに showZones()/hideZones() 側で消す
   if(el!==lastHot){
     if(lastHot)lastHot.classList.remove("hot");
-    if(el){el.classList.add("hot"); if(t.z)el.classList.add("snap"); buzz("vibHover")}
+    if(el){el.classList.add("hot"); if(t.z)el.classList.add("snap"); buzz("vibHover");sfx("hover")}
     lastHot=el;
   }}
 /* ドラッグの合図を外す（11.3・D1.7）。10.x までは pointerup と pointercancel の両方に {once:true} で onUp を付けていて、
@@ -42225,13 +42346,13 @@ function onUp(e){
   if(t&&t.z){const p=+t.z.dataset.p;
     if(d.id){const was=T().findIndex(x=>x.id===d.id);
       // 元の位置の枠（つまんだ記号のすぐ左 was。右 was+1 も同じ場所）: 式は変わらないので、手数も数えない（11.4。4-3）
-      if(p===was||p===was+1){buzz("vibDrop");back();return}
+      if(p===was||p===was+1){buzz("vibDrop");sfx("drop");back();return}
       const ins=was<p?p-1:p;
       dropTok(d.id);put(d.op,ins);
       const fx=dropFacRun();                 // 運び終えた後に !! が残っていたら、後ろの ! も外す（手数には数えない）
       captureCloseSet(i=>fx(afterInsert(ins)(afterRemove(was)(i))))}
     else{captureCloseSet(afterInsert(p));put(d.op,p)}
-    moves++;buzz("vibDrop");render(d.op);return}
+    moves++;buzz("vibDrop");sfx("drop");render(d.op);return}
   if(t&&t.swap){const id=+t.swap.dataset.id;
     const moved=!!d.id&&d.id!==id;         // 置いてある記号を運んできた場合は式が変わる
     if(moved){const was=T().findIndex(x=>x.id===d.id);
@@ -42242,17 +42363,17 @@ function onUp(e){
     // waste = moves − トークン数 は空回りの量を測るもので、何も変えていない
     // 操作を空回りとして減点するのは筋が違う
     const changed=moved||T()[j].v!==d.op;
-    T()[j].v=d.op;if(changed)moves++;buzz("vibDrop");render(d.op);return}
+    T()[j].v=d.op;if(changed)moves++;buzz("vibDrop");sfx(changed?"swap":"drop");render(d.op);return}
   if(d.id&&off){const was=T().findIndex(x=>x.id===d.id);
-    dropTok(d.id);const fx=dropFacRun();
+    sfx("remove");dropTok(d.id);const fx=dropFacRun();
     captureCloseSet(i=>fx(afterRemove(was)(i)));render(d.op);return}
   captureCloseSet(i=>i);
   render(d.op)}
 
 $("tray").addEventListener("pointerdown",e=>{
   const c=e.target.closest(".chip");if(!c)return;const op=c.dataset.op;
-  if(c.classList.contains("off")){c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");return}
-  if(tapMode){held=held===op?null:op;render();return}
+  if(c.classList.contains("off")){c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");sfx("deny");return}
+  if(tapMode){held=held===op?null:op;if(held)sfx("pick");render();return}
   startDrag(e,{op})});
 $("expr").addEventListener("pointerdown",e=>{
   const t=e.target.closest(".tok");
@@ -42260,17 +42381,17 @@ $("expr").addEventListener("pointerdown",e=>{
     if(tapMode){
       if(held&&"+-*/^".includes(held)&&tk.t==="op"){
         const changed=tk.v!==held;         // 同じ記号なら式が変わらない（GAME-SPEC 4-3）
-        tk.v=held;held=null;if(changed)moves++;render();return}
+        tk.v=held;held=null;if(changed)moves++;sfx(changed?"swap":"drop");render();return}
       // 記号を持っている間は消さない（GAME-SPEC 4-1）。持っている状態は「置く」意図が
       // 確定している場面で、しかもこの消去は手数に残らず後から追えない。
       // 消したいときはトレイの同じチップをもう一度押して選択を解いてからにする
       if(held)return;
-      dropTok(id);dropFacRun();render();return}
+      sfx("remove");dropTok(id);dropFacRun();render();return}
     startDrag(e,{op:tk.t==="op"?tk.v:tk.t==="fac"?"!":tk.t,el:t,id});return}
   const z=e.target.closest(".zone");
   // .live な枠は livePositions(held) の位置（canPut かつ重複しない）だけ
   if(z&&tapMode&&held&&z.classList.contains("live")){const k=held,p=+z.dataset.p;
-    captureCloseSet(afterInsert(p));put(k,p);held=null;moves++;render(k)}});
+    captureCloseSet(afterInsert(p));put(k,p);held=null;moves++;sfx("drop");render(k)}});
 /* 置いた階乗のつまめる範囲（11.2・D1.6。本編と Web のデイリーで同じ文。11.1 では本編の開発者だけの仕掛けだった）。
    見た目は変えず、つまむ判定だけを左右に MET.facHit px 広げる（式の縮小率を掛ける。箱幅と同じく縮小前の px）。0 なら何もしない。
    - 広げた範囲が、つまめる隣（演算子・括弧）と重なる所では、指に近い中心の方をつまむ（横の距離。同じなら指の真下の方）。
@@ -42646,6 +42767,7 @@ function renderSettings(){
   $("dv-open-row").classList.toggle("hide",!G.dev);   // パネル本体は #app 直下にある
   $("t-easy").classList.toggle("on",G.easy);
   $("t-vib").classList.toggle("on",G.vib);
+  $("t-sfx").classList.toggle("on",G.sfx);
   $("t-tap").classList.toggle("on",G.tap);
   // 言語の名前は、どの言語のときも自分の言葉（日本語 / English）。自動は、今どちらになっているかを括弧で出す（7.7）
   const names={ja:t("settings.lang_ja"),en:t("settings.lang_en")};
@@ -42683,6 +42805,7 @@ $("t-easy").onclick=()=>{G.easy=!G.easy;save();renderSettings();playDirty=true};
 // オンにした瞬間の手応えは、下の「ボタンの振動」が出す（切り替えた後の G.vib を見るので、
 // オンにしたときだけ振動し、オフにしたときは振動しない）
 $("t-vib").onclick=()=>{G.vib=!G.vib;save();renderSettings()};
+$("t-sfx").onclick=()=>{G.sfx=!G.sfx;save();renderSettings()};   // 効果音（11.5）。振動とは別
 // タップ配置を切ったら、選んでいた記号を放す（8.2）。切った後はドラッグの操作なので、選んだままの記号は
 // 外せなくなる（同じ記号を押してもドラッグが始まるだけ）。盤は、戻ったときに playDirty で描き直す
 // （選ばれた見た目と、置き場所の枠が消える）。オンにするときは何も変えない
@@ -42710,6 +42833,8 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   // load() が DEV_DEFAULT に無いキーを捨てるので読まれない
   // 「全部消す」「ヒント」の薄い輪（7.3。0=出さない / 1=出す。実機で決めるための仮の切り替え）
   btnRing:0,
+  // 効果音（11.5・D1.9。音を決めるための一時的な仕掛け。決まったら撤去する）。sfxVol は全体の音量（%）、ほかは場面ごとの案の番号（SFX の並び。0 が既定）
+  sfxVol:40,sfxPick:0,sfxHover:0,sfxDrop:0,sfxRemove:0,sfxSwap:0,sfxWin:0,sfxHint:0,sfxDeny:0,
   devTop:0};         // 開発者パネルを上側に付けるか（0=下 / 1=上）。開き直しても維持する
 const VIB_KEYS=["vibPick","vibHover","vibDrop","vibBtn"];   // 開発者パネルの振動の節
 /* 開発者パネルの節の開閉（4.1）。devVars は「調整した値」だけを持たせたいので別のキーにする
@@ -42718,7 +42843,7 @@ const VIB_KEYS=["vibPick","vibHover","vibDrop","vibBtn"];   // 開発者パネ�
    スライダーを動かして実測値を読む、が 1 往復なので同時に開いているほうが速い。
    画面高 690px（clientHeight 275px）での実測は basic のみ 636px・basic+meas 964px で、
    どちらにしてもスクロールは要る ―― 片方を閉じても届く画面数が変わるだけなので開けておく */
-const DEV_SEC_DEFAULT={tok:1,tray:1,btn:1,basic:1,vib:1,ten:1,ring:1,meas:1,copy:0};   // tok・tray・btn は寸法（11.1）
+const DEV_SEC_DEFAULT={tok:1,tray:1,btn:1,basic:1,vib:1,ten:1,ring:1,sfx:1,meas:1,copy:0};   // tok・tray・btn は寸法（11.1）
 
 function applyDevVars(){
   const dv=G.devVars||DEV_DEFAULT;
@@ -42765,6 +42890,7 @@ function renderDevPanel(){
   for(const k of VIB_KEYS){$("dv-"+k).value=dv[k]; $("dv-"+k+"-v").textContent=dv[k]+"ms"}
   $("dv-tenScale").value=dv.tenScale; $("dv-tenScale-v").textContent=dv.tenScale+"倍";
   $("dv-btnRing").textContent=dv.btnRing?"輪あり":"輪なし（既定）";
+  renderSfxDev();
   renderSizes();
   applySecs();
   renderDevMeasured();
@@ -42961,6 +43087,41 @@ devVarInput("hotDur","ms"); devVarInput("delta","px"); devVarInput("zoneMin","px
 devVarInput("swapCatch","px");
 for(const k of VIB_KEYS)devVarInput(k,"ms");
 devVarInput("tenScale","倍");
+devVarInput("sfxVol","%");
+/* 開発者パネルの効果音の節（11.5。音を決めるための一時的な仕掛け。決まったら撤去する）。案の名前は本編だけ（パネルの文） */
+const SFX_NAME={
+  pick:["つまむ",["木の軽いタップ","柔らかい高いクリック","低いポン","紙をつまむ"]],
+  hover:["枠に吸着",["ごく小さいティック","短い木の粒","低いティック"]],
+  drop:["置く",["木を置くコトッ","ガラスの軽い音","柔らかい置き","乾いたクリック"]],
+  remove:["外す",["下がるスッ","息のような音","小さく 2 音下がる"]],
+  swap:["差し替える",["2 つの粒カチッ","上がるピッ","木の 2 音"]],
+  win:["正解",["マリンバ風の和音","ベル","柔らかい三角波","低い木の和音"]],
+  hint:["ヒントを開く",["紙をめくる","柔らかい高い音","2 音上がる"]],
+  deny:["押せない記号",["低く短いトッ","鈍いコツ","低い 2 回"]],
+};
+const sfxKey=k=>"sfx"+k[0].toUpperCase()+k.slice(1);
+function renderSfxDev(){
+  const dv=G.devVars||DEV_DEFAULT;
+  $("dv-sfxVol").value=dv.sfxVol;$("dv-sfxVol-v").textContent=dv.sfxVol+"%";
+  $("dv-sfxrows").innerHTML=Object.entries(SFX_NAME).map(([k,[label,names]])=>{
+    const cur=dv[sfxKey(k)]|0;
+    return `<div class="dv" style="flex-wrap:wrap;gap:4px"><span style="flex:1 0 100%">${label}：${names[cur]}</span>`
+      +names.map((n,i)=>`<button data-sfx="${k}" data-i="${i}" title="${n}" style="padding:3px 9px;font-size:11px${i===cur?";outline:2px solid var(--paper)":""}">${"ABCD"[i]}</button>`).join("")
+      +(k==="win"?[1,2,3].map(l=>`<button data-sfxplay="${k}" data-lv="${l}" style="padding:3px 9px;font-size:11px">段階 ${l}</button>`).join("")
+        :`<button data-sfxplay="${k}" style="padding:3px 9px;font-size:11px">鳴らす</button>`)+`</div>`}).join("");
+  $("dv-sfxline").value=["sfxVol",...Object.keys(SFX_NAME).map(sfxKey)].map(k=>`${k}:${dv[k]}`).join(" ");
+}
+$("dv-sfxrows").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const dv=G.devVars||DEV_DEFAULT;
+  if(b.dataset.sfx){const k=b.dataset.sfx;G.devVars={...DEV_DEFAULT,...(G.devVars||{})};G.devVars[sfxKey(k)]=+b.dataset.i;save();
+    sfxPlay(k,3,+b.dataset.i);renderSfxDev();return}
+  if(b.dataset.sfxplay){const k=b.dataset.sfxplay;sfxPlay(k,+b.dataset.lv||3,dv[sfxKey(k)])}
+});
+$("dv-sfxcopy").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("dv-sfxline").value);toast("コピーしました")}
+  catch(e){$("dv-sfxline").select()}
+};
 $("dv-reset").onclick=()=>{const o=G.devVars||{};G.devVars={...DEV_DEFAULT};
   for(const m of ["sizeN","sizeC"])if(o[m])G.devVars[m]=o[m];   // 寸法（11.1）は残す
   applyDevVars();save();renderDevPanel()};
@@ -43321,7 +43482,7 @@ function showHint(){
    - 開いていて 3 まで到達済み → 表示中の段階によらず何も起きない（無効の色。renderHintStock）*/
 $("hint").onclick=()=>{
   if(MODE==="daily")return;           // デイリー（9.1）は pressHint()（下の聞き手）
-  if(hintLv===0&&hintReached()){hintSet(hintAgainLv());return}   // 消費しない
+  if(hintLv===0&&hintReached()){sfx("hint");hintSet(hintAgainLv());return}   // 消費しない
   if(hintSpent())return;               // 3 まで到達済みで開いている。1・2 を表示中でも何もしない
   const next=hintNextLv();             // 未到達へ進む（到達 2・表示 1 なら 3 へ）
   if(next>hintReached()){              // まだ到達していない段階＝ここでだけ 1 消費する
@@ -43335,7 +43496,7 @@ $("hint").onclick=()=>{
     G.hints[codeOf(cur)]=next;         // 端末に残す。解き直しても見返しは無料
     save();
   }
-  hintSet(next);
+  sfx("hint");hintSet(next);
 };
 $("codego").onclick=()=>{
   const raw=$("codein").value.trim();
@@ -43367,7 +43528,7 @@ const DAILY_DAYS=DAILY?DAILY.split("\n").map(ln=>{
 const DATE_FMT={ja:{month:"long",day:"numeric"},en:{month:"short",day:"numeric"}};
 const DAILY_KEY="make10.daily.v1";
 const DAY_KEY_RE=/^[1-9][0-9]{0,5}$/;      // 記録の日の番号（1〜999999）
-let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,lang:"auto"}};
+let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,sfx:1,lang:"auto"}};
 function keptDays(src){
   const out={};
   if(!src||typeof src!=="object"||Array.isArray(src))return out;
@@ -43805,13 +43966,13 @@ function drawHintBtn(){
   if(spent)$("hint").setAttribute("aria-disabled","true");else $("hint").removeAttribute("aria-disabled");
 }
 function useHint(){
-  hintUsed++;keepCur();
+  sfx("hint");hintUsed++;keepCur();
   hintBox(hintUsed);
 }
 function pressHint(){
   if(!playing())return;
   if(hintShown===null){
-    if(hintUsed>0)hintBox(hintUsed);
+    if(hintUsed>0){sfx("hint");hintBox(hintUsed)}
     else if(hintLeft()>0)useHint();
     else hintBox("lock");
     return;

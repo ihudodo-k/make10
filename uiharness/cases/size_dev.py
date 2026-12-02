@@ -118,7 +118,7 @@ def run(ui):
              ["%s · " % mode, True])
     ui.check("寸法の 3 節は既定で開く（節の並びは、寸法の 3 節の後に今までの節）",
              ui.ev("[...document.querySelectorAll('#devbody h3.sec')].map(h=>h.dataset.sec+(h.querySelector('.mk').textContent==='▾'?'+':'-'))"),
-             ["tok+", "tray+", "btn+", "basic+", "vib+", "ten+", "ring+", "meas+", "copy-"])
+             ["tok+", "tray+", "btn+", "basic+", "vib+", "ten+", "ring+", "sfx+", "meas+", "copy-"])
     for k, v in TRY.items():
         slide(ui, k, v)
     st = ui.ev(STATE)

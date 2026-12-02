@@ -119,7 +119,7 @@ def run(ui):
                     "e=document.elementFromPoint(x,y);return e?(e.closest('.dsheet')||{}).id||e.id||e.className:null})()" % v) for k, v in spots.items()}
     ui.check("後ろの物（トレイ・式・入口・ヒント・ギブアップ）の場所を指しても、当たるのは幕かカード", hit, {k: "dsetsheet" for k in spots})
     before = ui.ev("JSON.stringify(S.toks)")
-    cx, cy = ui.ev(CENTER % "#tray .chip")
+    cx, cy = ui.ev(CENTER % "#tray .chip:last-child")   # 2 段目（D1.9 で設定のカードが 1 行高くなり、360×640 では 1 段目に掛かる）
     press(cx, cy)
     ui.check("トレイの記号の場所を本当に押す: 記号は選ばれず・盤も変わらず、ポップアップが閉じるだけ（外側を押した）",
              [ui.ev("held"), ui.ev("JSON.stringify(S.toks)") == before, ui.ev(OPEN)], [None, True, []])

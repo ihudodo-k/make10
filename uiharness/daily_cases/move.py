@@ -168,7 +168,7 @@ def run(ui):
     # 送る端末: #2 解いた・#3 ギブアップ・#4 ギブアップ（送れていない）・#5 解いた・今日 #6 解いた。設定は全部入れた形
     a_days = {"2": rec(2, t=75, h=1, sh=1), "3": rec(3, "g", h=2, sh=2), "4": rec(4, "g", sent=0), "5": rec(5, t=33),
               "6": rec(6, t=120, h=2, sh=3)}
-    a_set = {"easy": 1, "tap": 1, "dark": 1, "lang": "en"}
+    a_set = {"easy": 1, "tap": 1, "dark": 1, "sfx": 1, "lang": "en"}   # 効果音（D1.9）も設定として預ける
     store_a = {"v": 1, "days": a_days, "cur": None, "set": a_set}
 
     # ══ 設定の行と、移す画面を開く ══
@@ -178,7 +178,7 @@ def run(ui):
              ui.ev("(function(){const r=[...dsetbody.querySelectorAll('.toggle')].map(b=>b.id);const g=$('t-move-g');"
                    "const l=getComputedStyle(g,'::before'),a=$('t-lang').getBoundingClientRect(),m=$('t-move').getBoundingClientRect();"
                    "return [r,$('t-move').textContent,l.height,l.left,l.right,Math.round(m.top-a.bottom),g.offsetHeight>0]})()"),
-             [["t-easy", "t-tap", "t-dark", "t-lang", "t-move"], "データ移行›", "1px", "14px", "14px", 0, True])
+             [["t-easy", "t-tap", "t-dark", "t-sfx", "t-lang", "t-move"], "データ移行›", "1px", "14px", "14px", 0, True])
     ui.ev("$('t-move').click()")
     st = ui.ev(STATE)
     ui.check("押すと移す画面が開き（設定は閉じる）、「コードを出す」だけが見える",
@@ -263,7 +263,7 @@ def run(ui):
     # 今日 #6 は開いただけ（途中の分だけで記録は無い → 送る端末の解いた分を入れる）
     b_days = {"1": rec(1, t=50), "2": rec(2, "g", h=1), "3": rec(3, t=99, h=1, sh=1), "5": rec(5, t=200, h=2, sh=2)}
     store_b = {"v": 1, "days": b_days, "cur": {"no": no, "start": at(no) - 30000, "h": 1, "sh": 1},
-               "set": {"easy": 0, "tap": 0, "dark": 0, "lang": "auto"}}
+               "set": {"easy": 0, "tap": 0, "dark": 0, "sfx": 1, "lang": "auto"}}
     payload = {"v": 1, "days": dict(want_days, **{"7x": rec(1), "8": {"r": "s", "t": 10, "h": 5, "e": "1"},
                                                   "9": {"r": "z", "h": 0}}), "set": a_set}
     ui.open(now=at(no), tz=TZ, store=store_b, dark=False, api={"xtake": "ok", "xstore": {CODE: payload}})
