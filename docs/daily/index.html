@@ -69,13 +69,13 @@ button.pressed,[role="button"].pressed{opacity:.5}
 .readout{flex:1 1 0;min-height:104px;display:flex;flex-direction:column; align-items:center;justify-content:center;gap:10px;padding:4px 0}
 .eq{font-size:52px;font-weight:700;line-height:1.1; font-variant-numeric:tabular-nums; transition:color .18s;text-align:center;word-break:break-word}
 .eq.idle{font-size:21px;font-weight:500;color:var(--dim)}
-.eq.hit{color:var(--gold);transform:scale(var(--tenScale));transform-origin:50% 100%}
+.eq.hit{color:var(--gold);transform:translateY(var(--tenY,0px)) scale(var(--tenScale));transform-origin:50% 100%}
 .eq.miss{opacity:.5}
 .eq.ban{opacity:.75}
 .eq.part{font-size:34px;opacity:.75;letter-spacing:.01em}
 .sub{font-size:12.5px;color:var(--dim);min-height:18px;text-align:center}
 .sub.warn{color:var(--coral)}
-.sub.ok{color:color-mix(in srgb,var(--paper) 82%,transparent);letter-spacing:.24em;text-indent:.24em}
+.sub.ok{color:color-mix(in srgb,var(--paper) 82%,transparent);letter-spacing:.24em;text-indent:.24em;transform:translateY(var(--subY,0px))}
 .field{flex:1 1 0;min-height:96px;display:flex;align-items:center;justify-content:center; background:none;border:1px solid transparent;border-radius:13px;padding:12px 8px; margin-bottom:10px;position:relative}
 /* touch-action:none（11.3・D1.7）: 式の行の上から始まったタッチを、ブラウザーの横スクロール・拡大に取られないようにする。
    .tok だけが none で、数字（.num）・枠・隙間は body の manipulation のままだったので、置いた ! のつまめる範囲（facPick。数字の上）から
@@ -220,6 +220,10 @@ body.gu #banline,body.gu .readout,body.gu #field{position:relative;z-index:61;po
    寄る動きは、減速して止まる曲線（--zoneEase。行き過ぎない）。D0.17 までは、行き過ぎて戻る --ease だった ――
    本編 8.3 で --ease を消したのに合わせて揃えた（製品の動きの曲線は「減速して止まる」だけ。D0.18）*/
 #play.done .readout{transform:translateY(var(--roShift,0px));transition:transform .3s var(--zoneEase)}
+/* 結果の画面では 10 の位置を計算しない（tenPlace()。11.10・D1.11）。解いた直後は真ん中に置いた 10 と「正解」が、読み出し行と同じ動きで
+   ずれ 0 へ戻る（読み出し行の --roShift と合わせて、結果の画面の位置へ 1 本の動きで寄る。戻す動きが無いと、いったん上へ飛んでから下りた）*/
+#play.done .eq.hit{transition:color .18s,transform .3s var(--zoneEase)}
+#play.done .sub.ok{transition:transform .3s var(--zoneEase)}
 #play.done #expr,#play.locked #expr,#play.locked #tray{pointer-events:none}
 #play.done #dgiveup{display:none}
 /* ギブアップの後は、「10」の場所に副次色で「ギブアップ」（金は使わない）*/
@@ -700,7 +704,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.10";
+const DAILY_VERSION="1.11";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -2332,6 +2336,49 @@ function fit(){const w=$("exprwrap"),e=$("expr");
   applyScale(e.offsetWidth>w.clientWidth
     ? Math.max(MIN_SCALE,w.clientWidth/e.offsetWidth) : 1);
 }
+/* 正解の「10」の位置（11.10・D1.11。DESIGN.md 3-1-6。本編と Web のデイリーで同じ文）。
+   10 の見えている字の縦の中心を、上の段の字の下端（本編 #pcode / #pday、Web #dinfo）と、式の字の上端（置いた数字・記号の字）の
+   ちょうど真ん中に置く。「正解」（.sub.ok）は、10 の字の下端が倍率 TEN_SUB_REF・ずれ 0 のときから動いたぶんだけ一緒に動く
+   （10 と「正解」の見た目の間が 11.9 までと同じ）。動かすのは transform（--tenY・--subY）だけで、ほかの要素は動かない。
+   字の上端・下端は、Range の箱（字の content area）に、canvas で測った字の高さ（actualBoundingBox）を当てて出す。
+   式は縮小の途中でも、置いた後の縮小率 curExprScale で測り直す（式の箱の中央が縮小の原点）。
+   結果の画面（#play.done）では使わない（読み出し行を --roShift で式の上へ寄せる。DESIGN.md 3-1-6）。
+   描き直し・画面の大きさ・倍率が変わったときに呼ぶ。ドラッグの最中は呼ばない */
+const TEN_SUB_REF=1.8;
+let tenCtx=null;
+function tenInk(el,f){
+  let a=Infinity,b=-Infinity;
+  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+  for(let n=w.nextNode();n;n=w.nextNode()){
+    const s=n.textContent;if(!s.trim())continue;
+    const r=document.createRange();r.selectNodeContents(n);
+    const box=r.getBoundingClientRect();if(!box.height)continue;
+    const cs=getComputedStyle(n.parentElement);
+    tenCtx=tenCtx||document.createElement("canvas").getContext("2d");
+    // canvas の字の高さは整数の px に丸めて返るので、1000px で測って縮める（52px の字を 2.8 倍すると、丸めの差が 1.4px になった）
+    tenCtx.font=`${cs.fontStyle} ${cs.fontWeight} 1000px ${cs.fontFamily}`;
+    const m=tenCtx.measureText(s),q=parseFloat(cs.fontSize)/1000,fa=Math.round(m.fontBoundingBoxAscent*q),
+      k=box.height/(fa+Math.round(m.fontBoundingBoxDescent*q)),base=box.top+fa*k;   // 字の箱の高さは、字の大きさの px で丸めた値
+    a=Math.min(a,f(base-m.actualBoundingBoxAscent*q*k));b=Math.max(b,f(base+m.actualBoundingBoxDescent*q*k));
+  }
+  return [a,b];
+}
+function tenPlace(){
+  const eq=$("eq"),rs=document.documentElement.style;let y=0,sy=0;
+  const top=[...document.querySelectorAll("#pcode,#pday,#dinfo")].filter(e=>e.offsetParent);
+  if(eq.classList.contains("hit")&&top.length&&!$("play").classList.contains("done")&&$("exprwrap").clientWidth){
+    const tb=Math.max(...top.map(e=>tenInk(e,v=>v)[1]));
+    const wr=$("exprwrap").getBoundingClientRect(),cy=wr.top+wr.height/2,
+      kNow=new DOMMatrix(getComputedStyle($("expr")).transform).d||1;
+    const et=tenInk($("expr"),v=>cy+(v-cy)/kNow*curExprScale)[0];
+    eq.style.transform="none";
+    const [t0,b0]=tenInk(eq,v=>v),eb=eq.getBoundingClientRect().bottom;
+    eq.style.transform="";
+    const s=+rs.getPropertyValue("--tenScale")||1,at=(v,k)=>eb+(v-eb)*k;   // 原点は下端（.eq.hit の transform-origin）
+    if(isFinite(tb+et+t0+b0)){y=(tb+et)/2-(at(t0,s)+at(b0,s))/2;sy=at(b0,s)+y-at(b0,TEN_SUB_REF)}
+  }
+  rs.setProperty("--tenY",y.toFixed(2)+"px");rs.setProperty("--subY",sy.toFixed(2)+"px");
+}
 /* render は除外の一覧（DAILY-SPEC 18-3）。本編のものから、コード欄・難易度の言葉・制約の箱・
    トレイの見出しを外し、正解の後の処理をデイリーの dailySolved() にしてある。ほかは本編と同じ */
 function render(closing){
@@ -2416,6 +2463,7 @@ function render(closing){
   // デイリー: ギブアップの後は、盤に解答例を出したまま、「10」の場所を「ギブアップ」にする（13-6）
   if(dayRecord()&&dayRecord().r==="g"){eq.className="eq gaveup";eq.textContent=t("daily.giveup_label");
     su.className="sub";su.textContent=""}
+  tenPlace();                         // 正解の「10」の位置（D1.11）。式の縮小率が決まった後に測る
 }
 let zoneCalc={base:0,used:0,count:0,capped:false,delta:0,zoneMin:ZONE_MIN,noShrinkMax:0};
 let devSnap={zone:null,expr:null};
@@ -2770,7 +2818,7 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   // 正解したときの「10」の倍率（6.5。実機で 1.8 に決めた。1.6 で試した後に変更）。
   // .eq の文字（normal 52px / compact 36px）に transform:scale で掛ける。
   // 上限は .top に届かない範囲（DESIGN.md 3-1-6）
-  tenScale:1.8,
+  tenScale:2.8,
   // 段階 3 の全解答の見せ方は 7.1 で「2 段」に決めた。6.9 の hintSolMode（ア・イ）と
   // 7.0 の hintSolView（シート／2 段）は消した ―― 古い保存データに残っていても、
   // load() が DEV_DEFAULT に無いキーを捨てるので読まれない
@@ -3064,7 +3112,7 @@ function showResult(redraw){
   const rec=dayRecord();if(!rec)return;
   if(popNow==="dgusheet")popHide();
   hintBox(null);
-  $("play").classList.add("done");
+  $("play").classList.add("done");tenPlace();   // 結果の画面では 10 の位置を計算しない（D1.11）
   if(redraw){
     solved=true;                              // render() に正解の後の処理を予約させない
     placeExpr(rec.r==="s"&&rec.e?rec.e:PUZZLE.sol);
@@ -3854,7 +3902,7 @@ $("mv-issue").onclick=moveIssue;
 $("mv-take").onclick=moveTake;
 $("mv-in").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();moveTake()}});
 
-window.addEventListener("resize",()=>{applyMetrics();if(cur)fit();drawCal();popMore();if(popNow==="dgusheet")guPlace();
+window.addEventListener("resize",()=>{applyMetrics();if(cur){fit();tenPlace()}drawCal();popMore();if(popNow==="dgusheet")guPlace();
   if(dayRecord()){drawSols();layoutResult()}});
 
 loadDaily();applySet();applyDark();

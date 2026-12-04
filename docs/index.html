@@ -354,7 +354,7 @@ body.rings #hint::before{border-color:var(--ring)}
  transition:color .18s;text-align:center;word-break:break-word}
 .eq.idle{font-size:21px;font-weight:500;color:var(--dim)}
 /* 正解でも色は変えない。いちばん明るい白にするだけで、あとは既存の演出で伝える。
-   「10」は大きく見せる（6.5）。倍率は devVars.tenScale（既定 1.8・実機で決めた値。
+   「10」は大きく見せる（6.5）。倍率は devVars.tenScale（既定 2.8。11.10 で 1.8 から上げた。
    開発者パネル「正解の表示」のスライダーは調整用に残す）を applyDevVars() が --tenScale として流す。
    6.4 までは font-size を 52px → 60px に変えていたが、それだと .eq の行の高さが変わり
    下の .sub が押される。transform はレイアウトを起こさないので読み出し行の中身も
@@ -363,13 +363,9 @@ body.rings #hint::before{border-color:var(--ring)}
    大きさに動きは付けない ―― 正解した瞬間から拡大後の大きさで出し、崩したときも
    一瞬で戻す（transform の遷移は書かない。色の遷移は .eq の color .18s のまま）*/
 /* 正解の「10」だけ金（7.3。金を使う 3 か所の 1 つ）*/
-.eq.hit{color:var(--gold);transform:scale(var(--tenScale));transform-origin:50% 100%}
-/* 正解の「10」を上下にずらす（11.7。開発者だけ。値を決めるための一時的な仕掛け。決まったら .eq.hit に書き、Web のデイリーへ写す）。
-   body.tenY のときだけ効く本編だけの規則で、--tenY（下が正の px。今の画面のモードの値）を倍率の前に足す ―― 倍率を掛けた後に、
-   拡大されない px でずらす。transform なので、読み出し行・式・トレイなどほかの要素は動かない（DESIGN.md 3-1-6）*/
-body.tenY .eq.hit{transform:translateY(var(--tenY,0px)) scale(var(--tenScale))}
-/* 11.8: 下の「正解」（.sub.ok）も同じだけ一緒に動かす。.sub.ok は正解したときだけ付くので、注意の文などは動かない */
-body.tenY .sub.ok{transform:translateY(var(--tenY,0px))}
+/* 位置（11.10・D1.11）: --tenY（tenPlace() が測って入れる px）を倍率の前に足す ―― 倍率を掛けた後に、拡大されない px でずらす。
+   下の「正解」（.sub.ok）は --subY だけ一緒に動く。どちらも transform なので、式・トレイなどほかの要素は動かない（DESIGN.md 3-1-6）*/
+.eq.hit{color:var(--gold);transform:translateY(var(--tenY,0px)) scale(var(--tenScale));transform-origin:50% 100%}
 .eq.miss{opacity:.5}
 /* 10 だが使えない記号を使った（7.3）。10 でない値（.miss の 50%）より濃くして「惜しい」を伝える。
    理由は下の注意の文（赤）が言う。金にはしない */
@@ -378,7 +374,7 @@ body.tenY .sub.ok{transform:translateY(var(--tenY,0px))}
 .sub{font-size:12.5px;color:var(--dim);min-height:18px;text-align:center}
 .sub.warn{color:var(--coral)}
 /* 「正解」は字間を広げる（7.3）。text-indent は、最後の字の後ろにも付く字間のぶん（中央がずれる）を戻す */
-.sub.ok{color:color-mix(in srgb,var(--paper) 82%,transparent);letter-spacing:.24em;text-indent:.24em}
+.sub.ok{color:color-mix(in srgb,var(--paper) 82%,transparent);letter-spacing:.24em;text-indent:.24em;transform:translateY(var(--subY,0px))}
 /* 式エリアはカードをやめて背景に溶かす。枠線は透明にして残す（太さが寸法に入っているため。7.3「囲まない」）。
    10.4 までは、置いた記号を外へ出すと枠と地が赤くなり「ここで離すと外れます」が出た（.field.trash・.trashmsg）。
    10.5 でどちらもやめた */
@@ -709,6 +705,10 @@ button.pressed,[role="button"].pressed{opacity:.5}
 #play.dplay{position:relative}
 #play.done .bottom{visibility:hidden}
 #play.done .readout{transform:translateY(var(--roShift,0px));transition:transform .3s var(--zoneEase)}
+/* 結果の画面では 10 の位置を計算しない（tenPlace()。11.10・D1.11）。解いた直後は真ん中に置いた 10 と「正解」が、読み出し行と同じ動きで
+   ずれ 0 へ戻る（読み出し行の --roShift と合わせて、結果の画面の位置へ 1 本の動きで寄る。戻す動きが無いと、いったん上へ飛んでから下りた）*/
+#play.done .eq.hit{transition:color .18s,transform .3s var(--zoneEase)}
+#play.done .sub.ok{transition:transform .3s var(--zoneEase)}
 #play.done #expr,#play.locked #expr,#play.locked #tray{pointer-events:none}
 #play.done #dgiveup{display:none}
 .eq.goal{color:var(--slate)}
@@ -1126,12 +1126,8 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <div class="dv"><span>ボタンを押す</span><b id="dv-vibBtn-v"></b></div>
       <input type="range" id="dv-vibBtn" min="0" max="80" step="1">
       <h3 class="sec" data-sec="ten"><span class="mk"></span>正解の表示</h3>
-      <div class="dv"><span>正解したときの 10 の倍率（決定 1.8）</span><b id="dv-tenScale-v"></b></div>
+      <div class="dv"><span>正解したときの 10 の倍率（決定 2.8）</span><b id="dv-tenScale-v"></b></div>
       <input type="range" id="dv-tenScale" min="1" max="3" step="0.05">
-      <!-- 10 を上下にずらす（11.7。値を決めるための一時的な仕掛け）。今の画面のモードの値を動かす。下が正。
-           11.8 から下の「正解」も一緒に動き、上限は 240px（「正解」が式と重なり始める所のいちばん大きい値 226px の少し上。DESIGN.md 3-1-6） -->
-      <div class="dv"><span>正解したときの 10 と「正解」を上下にずらす（下が正・<span id="dv-tenY-m"></span>）</span><b id="dv-tenY-v"></b></div>
-      <input type="range" id="dv-tenY" min="-20" max="240" step="1">
       <h3 class="sec" data-sec="ring"><span class="mk"></span>丸ボタンの輪（仮・実機で決める）</h3>
       <div class="dv"><span>「全部消す」「ヒント」の薄い輪</span><button id="dv-btnRing" style="padding:3px 9px;font-size:11px"></button></div>
       <h3 class="sec" data-sec="meas"><span class="mk"></span>実測値（読み取り専用・今つまんでいる記号について）</h3>
@@ -1166,7 +1162,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.9";
+const APP_VERSION="11.10";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -41598,8 +41594,9 @@ function load(){
         // 寸法のスライダー（11.1）の値。DEV_DEFAULT には入れない（Web のデイリーと同じ文のため）ので、
         // 上で捨てた sizeN / sizeC を、寸法の名前と数だけに絞って拾い直す。壊れた値・無い組は持たない
         for(const m of ["sizeN","sizeC"]){const o=sizeClean(s.devVars[m]);if(Object.keys(o).length)G.devVars[m]=o}
-        // 10 の上下（11.7）も DEV_DEFAULT に入れていないので、数のときだけ拾い直す
-        for(const k of TEN_Y_KEYS){const v=s.devVars[k];if(typeof v==="number"&&isFinite(v))G.devVars[k]=v}
+        // 10 の上下のスライダー（11.7・11.8）は 11.10 で撤去した。tenYN / tenYC は DEV_DEFAULT に無いので上で捨てている。
+        // 10 の倍率は 11.10 で既定を 1.8 → 2.8 にした。前の既定の 1.8 のまま保存されていたら（パネルを触ると全部のキーが保存される）、新しい既定にする
+        if(G.devVars.tenScale===1.8)G.devVars.tenScale=DEV_DEFAULT.tenScale;
       }
       // 節の開閉。撤去した節（tok / tray / btn）のキーが残っていても拾わない
       if(s.devSecs)G.devSecs={...DEV_SEC_DEFAULT,
@@ -41921,7 +41918,50 @@ function fit(){const w=$("exprwrap"),e=$("expr");
   applyScale(e.offsetWidth>w.clientWidth
     ? Math.max(MIN_SCALE,w.clientWidth/e.offsetWidth) : 1);
 }
-addEventListener("resize",()=>{applyDevSizes();fit();
+/* 正解の「10」の位置（11.10・D1.11。DESIGN.md 3-1-6。本編と Web のデイリーで同じ文）。
+   10 の見えている字の縦の中心を、上の段の字の下端（本編 #pcode / #pday、Web #dinfo）と、式の字の上端（置いた数字・記号の字）の
+   ちょうど真ん中に置く。「正解」（.sub.ok）は、10 の字の下端が倍率 TEN_SUB_REF・ずれ 0 のときから動いたぶんだけ一緒に動く
+   （10 と「正解」の見た目の間が 11.9 までと同じ）。動かすのは transform（--tenY・--subY）だけで、ほかの要素は動かない。
+   字の上端・下端は、Range の箱（字の content area）に、canvas で測った字の高さ（actualBoundingBox）を当てて出す。
+   式は縮小の途中でも、置いた後の縮小率 curExprScale で測り直す（式の箱の中央が縮小の原点）。
+   結果の画面（#play.done）では使わない（読み出し行を --roShift で式の上へ寄せる。DESIGN.md 3-1-6）。
+   描き直し・画面の大きさ・倍率が変わったときに呼ぶ。ドラッグの最中は呼ばない */
+const TEN_SUB_REF=1.8;
+let tenCtx=null;
+function tenInk(el,f){
+  let a=Infinity,b=-Infinity;
+  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+  for(let n=w.nextNode();n;n=w.nextNode()){
+    const s=n.textContent;if(!s.trim())continue;
+    const r=document.createRange();r.selectNodeContents(n);
+    const box=r.getBoundingClientRect();if(!box.height)continue;
+    const cs=getComputedStyle(n.parentElement);
+    tenCtx=tenCtx||document.createElement("canvas").getContext("2d");
+    // canvas の字の高さは整数の px に丸めて返るので、1000px で測って縮める（52px の字を 2.8 倍すると、丸めの差が 1.4px になった）
+    tenCtx.font=`${cs.fontStyle} ${cs.fontWeight} 1000px ${cs.fontFamily}`;
+    const m=tenCtx.measureText(s),q=parseFloat(cs.fontSize)/1000,fa=Math.round(m.fontBoundingBoxAscent*q),
+      k=box.height/(fa+Math.round(m.fontBoundingBoxDescent*q)),base=box.top+fa*k;   // 字の箱の高さは、字の大きさの px で丸めた値
+    a=Math.min(a,f(base-m.actualBoundingBoxAscent*q*k));b=Math.max(b,f(base+m.actualBoundingBoxDescent*q*k));
+  }
+  return [a,b];
+}
+function tenPlace(){
+  const eq=$("eq"),rs=document.documentElement.style;let y=0,sy=0;
+  const top=[...document.querySelectorAll("#pcode,#pday,#dinfo")].filter(e=>e.offsetParent);
+  if(eq.classList.contains("hit")&&top.length&&!$("play").classList.contains("done")&&$("exprwrap").clientWidth){
+    const tb=Math.max(...top.map(e=>tenInk(e,v=>v)[1]));
+    const wr=$("exprwrap").getBoundingClientRect(),cy=wr.top+wr.height/2,
+      kNow=new DOMMatrix(getComputedStyle($("expr")).transform).d||1;
+    const et=tenInk($("expr"),v=>cy+(v-cy)/kNow*curExprScale)[0];
+    eq.style.transform="none";
+    const [t0,b0]=tenInk(eq,v=>v),eb=eq.getBoundingClientRect().bottom;
+    eq.style.transform="";
+    const s=+rs.getPropertyValue("--tenScale")||1,at=(v,k)=>eb+(v-eb)*k;   // 原点は下端（.eq.hit の transform-origin）
+    if(isFinite(tb+et+t0+b0)){y=(tb+et)/2-(at(t0,s)+at(b0,s))/2;sy=at(b0,s)+y-at(b0,TEN_SUB_REF)}
+  }
+  rs.setProperty("--tenY",y.toFixed(2)+"px");rs.setProperty("--subY",sy.toFixed(2)+"px");
+}
+addEventListener("resize",()=>{applyDevSizes();fit();tenPlace();
   if(cur&&hintLv)showHint()});     // ヒントの式の縮小率は箱の幅で決まるので組み直す（7.1）
 
 function render(closing){
@@ -42020,6 +42060,7 @@ function render(closing){
   // デイリー（8.9）: ギブアップの後は、盤に解答例を出したまま、「10」の場所を「ギブアップ」にする（DAILY-SPEC 13-6）
   if(MODE==="daily"&&dayRecord()&&dayRecord().r==="g"){eq.className="eq gaveup";eq.textContent=t("daily.giveup_label");
     su.className="sub";su.textContent=""}
+  tenPlace();                         // 正解の「10」の位置（11.10）。式の縮小率が決まった後に測る
 }
 /* 直近に計算した隙間幅。ドラッグ中の判断に使う（画面が見えている前提） */
 let zoneCalc={base:0,used:0,count:0,capped:false,delta:0,zoneMin:ZONE_MIN,noShrinkMax:0};
@@ -42716,7 +42757,7 @@ $("reset").onclick=()=>{
 let devN=0,devT=0;
 function devOn(msg){
   G.cleared=Math.max(G.cleared,CHAL_AT);G.dev=true;save();renderHome();
-  applyDevSizes();fit();applyTenY();      // 寸法のスライダー（11.1）と 10 の上下（11.7）の保存値は、開発者のときだけ効く
+  applyDevSizes();fit();tenPlace();      // 寸法のスライダー（11.1）の保存値は、開発者のときだけ効く
   const c=$("m-chal-v");c.textContent=msg;c.style.color="var(--paper)";
 }
 function devCode(raw){
@@ -42805,7 +42846,7 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   // 正解したときの「10」の倍率（6.5。実機で 1.8 に決めた。1.6 で試した後に変更）。
   // .eq の文字（normal 52px / compact 36px）に transform:scale で掛ける。
   // 上限は .top に届かない範囲（DESIGN.md 3-1-6）
-  tenScale:1.8,
+  tenScale:2.8,
   // 段階 3 の全解答の見せ方は 7.1 で「2 段」に決めた。6.9 の hintSolMode（ア・イ）と
   // 7.0 の hintSolView（シート／2 段）は消した ―― 古い保存データに残っていても、
   // load() が DEV_DEFAULT に無いキーを捨てるので読まれない
@@ -42813,27 +42854,6 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   btnRing:0,
   devTop:0};         // 開発者パネルを上側に付けるか（0=下 / 1=上）。開き直しても維持する
 const VIB_KEYS=["vibPick","vibHover","vibDrop","vibBtn"];   // 開発者パネルの振動の節
-/* 正解の「10」を上下にずらす（11.7。開発者だけ。値を決めるための一時的な仕掛け。決まったら既定に書き、Web のデイリーへ写す。別の版）。
-   値は devVars.tenYN（normal）・tenYC（compact）の px（下が正。-20〜240（11.7 は 40 まで）。既定 0 ＝ 今と同じ）。11.8 から下の「正解」（.sub.ok）も一緒に動く。DEV_DEFAULT は Web と同じ文なので入れず、
-   load() が別に拾う（寸法のスライダーの sizeN / sizeC と同じ形）。開発者でなければ body.tenY を付けないので、見た目は変わらない */
-const TEN_Y_KEYS=["tenYN","tenYC"];
-const tenYSlot=()=>matchMedia(COMPACT_MQ).matches?"tenYC":"tenYN";
-function tenYVal(){const v=(G.devVars||{})[tenYSlot()];return typeof v==="number"&&isFinite(v)?v:0}
-function applyTenY(){
-  const on=!!G.dev;
-  document.body.classList.toggle("tenY",on);
-  document.documentElement.style.setProperty("--tenY",(on?tenYVal():0)+"px");
-}
-function renderTenY(){
-  $("dv-tenY").value=tenYVal();$("dv-tenY-v").textContent=tenYVal()+"px";
-  $("dv-tenY-m").textContent=matchMedia(COMPACT_MQ).matches?"compact":"normal";
-}
-$("dv-tenY").addEventListener("input",e=>{
-  G.devVars={...DEV_DEFAULT,...(G.devVars||{})};
-  G.devVars[tenYSlot()]=+e.target.value;
-  save();applyTenY();renderTenY();renderDevMeasured();
-});
-matchMedia(COMPACT_MQ).addEventListener("change",()=>{applyTenY();if(devOpen)renderTenY()});
 /* 開発者パネルの節の開閉（4.1）。devVars は「調整した値」だけを持たせたいので別のキーにする
    （#dv-copyline がそのまま値の受け渡しに使えなくなるため）。1=開 / 0=閉。
    既定は「調整するスライダー」と「その結果を読む実測値」を開き、受け渡し用だけ閉じる。
@@ -42851,7 +42871,7 @@ function applyDevVars(){
   DEV_SWAP=dv.swapCatch;
   document.documentElement.style.setProperty("--tenScale",dv.tenScale);
   document.body.classList.toggle("rings",!!dv.btnRing);   // 丸ボタンの輪（色は CSS の --ring）
-  applyTenY();                     // 10 の上下（11.7。開発者だけ）
+  tenPlace();                      // 倍率が変わると、10 の位置も変わる（11.10）
   applyDevPos();
 }
 /* パネルを上側／下側のどちらに付けるか。式を見たいときは下、トレイを見たいときは上 */
@@ -42887,7 +42907,6 @@ function renderDevPanel(){
   $("dv-zoneMin").value=dv.zoneMin; $("dv-zoneMin-v").textContent=dv.zoneMin+"px";
   for(const k of VIB_KEYS){$("dv-"+k).value=dv[k]; $("dv-"+k+"-v").textContent=dv[k]+"ms"}
   $("dv-tenScale").value=dv.tenScale; $("dv-tenScale-v").textContent=dv.tenScale+"倍";
-  renderTenY();
   $("dv-btnRing").textContent=dv.btnRing?"輪あり":"輪なし（既定）";
   renderSizes();
   applySecs();
@@ -43113,8 +43132,7 @@ function renderDevMeasured(){
   // 受け渡し用の文字列。DEV_DEFAULT のキーから自動で拾うので、
   // 今後スライダーを足しても書き換えは要らない
   const dvAll=G.devVars||DEV_DEFAULT;
-  $("dv-copyline").value=Object.keys(DEV_DEFAULT).map(k=>`${k}:${dvAll[k]}`).join(" ")
-    +" "+TEN_Y_KEYS.map(k=>`${k}:${typeof dvAll[k]==="number"?dvAll[k]:0}`).join(" ");   // 10 の上下（11.7）
+  $("dv-copyline").value=Object.keys(DEV_DEFAULT).map(k=>`${k}:${dvAll[k]}`).join(" ");
 }
 function devVarInput(key,suffix){
   $("dv-"+key).addEventListener("input",e=>{
@@ -43131,7 +43149,7 @@ devVarInput("swapCatch","px");
 for(const k of VIB_KEYS)devVarInput(k,"ms");
 devVarInput("tenScale","倍");
 $("dv-reset").onclick=()=>{const o=G.devVars||{};G.devVars={...DEV_DEFAULT};
-  for(const m of ["sizeN","sizeC"])if(o[m])G.devVars[m]=o[m];   // 寸法（11.1）は残す。10 の上下（11.7）は 0 に戻す
+  for(const m of ["sizeN","sizeC"])if(o[m])G.devVars[m]=o[m];   // 寸法（11.1）は残す
   applyDevVars();save();renderDevPanel()};
 /* 設定シートからの導線。開いたあとは元の画面（問題画面）へ戻し、パネルを重ねた
    状態にする。閉じるのはパネル内のボタン */
@@ -43795,7 +43813,7 @@ $("dgiveup").onclick=()=>{if(!playing())return;if($("gubox").classList.contains(
 function dlyShowResult(redraw){
   const rec=dayRecord();if(!rec||!dlyOn())return;
   dlyGuHide();hintBox(null);
-  $("play").classList.add("done");$("dgiveup").classList.add("hide");
+  $("play").classList.add("done");$("dgiveup").classList.add("hide");tenPlace();   // 結果の画面では 10 の位置を計算しない（11.10）
   if(redraw){
     solved=true;                              // render() に正解の後の処理を予約させない
     placeExpr(rec.r==="s"&&rec.e?rec.e:PUZZLE.sol);

@@ -25,7 +25,7 @@ curExprScale MIN_SCALE applyScale scaleFor fit zoneCalc devSnap layoutZones clos
 captureCloseSet showZones hideZones DEV_CATCH DEV_SWAP buzz lastHot ghost gmove startDrag nearest nearZone
 nearSwap tgt onMove onUp clearAll GHOST_LIFT inkCtx dragBox measureDrag offRow DEV_DEFAULT btnOf btnOff HINT_ROW HINT_GLYPH HINT_TEXT hintExprW
 hintExprScale SHARE_BTN NEXT_BTN pretty ICON_HCLOSE ICON_SHARE toastT dropFacRun pressedBtn pressOff
-RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_GAIN sfxCtx sfxInit sfxVis sfxVoice sfxPlay sfx useHint pressHint""".split()
+RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_GAIN sfxCtx sfxInit sfxVis sfxVoice sfxPlay sfx useHint pressHint TEN_SUB_REF tenCtx tenInk tenPlace""".split()
 REQUIRED_JS_ANON = [
     '@document.body.appendChild(ghost);',
     '@$("tray").addEventListener("pointerdown",e=>{',
@@ -45,7 +45,7 @@ REQUIRED_JS_ANON = [
 MEDIA = "@media (max-height:700px) || "
 WIDE = "@media (min-width:720px) and (min-height:768px) || "      # パソコンの見出し（D0.17。デイリーだけ）
 # 本編（アプリ）の中のデイリー（8.9）が、Web のデイリーから 1 文字も変えずに写した規則（DAILY-SPEC 21 章）
-APP_DAILY_CSS = ["#dgiveup", "#play.dplay", "#play.done .bottom", "#play.done .readout",
+APP_DAILY_CSS = ["#dgiveup", "#play.dplay", "#play.done .bottom", "#play.done .readout", "#play.done .eq.hit", "#play.done .sub.ok",
                  "#play.done #expr,#play.locked #expr,#play.locked #tray", "#play.done #dgiveup",
                  ".eq.goal", ".eq.gaveup", "#result", ".rcols", ".rcol .rv", ".rcol .rv b", ".rcol .rv b.none",
                  ".rcol .rv .ru", ".rcol .rv .ru:empty", ".rcol .rn", "#solbox", "#solbox .hintrow",

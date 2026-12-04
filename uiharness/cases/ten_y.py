@@ -1,118 +1,189 @@
 # -*- coding: utf-8 -*-
-"""正解の「10」を上下にずらすスライダー（11.7。開発者パネルの「正解の表示」の節。値を決めるための一時的な仕掛け。DESIGN.md 3-1-6）。
+"""正解の「10」の位置と大きさ（11.10。DESIGN.md 3-1-6。11.7・11.8 の上下にずらすスライダーは撤去した）。
 
-- 値は devVars.tenYN（normal）・tenYC（compact）の px（下が正。-20〜240（11.8。11.7 は 40 まで）。既定 0）。今の画面のモードの方を動かす
-- 開発者のときだけ body.tenY を付け、.eq.hit に translateY(--tenY) を倍率の前に足す。11.8 から下の「正解」（.sub.ok）にも同じ translateY を付ける
-  （transform なので、ほかの要素は動かない）
-ここで見ること:
-- 0 なら、開発者でないときと同じ位置
-- スライダーで 10 と「正解」が同じ px だけ動き、読み出し行・式・トレイ・上のバーは 1px も動かない。倍率を変えても、ずれは同じ px
-- 正解していないとき（「正解」の場所に注意の文が出ているとき）は、注意の文は動かない
-- 新しい上限（240px）まで動かせる・古い保存データの値（-20〜40）はそのまま効く
-- 今のモードの値だけを動かす（もう片方は変わらない）・書き出しの 1 行に入る・保存と読み直し・「既定値に戻す」で 0
-- 開発者でないと、保存に値があっても効かない
+- 10 の見えている字の縦の中心を、上の段の字の下端（#pcode / #pday）と、式の字の上端のちょうど真ん中に置く（tenPlace()）
+- 倍率は 2.8（DEV_DEFAULT.tenScale）。「正解」は 10 に付いて動き、10 との間は倍率 1.8・ずれ 0 のとき（11.9 まで）と同じ
+- 結果の画面（本編の中のデイリー）では計算しない（--roShift で読み出し行を式の上へ寄せる）
+ここで見ること（字の上端・下端は、ゲームのコードを通さず、画面の写真の画素から出す。地の色から 40 より離れた画素のある行）:
+- 10 の字の中心と、上の段の字の下端と式の字の上端の真ん中との差が 1px 以内（クラシックの 1 問目・いちばん長い解答例の問題（式が縮む））
+- 10 と「正解」の間が、倍率 1.8・ずれ 0 のときと 1px 以内で同じ・10 は上の段にも、「正解」は式にも重ならない
+- ほかの要素（上の段・読み出し行・式の場所・トレイ・下の段）は、解く前と 1px も変わらない
+- 正解していないとき（注意の文）は動かない・結果の画面ではずれ 0
+- 古い保存データ（devVars の tenYN / tenYC・前の既定の倍率 1.8）で壊れない。開発者パネルに上下のスライダーが無い
 """
+import base64
+import json
+import re
 import time
 
-NAME = "正解の 10 を上下にずらす（開発者パネル）"
+from uiharness.cases import drag_out
+from uiharness.cases.daily import NOW, PROG
 
-RECTS = ("(()=>{const r=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();"
+NAME = "正解の 10 の位置と大きさ"
+TH = 40
+BOXES = ("(()=>{const r=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();"
          "return [Math.round(b.left*10)/10,Math.round(b.top*10)/10,Math.round(b.width*10)/10,Math.round(b.height*10)/10]};"
-         "return {eq:r('#eq'),sub:r('#sub'),readout:r('#play .readout'),expr:r('#expr'),tray:r('#tray'),top:r('#play .top')}})()")
-MODE = "(matchMedia(COMPACT_MQ).matches?'compact':'normal')"
+         "return {top:r('#play .top'),readout:r('#play .readout'),field:r('#field'),exprwrap:r('#exprwrap'),"
+         "tray:r('#tray'),foot:r('#play .foot')}})()")
+# 解いてから結果の画面になるまで、描画のたびに 10 の箱の上端を記録する（__ty）
+TRACE = ("window.__ty=[];(function f(){const b=$('eq').getBoundingClientRect();__ty.push([performance.now(),b.top,"
+         "$('eq').classList.contains('hit')]);if(__ty.length<150)requestAnimationFrame(f)})()")
+# 上の段の、いま見えている行（本編 #pcode / #pday、Web #dinfo）
+TOPS = "['#pcode','#pday','#dinfo'].filter(s=>{const e=document.querySelector(s);return !!(e&&e.offsetParent)})"
 
 
-def slide(ui, k, v):
-    ui.ev("(()=>{const e=$('dv-%s');e.value=%s;e.dispatchEvent(new Event('input',{bubbles:true}))})()" % (k, v))
-    time.sleep(0.15)
+def rect(ui, sel):
+    return ui.ev("(()=>{const b=document.querySelector(%s).getBoundingClientRect();return {l:b.left,t:b.top,r:b.right,b:b.bottom}})()"
+                 % json.dumps(sel))
 
 
-def solved(ui, save):
-    ui.open(save)
-    ui.ev("go('home');start('course')")      # クラシックの 1 問目（どの開き方でも同じ問題・同じ式）
-    ui.solve(wait=0.9)
-    ui.ev("if(typeof hideWin==='function')hideWin()")
-    time.sleep(0.4)
-    return ui.ev(RECTS)
+def hide(ui, sels, on):
+    ui.ev("for(const s of %s)document.querySelectorAll(s).forEach(e=>e.style.visibility=%s);"
+          "document.querySelectorAll('.copyable').forEach(e=>e.style.textDecoration=%s)"
+          % (json.dumps(sels), json.dumps("hidden" if on else ""), json.dumps("none" if on else "")))
+
+
+def ink_rows(ui, r):
+    """箱 r の中で、地の色から離れた画素のある行（画面の y）"""
+    bg = [int(v) for v in re.findall(r"[\d.]+", ui.ev("getComputedStyle(document.body).backgroundColor"))[:3]]
+    x0, y0 = max(0, int(r["l"]) - 2), max(0, int(r["t"]) - 2)
+    w, h = int(r["r"]) - x0 + 3, int(r["b"]) - y0 + 3
+    data = base64.b64decode(ui.c.ws.call("Page.captureScreenshot", {"format": "png", "clip": {"x": x0, "y": y0, "width": w, "height": h, "scale": 1}})["data"])
+    W, H, rows, bpp = drag_out.png_pixels(data)
+    out = []
+    for y, line in enumerate(rows):
+        for x in range(W):
+            px = line[x * bpp:x * bpp + 3]
+            if max(abs(px[i] - bg[i]) for i in range(3)) > TH:
+                out.append(y0 + y)
+                break
+    return out
+
+
+def measure(ui):
+    """[上の段の字の下端, 式の字の上端, 10 の字の上端・下端, 「正解」の字の上端・下端]（画面の y。下端は最後の行の次）"""
+    others = ["#devpanel", "#result", "#ruleline"]
+    hide(ui, ["#eq", "#sub"] + others, True)
+    tb = max(max(ink_rows(ui, rect(ui, s))) + 1 for s in ui.ev(TOPS))
+    hide(ui, ["#eq", "#sub"] + others, False)
+    hide(ui, ["#play .readout"] + others, True)
+    et = min(ink_rows(ui, rect(ui, "#exprwrap")))
+    hide(ui, ["#play .readout"] + others, False)
+    hide(ui, ["#sub", "#play .top", "#field"] + others, True)
+    g = ink_rows(ui, rect(ui, "#eq"))
+    hide(ui, ["#sub", "#play .top", "#field"] + others, False)
+    hide(ui, ["#eq"] + others, True)
+    s = ink_rows(ui, rect(ui, "#sub"))
+    hide(ui, ["#eq"] + others, False)
+    return {"tb": tb, "et": et, "ten": [min(g), max(g) + 1], "sub": [min(s), max(s) + 1]}
+
+
+def ref_gap(ui):
+    """倍率 1.8・ずれ 0 のとき（11.9 まで）の、10 の字の下端から「正解」の字の上端まで"""
+    ui.ev("(()=>{const s=document.documentElement.style;window.__ref=[s.getPropertyValue('--tenScale'),s.getPropertyValue('--tenY'),s.getPropertyValue('--subY')];"
+          "s.setProperty('--tenScale','1.8');s.setProperty('--tenY','0px');s.setProperty('--subY','0px')})()")
+    time.sleep(0.1)
+    m = measure(ui)
+    ui.ev("(()=>{const s=document.documentElement.style;s.setProperty('--tenScale',__ref[0]);s.setProperty('--tenY',__ref[1]);s.setProperty('--subY',__ref[2])})()")
+    time.sleep(0.1)
+    return m["sub"][0] - m["ten"][1]
+
+
+def check_place(ui, label):
+    """正解した画面で、2 の位置に置かれていること・10 と「正解」の間・重ならないこと"""
+    m = measure(ui)
+    mid = (m["tb"] + m["et"]) / 2
+    c = (m["ten"][0] + m["ten"][1]) / 2
+    ui.check("%s: 10 の字の中心（%.1f）が、上の段の字の下端（%d）と式の字の上端（%d）の真ん中（%.1f）から 1px 以内"
+             % (label, c, m["tb"], m["et"], mid), abs(c - mid) <= 1, True)
+    gap, ref = m["sub"][0] - m["ten"][1], ref_gap(ui)
+    ui.check("%s: 10 と「正解」の間（%dpx）が、倍率 1.8・ずれ 0 のとき（%dpx）と 1px 以内で同じ" % (label, gap, ref), abs(gap - ref) <= 1, True)
+    ui.check("%s: 10 は上の段に、「正解」は式に重ならない（余白 %dpx・%dpx）" % (label, m["ten"][0] - m["tb"], m["et"] - m["sub"][1]),
+             [m["ten"][0] > m["tb"], m["sub"][1] < m["et"]], [True, True])
+    return m
+
+
+def longest_free(ui):
+    """解答例がいちばん長い問題を、フリープレイで開く（式が縮む）"""
+    return ui.ev("(()=>{const all=[...COURSE,...FREE,...CHAL];let b=all[0];for(const p of all)if(p.sol.length>b.sol.length)b=p;"
+                 "MODE='free';loadPuzzle(b);go('play');return b.sol})()")
+
+
+def check_result(ui, label):
+    """解いた直後は真ん中、結果の画面ではずれ 0。その間は下へだけ動く（上へ飛ばない）・結果の画面の位置で止まる"""
+    ys = [round(r[1], 1) for r in ui.ev("__ty") if r[2]]
+    ui.check("%s: 結果の画面ではずれ 0（--tenY・--subY）" % label,
+             [ui.ev("document.documentElement.style.getPropertyValue('--tenY')"), ui.ev("document.documentElement.style.getPropertyValue('--subY')"),
+              ui.ev("$('play').classList.contains('done')")], ["0.00px", "0.00px", True])
+    ups = [round(b - a, 1) for a, b in zip(ys, ys[1:]) if b < a - 0.5]
+    ui.check("%s: 解いてから結果の画面の位置まで、10 は下へだけ動く（上へ動いた所 %s）・最後は結果の画面の位置（%s → %s）"
+             % (label, ups, ys[0] if ys else None, ys[-1] if ys else None),
+             [ups, len(ys) > 10, abs(ys[-1] - round(ui.ev("$('eq').getBoundingClientRect().top"), 1)) < 0.5 if ys else False],
+             [[], True, True])
 
 
 def run(ui):
-    mode = "compact" if ui.viewport == "compact" else "normal"
-    slot = "tenYC" if mode == "compact" else "tenYN"
-    other = "tenYN" if mode == "compact" else "tenYC"
-    base = solved(ui, {"ci": 0, "cleared": 0})
-    ui.check("開発者でない: 10 は正解の色で、上下のずれの印（body.tenY）は無い",
-             [ui.ev("$('eq').className"), ui.ev("document.body.classList.contains('tenY')")], ["eq hit", False])
+    ui.check("倍率の既定は 2.8（DEV_DEFAULT.tenScale）", ui.ev("DEV_DEFAULT.tenScale"), 2.8)
+    # ── クラシックの 1 問目 ──
+    ui.open({"ci": 0, "cleared": 0})
+    ui.ev("go('home');start('course')")
+    time.sleep(0.3)
+    before = ui.ev(BOXES)
+    ui.solve(wait=0.9)
+    ui.ev("hideWin()")
+    time.sleep(0.3)
+    ui.check("クラシック: 正解した 10 は倍率 2.8（transform の拡大）", round(ui.ev("new DOMMatrix(getComputedStyle($('eq')).transform).a"), 3), 2.8)
+    check_place(ui, "クラシックの 1 問目")
+    ui.check("クラシック: 上の段・読み出し行・式の場所・トレイ・下の段は、解く前と 1px も変わらない", ui.ev(BOXES), before)
+    # 正解していないとき: 注意の文は動かない
+    ui.ev("put('lp',0);render()")
+    time.sleep(0.2)
+    ui.check("正解していない（括弧が合わない）: 注意の文で、ずれは 0（10 も「正解」の場所も動かない）",
+             [ui.ev("$('sub').className"), ui.ev("getComputedStyle($('sub')).transform"),
+              ui.ev("document.documentElement.style.getPropertyValue('--tenY')")], ["sub warn", "none", "0.00px"])
 
-    # ── 開発者・0 なら同じ位置 ──
-    got = solved(ui, {"ci": 0, "cleared": 0, "dev": True})
-    ui.check("開発者・ずれ 0（既定）: 10 も「正解」もほかも、開発者でないときと同じ位置", got, base)
+    # ── いちばん長い解答例（式が縮む）──
+    ui.open({"ci": 0, "cleared": 0})
+    sol = longest_free(ui)
+    time.sleep(0.3)
+    ui.solve(wait=0.9)
+    ui.ev("hideWin()")
+    time.sleep(0.5)
+    ui.check("いちばん長い解答例（%s）: 正解していて、式は縮んでいる" % sol,
+             [ui.ev("$('eq').className"), ui.ev("curExprScale<1")], ["eq hit", True])
+    check_place(ui, "いちばん長い解答例")
+
+    # ── 古い保存データ: 上下のスライダーの値と、前の既定の倍率 1.8 ──
+    ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "tenScale": 1.8, "tenYN": 30, "tenYC": -12}})
+    ui.ev("go('home');start('course')")
+    ui.solve(wait=0.9)
+    ui.ev("hideWin()")
+    time.sleep(0.3)
+    ui.check("古い保存データ: tenYN / tenYC は捨て、前の既定の倍率 1.8 は 2.8 にする",
+             ui.ev("[G.devVars.tenYN,G.devVars.tenYC,G.devVars.tenScale]"), [None, None, 2.8])
+    check_place(ui, "古い保存データ（開発者）")
     ui.ev("devPanelShow(true)")
-    ui.check("パネル: スライダーは -20〜240px・1px 刻み・今の値 0・今のモードの名前",
-             [ui.ev("[$('dv-tenY').min,$('dv-tenY').max,$('dv-tenY').step,$('dv-tenY').value]"), ui.text("dv-tenY-v"), ui.text("dv-tenY-m")],
-             [["-20", "240", "1", "0"], "0px", mode])
-
-    # ── 動かす: 10 と「正解」が同じ px 動く ──
-    for d in (12, -8, 40, 240, -20):
-        slide(ui, "tenY", d)
-        r = ui.ev(RECTS)
-        ui.check("ずれ %+dpx: 10 と「正解」が %+dpx 動き（左右と大きさは同じ）、読み出し行・式・トレイ・上のバーは動かない" % (d, d),
-                 [ui.ev("+$('dv-tenY').value"), round(r["eq"][1] - base["eq"][1], 1), round(r["sub"][1] - base["sub"][1], 1),
-                  r["eq"][0] == base["eq"][0], r["eq"][2:] == base["eq"][2:], r["sub"][0] == base["sub"][0], r["sub"][2:] == base["sub"][2:],
-                  {k: r[k] for k in ("readout", "expr", "tray", "top")}],
-                 [d, d, d, True, True, True, True, {k: base[k] for k in ("readout", "expr", "tray", "top")}])
-    # 倍率と合わせて: 倍率を変えても、ずれは同じ px（拡大されない）
-    slide(ui, "tenScale", 2.2)
-    slide(ui, "tenY", 0)
-    z = ui.ev(RECTS)["eq"]
-    slide(ui, "tenY", 20)
-    t = ui.ev(RECTS)["eq"]
-    ui.check("倍率 2.2 でも、ずれ 20px は 20px（倍率の後にずらす）・大きさは倍率どおり",
-             [round(t[1] - z[1], 1), round(z[3] / base["eq"][3], 2) > 1.15], [20, True])
-    ui.check("倍率 2.2 でも、「正解」のずれは 20px", round(ui.ev(RECTS)["sub"][1] - base["sub"][1], 1), 20)
-    slide(ui, "tenScale", 1.8)
-
-    # 正解していないとき: 「正解」の場所の注意の文（括弧が合わない）は動かない。開発者でないときと同じ位置
-    ui.ev("put('lp',0);render()")
-    time.sleep(0.2)
-    warn_dev = ui.ev(RECTS)
-    ui.check("正解していない（注意の文）: 文は「正解」ではなく注意の色", ui.ev("$('sub').className"), "sub warn")
-    slide(ui, "tenY", 12)
-    ui.check("今のモード（%s）の値だけを動かす・もう片方は変わらない・保存される" % mode,
-             [ui.ev("G.devVars.%s" % slot), ui.ev("G.devVars.%s===undefined" % other),
-              ui.ev("JSON.parse(localStorage.getItem('make10.progress.v4')).devVars.%s" % slot)], [12, True, 12])
-    ui.check("書き出しの 1 行（#dv-copyline）に tenYN・tenYC が入る",
-             [("%s:12" % slot) in ui.ev("$('dv-copyline').value"), ("%s:0" % other) in ui.ev("$('dv-copyline').value")], [True, True])
-
-    # 開発者でないときの同じ注意の文と、位置が同じ（ずれ 30px が残っていても動かない）
-    slide(ui, "tenY", 30)
-    warn_dev30 = ui.ev(RECTS)
-    solved(ui, {"ci": 0, "cleared": 0})
-    ui.ev("put('lp',0);render()")
-    time.sleep(0.2)
-    warn_base = ui.ev(RECTS)
-    ui.check("正解していない（注意の文）: ずれ 0 でも 30px でも、注意の文・10 の場所・式・トレイは開発者でないときと同じ位置",
-             [warn_dev, warn_dev30], [warn_base, warn_base])
-
-    # 読み直しても同じ・「既定値に戻す」で 0
-    got = solved(ui, {"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, slot: 12}})
-    ui.check("保存に %s:12 があれば、読み直しても 10 と「正解」は 12px 下" % slot,
-             [round(got["eq"][1] - base["eq"][1], 1), round(got["sub"][1] - base["sub"][1], 1)], [12, 12])
-    for old in (40, -20):
-        got = solved(ui, {"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, slot: old}})
-        ui.check("古い保存データの値 %s:%d（11.7 の範囲）はそのまま効く" % (slot, old),
-                 [round(got["eq"][1] - base["eq"][1], 1), round(got["sub"][1] - base["sub"][1], 1)], [old, old])
-    got = solved(ui, {"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, slot: 12}})
-    ui.ev("$('dv-reset').click()")
-    time.sleep(0.2)
-    ui.check("枠・吸着の「既定値に戻す」で 0 に戻る（10 も「正解」も元の位置）",
-             [ui.ev("G.devVars.%s===undefined" % slot), round(ui.ev(RECTS)["eq"][1] - base["eq"][1], 1),
-              round(ui.ev(RECTS)["sub"][1] - base["sub"][1], 1)], [True, 0, 0])
-
-    # 開発者でないと効かない・壊れた値は 0
-    got = solved(ui, {"ci": 0, "cleared": 0, "dev": False, "devVars": {"tenYN": 30, "tenYC": 30}})
-    ui.check("開発者でない: 保存に値があっても効かない（10 は元の位置・印も無い）",
-             [got, ui.ev("document.body.classList.contains('tenY')")], [base, False])
-    got = solved(ui, {"ci": 0, "cleared": 0, "dev": True, "devVars": {"tenYN": "x", "tenYC": None}})
-    ui.check("壊れた値（文字・null）は拾わず 0", [got["eq"], ui.ev("[G.devVars.tenYN,G.devVars.tenYC]")], [base["eq"], [None, None]])
+    ui.check("開発者パネル: 上下のスライダーは無く、倍率のスライダーは 1〜3（2.8 まで動かせる）・書き出しに tenY が無い",
+             [ui.ev("!!document.getElementById('dv-tenY')"), ui.ev("[$('dv-tenScale').min,$('dv-tenScale').max]"),
+              "tenY" in ui.ev("$('dv-copyline').value")], [False, ["1", "3"], False])
+    ui.ev("devPanelShow(false)")
+    # 開発者が 1.8 以外の倍率を選んでいたら、それを使う（位置も合う）
+    ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "tenScale": 2.2}})
+    ui.ev("go('home');start('course')")
+    ui.solve(wait=0.9)
+    ui.ev("hideWin()")
+    time.sleep(0.3)
+    ui.check("開発者が選んだ倍率 2.2 はそのまま", round(ui.ev("new DOMMatrix(getComputedStyle($('eq')).transform).a"), 3), 2.2)
+    check_place(ui, "倍率 2.2")
+    # ── 本編の中のデイリー: 解いた直後と結果の画面 ──
+    ui.open(PROG, now=NOW)
+    ui.click("m-daily")
+    ui.ev("window.__dsr=dlyShowResult;dlyShowResult=()=>{}")      # 結果の画面になる前で止めて測る
+    ui.solve(wait=0.9)
+    check_place(ui, "本編の中のデイリー（結果の画面の前）")
+    ui.open(PROG, now=NOW)
+    ui.click("m-daily")
+    ui.ev(TRACE)
+    ui.solve(wait=2.0)
+    check_result(ui, "本編の中のデイリー")
     ui.check_no_errors("JS エラー 0")
