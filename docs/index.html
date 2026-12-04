@@ -170,6 +170,12 @@ body{background:var(--ink);
 #devpanel h3 .mk{display:inline-block;width:1.1em;font-size:11px}
 #devbody [hidden]{display:none!important}
 #devpanel input[type=range]{width:100%;margin:2px 0 14px;accent-color:var(--teal)}
+/* 指で縦にスワイプしても値が変わらない（11.9。GAME-SPEC 4-5）。スライダーそのものは指もマウスも受けず（pointer-events:none）、
+   #devbody の pointerdown がスライダーの箱の上かを見て動かす。ブラウザーのスライダーは押した瞬間に値を指の位置へ飛ばし、
+   その後でスクロールが始まるので、線の上から縦にスワイプすると値が残った（pointerdown の preventDefault では止まらない）。
+   #devbody は縦のスクロールだけをブラウザーに任せる（pan-y）。横の動きは pointermove で届く */
+#devpanel input[type=range]{pointer-events:none}
+#devbody{touch-action:pan-y}
 .dv{display:flex;justify-content:space-between;font-size:12.5px;color:var(--paper);opacity:.85}
 .dv b{font-variant-numeric:tabular-nums;color:var(--teal)}
 /* テーマ選択（.themes/.th）は 2.9 で撤去。切り替えは開発者パネルへ移動 */
@@ -1160,7 +1166,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.8";
+const APP_VERSION="11.9";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -42914,6 +42920,50 @@ $("devbody").addEventListener("click",e=>{
   G.devSecs[h.dataset.sec]=G.devSecs[h.dataset.sec]?0:1;
   applySecs(); save();
 });
+/* 開発者パネルのスライダーを、指で縦にスワイプしても動かさない（11.9。GAME-SPEC 4-5。CSS は #devpanel input[type=range] の所）。
+   - 指: 押しただけでは値を変えない。横に DEV_SW_ENGAGE px 動き、縦より横の動きが大きくなったら、押した所からの横の動きのぶんだけ
+     値を動かす（つまみの動く幅 = 箱の幅 − つまみ 16px と 1:1。押した所へ飛ばない）。ブラウザーが縦のスクロールを始めたら
+     （pointercancel）、元の値に戻す
+   - マウス: ブラウザーのスライダーと同じく、押した所へ値を合わせ、そのまま動かせる
+   値を変えたら、スライダーに input（離したら change）を送る。値を受ける処理（devVarInput など）は今までどおり */
+const DEV_SW_ENGAGE=6, DEV_SW_THUMB=16;
+{
+  const body=$("devbody");
+  let sw=null;
+  const fire=(el,t)=>el.dispatchEvent(new Event(t,{bubbles:true}));
+  const setV=(el,raw)=>{const min=+el.min,max=+el.max,st=+el.step||1;
+    const v=Math.min(max,Math.max(min,min+Math.round((raw-min)/st)*st));
+    const was=el.value;el.value=+v.toFixed(6);if(el.value!==was)fire(el,"input")};
+  const at=(x,y)=>{for(const el of body.querySelectorAll("input[type=range]")){const b=el.getBoundingClientRect();
+    if(b.height&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom)return el}return null};
+  const abs=(el,x)=>{const b=el.getBoundingClientRect();
+    return +el.min+(x-b.left-DEV_SW_THUMB/2)/Math.max(1,b.width-DEV_SW_THUMB)*(el.max-el.min)};
+  body.addEventListener("pointerdown",e=>{
+    if(sw)return;
+    const el=at(e.clientX,e.clientY);if(!el)return;
+    const touch=e.pointerType==="touch";
+    if(!touch&&e.button!==0)return;
+    sw={el,id:e.pointerId,touch,x0:e.clientX,y0:e.clientY,v0:el.value,on:!touch,
+        w:Math.max(1,el.getBoundingClientRect().width-DEV_SW_THUMB)};
+    if(!touch){e.preventDefault();body.setPointerCapture(e.pointerId);el.focus({preventScroll:true});setV(el,abs(el,e.clientX))}
+  });
+  body.addEventListener("pointermove",e=>{
+    if(!sw||e.pointerId!==sw.id)return;
+    const {el}=sw;
+    if(!sw.touch){setV(el,abs(el,e.clientX));return}
+    const dx=e.clientX-sw.x0, dy=e.clientY-sw.y0;
+    if(!sw.on){if(Math.abs(dx)<DEV_SW_ENGAGE||Math.abs(dx)<=Math.abs(dy))return;sw.on=true}
+    setV(el,+sw.v0+dx/sw.w*(el.max-el.min));
+  });
+  const end=cancel=>e=>{
+    if(!sw||e.pointerId!==sw.id)return;
+    const {el,v0}=sw;sw=null;
+    if(el.value===v0)return;
+    if(cancel){el.value=v0;fire(el,"input")}else fire(el,"change");
+  };
+  body.addEventListener("pointerup",end(false));
+  body.addEventListener("pointercancel",end(true));
+}
 /* ═══ 寸法のスライダー（11.1）═══
    4.3 で撤去した SIZE-TRIAL（3.3〜4.2）を、今のコードに合わせて組み直したもの。**値を決めるための一時的な仕掛けで、
    決まったら撤去する**（決まった値は TOKEN_METRICS に書き、Web のデイリーへ写す。GAME-SPEC 3-4・DESIGN.md 3-1）。
