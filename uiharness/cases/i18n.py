@@ -30,7 +30,8 @@ EXCLUDE_JS_CTX = ["STR_CORE", "STR_APP",          # 辞書そのもの
                   # 開発者パネル
                   "THEMES", "applyDevPos", "renderDevPanel", "fillDigitInk", "ago",
                   "renderDevMeasured", "devVarInput", "#dv-min.onclick", "#dv-copy.onclick",
-                  "renderSizes", "#dv-sizecopy.onclick"]          # 寸法のスライダー（11.1）
+                  "renderSizes", "#dv-sizecopy.onclick",          # 寸法のスライダー（11.1）
+                  "SFX_NAME", "renderSfxDev", "#dv-sfxcopy.onclick"]          # 効果音の節（11.11 で常設）
 EXCLUDE_JS_LINE = "console."                      # console の文
 # 英語の文を空にしてよいキー（8.9。本編の中のデイリー）。Web のデイリーと同じキー・同じ文で持つ（DAILY-SPEC 21-5）
 EN_EMPTY_OK = {"daily.unit_times": "英語は単位を出さない（列の名前が Hints なので数字だけ。Web のデイリーと同じ）"}

@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """効果音（D1.9。本編 11.5 と同じ音の仕組み。DAILY-SPEC 18-3・13 章）。
 
-盤の音（つまむ・吸着・置く・外す・差し替える・押せない記号）は本編と同じ文。正解は段階 3（その日の 1 問）、ヒントは pressHint の 2 か所。
+盤の音（つまむ・吸着・置く・外す・差し替える・押せない記号）は本編と同じ文。正解はいつも段階 3、ヒントは pressHint の 2 か所。
+D1.12 から外す・差し替えるも鳴らす関数を呼ぶ（既定は「なし」）。開発者パネルは無く、DEV_DEFAULT の既定の音で鳴る。
 オン・オフは Web の設定（#dsetsheet）の「効果音」の行で、保存はデイリーの保存の set.sfx（本編の保存とは別のキー）。
 本編のケース sfx と同じ道具で見る:
 - 触る前は鳴らない・オンなら 8 つの場面で既定の案の声・オフならどれも声を作らない・吸着の間あけ・隠れたら止める
@@ -43,7 +44,9 @@ def run(ui):
     def fresh():
         prep(start + datetime.timedelta(days=1))
         ui.ev(FAKE)
-    common(ui, solve, hint, lambda: 3, "デイリー ", toggle, fresh)
+    common(ui, solve, hint, "デイリー ", toggle, fresh)
+    ui.check("デイリー: 開発者パネルが無く、既定の音（DEV_DEFAULT。本編と同じ文）", ui.ev("[typeof renderSfxDev,G.devVars,DEV_DEFAULT.sfxWin,DEV_DEFAULT.sfxSwap]"),
+             ["undefined", None, 4, 4])
     ui.check_no_errors("デイリー: JS エラー 0")
 
     # 設定の行と保存（?date= を付けないと保存する）
