@@ -12,11 +12,14 @@
 - 触る前は鳴らない（AudioContext を作らない）・AudioContext が無いブラウザーで JS エラーが出ない
 - 画面が隠れたら止め（suspend）、戻ったら再開する・吸着は 70ms あけないと続けて鳴らない・振動と両方オンなら両方とも出る
 - 設定の行（日本語「効果音」・英語「Sound effects」）・古い保存データはオン・保存と読み直し・進捗をリセットしても変わらない
+- 全体の調整（11.12。高さ・明るさ・長さ・低音の厚み）: 既定では 11.11 と声が 1 つも変わらない（FP_1111）・高さ 0.5 倍で半分・明るさの low-pass は全体で 1 つ・
+  長さの倍率と正解の 1.2 秒・低音の厚み・古い保存データ・開発者でないと既定（tune()）
 - 開発者パネルの効果音の節（11.11 で常設）: 場面ごとの案のボタンと「なし」・鳴らす・音量・今の案の 1 行・既定値に戻す。
   差し替えるの「置くと同じ」は、そのとき「置く」で選んでいる案を鳴らす（「置く」を変えるとついてくる）。
   開発者でない人は、保存に案があっても既定の音。古い保存データ（効果音のキーが無い・範囲の外・数でない）でも壊れない
 Web のデイリーは verify_daily.py のケース sfx が、同じ道具で見る（設定の行は Web の設定）。
 """
+import hashlib
 import json
 import time
 
@@ -26,20 +29,25 @@ from uiharness.cases.touch_cancel import touch_off, touch_on
 NAME = "効果音"
 
 # 作った声を記録するだけの AudioContext
-FAKE = r"""(()=>{window.__au={made:0,nodes:0,voices:[],ctx:null};
-window.__FakeAC=class{constructor(){__au.made++;__au.ctx=this;this.state='running';this.currentTime=0;this.sampleRate=8000;this.destination={}}
-  _p(){return {value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}}
-  createGain(){__au.nodes++;return {gain:this._p(),connect(){}}}
-  createOscillator(){__au.nodes++;const o={type:'sine',connect(){},start(){},stop(){}};
-    o.frequency={setValueAtTime:(v)=>__au.voices.push([o.type,v]),exponentialRampToValueAtTime(){}};return o}
+FAKE = r"""(()=>{window.__au={made:0,nodes:0,voices:[],log:[],filters:[],ctx:null};
+window.__FakeAC=class{constructor(){__au.made++;__au.ctx=this;this.state='running';this.currentTime=0;this.sampleRate=8000;this.destination={dest:1}}
+  _p(n){return {value:0,setValueAtTime(v,t){__au.log.push([n,'set',v,t])},linearRampToValueAtTime(v,t){__au.log.push([n,'lin',v,t])},exponentialRampToValueAtTime(v,t){__au.log.push([n,'exp',v,t])}}}
+  createGain(){__au.nodes++;const g={gain:this._p('gain'),connect:d=>__au.log.push(['to',d.dest?'out':d.lp?'lp':'?'])};return g}
+  createOscillator(){__au.nodes++;const o={type:'sine',connect(){},start:t=>__au.log.push(['start',t]),stop:t=>__au.log.push(['stop',t])};
+    o.frequency={setValueAtTime:(v,t)=>{__au.voices.push([o.type,v]);__au.log.push(['osc',o.type,v,t])},exponentialRampToValueAtTime:(v,t)=>__au.log.push(['glide',v,t])};return o}
   createBuffer(c,n){return {getChannelData:()=>new Float32Array(n)}}
-  createBufferSource(){__au.nodes++;return {buffer:null,connect(){},start(){},stop(){}}}
-  createBiquadFilter(){__au.nodes++;const f={type:'',Q:{value:0},connect(){}};
-    f.frequency={set value(v){__au.voices.push(['noise',f.type,v])}};return f}
+  createBufferSource(){__au.nodes++;return {buffer:null,connect(){},start:t=>__au.log.push(['start',t]),stop:t=>__au.log.push(['stop',t])}}
+  createBiquadFilter(){__au.nodes++;const f={type:'',Q:{value:0},lp:0,hz:[],connect:d=>{if(d.dest){f.lp=1;f.out=1}}};__au.filters.push(f);
+    f.frequency={set value(v){__au.voices.push(['noise',f.type,v]);__au.log.push(['nf',f.type,v])},setValueAtTime:(v,t)=>f.hz.push(v)};return f}
   resume(){this.state='running';return Promise.resolve()}
   suspend(){this.state='suspended';return Promise.resolve()}};
 window.AudioContext=__FakeAC;try{delete window.webkitAudioContext}catch(e){}
 window.__sfxCalls=[];window.__sfxRes=[];if(typeof sfx==='function'){const o=sfx;sfx=function(k,l){__sfxCalls.push(k);const r=o(k,l);__sfxRes.push([k,r]);return r}}return true})()"""
+# 11.11（d85ba4e）のページで、既定の値のまま DUMP を取った記録の SHA-256（本編・Web とも同じ。43 の案・504 件）。
+# 11.12 の全体の調整（高さ・明るさ・長さ・低音の厚み）が既定なら、声の高さ・長さ・大きさ・つなぐ先が 1 つも変わらないことをこれで見る
+FP_1111 = "87c67d63dd8e12640a28c88df167a1816d5d4bd81b519a61acd934d152dd26c4"
+# 全部の場面の全部の案を sfxPlay で鳴らし、作った声の記録（高さ・終わりの高さ・大きさ・時刻・つなぐ先）を場面と案ごとに返す（11.12）
+DUMP = r"""(()=>{const r={};for(const [k,n] of Object.entries(%s)){for(let i=0;i<n;i++){__au.log=[];sfxPlay(k,i);r[k+i]=__au.log}}__au.log=[];return r})()"""
 # 期待: 決めた音の声の並び（2026-12-02 にユーザーが選んだ。11.6）
 WOOD = [["noise", "bandpass", 3200]]                 # 短い木の粒（つまむ・吸着）
 EXPECT = {"pick": WOOD, "hover": WOOD, "drop": [["noise", "bandpass", 1500]], "remove": [], "swap": [],
@@ -53,6 +61,8 @@ COUNTS = {"pick": 6, "hover": 4, "drop": 5, "remove": 4, "swap": 5, "win": 11, "
 # 既定の案の番号（並びの中の位置）と名前
 DEFAULTS = {"pick": (4, "短い木の粒"), "hover": (1, "短い木の粒"), "drop": (3, "乾いたクリック"), "remove": (3, "なし"),
             "swap": (4, "なし"), "win": (4, "低いマリンバ"), "hint": (1, "柔らかい高い音"), "deny": (2, "低い 2 回")}
+LINE0 = ("sfxVol:40 sfxPitch:1 sfxBright:20000 sfxLen:1 sfxSub:0 "
+         "sfxPick:4 sfxHover:1 sfxDrop:3 sfxRemove:3 sfxSwap:4 sfxWin:4 sfxHint:1 sfxDeny:2")   # 今の案の 1 行の既定（11.12 で 4 本を足した）
 # ほかの案の声の頭（11.5 追補の案。ゲームの表は読まない）
 DROP_A = ["sine", 240]                     # 置く A 木を置くコトッ
 DROP_B = ["sine", 1320]                    # 置く B ガラスの軽い音
@@ -303,6 +313,7 @@ def run(ui):
     ui.check("AudioContext が無いブラウザー: 触っても作らず、音なしで動く（正解まで）", [ui.ev("sfxCtx"), ui.text("eq")], [None, "10"])
     ui.check_no_errors("AudioContext が無くても JS エラー 0")
     dev_panel(ui)
+    tune(ui)
     ui.check_no_errors("JS エラー 0")
 
 
@@ -333,7 +344,7 @@ def dev_panel(ui):
              [ui.ev("[...document.querySelectorAll('#dv-sfxrows button[data-sfx]')].filter(b=>b.style.outline).map(b=>b.dataset.sfx+b.dataset.i)"),
               ui.ev("$('dv-sfxVol').value"), ui.ev("$('dv-sfxVol-v').textContent"), ui.ev("$('dv-sfxline').value")],
              [["%s%d" % (k, DEFAULTS[k][0]) for k in SCENES], "40", "40%",
-              "sfxVol:40 sfxPick:4 sfxHover:1 sfxDrop:3 sfxRemove:3 sfxSwap:4 sfxWin:4 sfxHint:1 sfxDeny:2"])
+              LINE0])
     btn = "document.querySelector('#dv-sfxrows button[data-sfx=\"%s\"][data-i=\"%d\"]').click()"
     play = "document.querySelector('#dv-sfxrows button[data-sfxplay=\"%s\"]').click()"
     snd = dev_sound(ui, btn % ("remove", 0))
@@ -387,7 +398,7 @@ def dev_panel(ui):
     ui.check("既定値に戻すと、効果音も既定の案と音量 40% に戻る",
              [ui.ev("['sfxVol','sfxPick','sfxHover','sfxDrop','sfxRemove','sfxSwap','sfxWin','sfxHint','sfxDeny'].map(k=>G.devVars[k])"),
               ui.ev("$('dv-sfxline').value")],
-             [[40, 4, 1, 3, 3, 4, 4, 1, 2], "sfxVol:40 sfxPick:4 sfxHover:1 sfxDrop:3 sfxRemove:3 sfxSwap:4 sfxWin:4 sfxHint:1 sfxDeny:2"])
+             [[40, 4, 1, 3, 3, 4, 4, 1, 2], LINE0])
     ui.ev("devPanelShow(false)")
     # 古い保存データ: 効果音のキーが無い（11.6〜11.10）・範囲の外・数でない
     for label, dv in (("効果音のキーが無い（11.6〜11.10）", {"dur": 300, "tenScale": 2.8}),
@@ -404,3 +415,141 @@ def dev_panel(ui):
                      [got, ui.ev("[G.devVars.sfxVol,G.devVars.sfxPick]"), ui.ev("devPanelShow(true),$('dv-sfxrows').children.length")],
                      [[[], WIN_A, WOOD], [40, 4], 8])
             ui.ev("devPanelShow(false)")
+
+
+def fp(dump):
+    return hashlib.sha256(json.dumps(dump, sort_keys=True).encode()).hexdigest()
+
+
+def dump(ui):
+    return ui.ev(DUMP % json.dumps(COUNTS))
+
+
+def scaled(a, b, k):
+    """b が a の高さ（osc・glide・nf）だけを k 倍にしたものか"""
+    if a.keys() != b.keys():
+        return False
+    for key in a:
+        if len(a[key]) != len(b[key]):
+            return False
+        for x, y in zip(a[key], b[key]):
+            i = {"osc": 2, "glide": 1, "nf": 2}.get(x[0])
+            if i is None:
+                if x != y:
+                    return False
+            elif abs(y[i] - x[i] * k) > 1e-6 or x[:i] + x[i + 1:] != y[:i] + y[i + 1:]:
+                return False
+    return True
+
+
+def default_fp(ui, where):
+    """既定の値の声が 11.11 と同じか（本編・Web 共通）"""
+    ui.ev(FAKE)
+    ui.ev("sfxCtx=new AudioContext()")
+    d = dump(ui)
+    ui.check("%s全体の調整が既定: 43 の案すべてで、声の高さ・終わりの高さ・大きさ・時刻・つなぐ先が 11.11 と 1 つも変わらない（記録の SHA-256 が一致）・フィルターも作らない" % where,
+             [fp(d), sum(len(v) for v in d.values()), ui.ev("__au.filters.filter(f=>f.out).length")], [FP_1111, 504, 0])
+    return d
+
+
+def tune(ui):
+    """全体の調整（11.12）。開発者で、値を devVars に入れて sfxPlay を直接呼ぶ"""
+    ui.open({"ci": 0, "cleared": 0, "dev": True})
+    ui.ev("go('home');start('free')")
+    base = default_fp(ui, "")
+    setv = lambda js: ui.ev("G.devVars={...DEV_DEFAULT,...(G.devVars||{}),%s}" % js)      # noqa: E731
+    # 高さ
+    setv("sfxPitch:.5")
+    half = dump(ui)
+    ui.check("高さ 0.5 倍: どの案も、声の高さ・終わりの高さ・noise のフィルターの周波数がちょうど半分で、ほかは変わらない", scaled(base, half, .5), True)
+    setv("sfxPitch:1.5")
+    ui.check("高さ 1.5 倍: 1.5 倍", scaled(base, dump(ui), 1.5), True)
+    setv("sfxPitch:1")
+    # 明るさ
+    ui.ev("__au.filters=[]")
+    setv("sfxBright:1000")
+    d1 = dump(ui)
+    setv("sfxBright:2500")
+    ui.ev("sfxPlay('hint',1)")
+    outs = ui.ev("__au.filters.filter(f=>f.out).map(f=>[f.type,f.hz.length,f.hz[0],f.hz[f.hz.length-1]])")
+    ui.check("明るさ 1000Hz → 2500Hz: 出口の low-pass は全体で 1 つだけ作られ（44 回鳴らしても）、周波数が動く",
+             outs, [["lowpass", 44, 1000, 2500]])
+    ui.check("明るさがいちばん上でないとき: 声はみな low-pass へつなぐ（出口へ直接つながない）・高さと長さは既定と同じ",
+             [sorted({e[1] for v in d1.values() for e in v if e[0] == "to"}), scaled(base, {k: [e if e[0] != "to" else ["to", "out"] for e in v] for k, v in d1.items()}, 1)],
+             [["lp"], True])
+    setv("sfxBright:20000")
+    ui.ev("__au.log=[];sfxPlay('hint',1)")
+    ui.check("明るさをいちばん上に戻すと、フィルターを通さず出口に直接つなぐ（新しいフィルターも作らない）",
+             [ui.ev("__au.log.filter(e=>e[0]==='to')"), ui.ev("__au.filters.filter(f=>f.out).length")], [[["to", "out"]], 1])
+    # 長さ
+    setv("sfxLen:2")
+    d2 = dump(ui)
+    ends = lambda v: [e[3] for e in v if e[0] == "gain" and e[1] == "exp"]      # noqa: E731
+    stops = lambda v: [e[1] for e in v if e[0] == "stop"]                         # noqa: E731
+    ui.check("長さ 2 倍: 消える時刻が 鳴り始め ＋ 立ち上がり ＋ 2 × d（ヒント B 柔らかい高い音: 0.005 ＋ 0.003 ＋ 0.24）・止めるのは 0.02 秒後",
+             [[round(x, 6) for x in ends(d2["hint1"])], [round(x, 6) for x in stops(d2["hint1"])]], [[0.248], [0.268]])
+    ui.check("長さ 2 倍: 正解でない場面の声は、どれも既定より長く消える",
+             all(e2 > e1 for k in base if not k.startswith("win") for e1, e2 in zip(ends(base[k]), ends(d2[k]))), True)
+    wmax = max(x for k in d2 if k.startswith("win") for x in ends(d2[k]))
+    ui.check("長さ 2 倍: 正解は鳴り始めから 1.2 秒で消え終わる（深い一音は 2 倍だと 1.203 秒になるところを 1.2 秒で止める）・低いマリンバは 0.21 ＋ 0.003 ＋ 0.8 ＝ 1.013 秒で上限の内",
+             [round(wmax - 0.005, 6), round(max(ends(d2["win9"])) - 0.005, 6), round(max(ends(d2["win4"])) - 0.005, 6)], [1.2, 1.2, 1.013])
+    setv("sfxLen:.5")
+    ui.check("長さ 0.5 倍: ヒント B は 0.005 ＋ 0.003 ＋ 0.06", [round(x, 6) for x in ends(dump(ui)["hint1"])], [0.068])
+    setv("sfxLen:1")
+    # 低音の厚み
+    setv("sfxSub:50")
+    d3 = dump(ui)
+    osc = lambda v: [(e[1], round(e[2], 3)) for e in v if e[0] == "osc"]     # noqa: E731
+    peaks = lambda v: [round(e[2], 6) for e in v if e[0] == "gain" and e[1] == "lin"]   # noqa: E731
+    ui.check("低音の厚み 50%: 低いマリンバの 4 つの声のそれぞれに、1 オクターブ下の同じ形の声を半分の大きさで重ねる",
+             [osc(d3["win4"]), peaks(d3["win4"])],
+             [[("sine", 261.63), ("sine", 130.815), ("sine", 329.63), ("sine", 164.815), ("sine", 392.0), ("sine", 196.0), ("sine", 523.25), ("sine", 261.625)],
+              [0.064, 0.032, 0.056, 0.028, 0.056, 0.028, 0.052, 0.026]])
+    ui.check("低音の厚み 50%: noise の声には重ねない（置く 乾いたクリック・吸着 短い木の粒）・triangle には重ねる（押せない記号 A）",
+             [d3["drop3"] == base["drop3"], d3["hover1"] == base["hover1"], [o[0] for o in osc(d3["deny0"])]], [True, True, ["triangle", "triangle"]])
+    setv("sfxSub:0")
+    ui.check("低音の厚み 0 に戻すと、声は増えない（既定と同じ記録）", fp(dump(ui)), FP_1111)
+    # 試聴ボタンも 4 本を通る
+    setv("sfxPitch:.5")
+    ui.ev("devPanelShow(true)")
+    ui.ev("__au.voices=[];document.querySelector('#dv-sfxrows button[data-sfxplay=\"deny\"]').click()")
+    ui.check("パネルの鳴らすボタンも高さを通る（押せない記号 低い 2 回 180Hz → 90Hz）", ui.ev("__au.voices"), [["sine", 90], ["sine", 90]])
+    ui.ev("__au.voices=[];document.querySelector('#dv-sfxrows button[data-sfx=\"hint\"][data-i=\"1\"]').click()")
+    ui.check("パネルの案のボタンも高さを通る（ヒント 880Hz → 440Hz）", ui.ev("__au.voices"), [["sine", 440]])
+    # パネルの 4 本
+    ui.ev("$('dv-reset').click()")
+    ui.check("パネル: 4 本のスライダーと既定の表示（高さ 1 倍・明るさ フィルターなし・長さ 1 倍・低音の厚み 0%）",
+             ui.ev("['sfxPitch','sfxBright','sfxLen','sfxSub'].map(k=>[$('dv-'+k).value,$('dv-'+k+'-v').textContent])"),
+             [["1", "1倍"], ["1000", "フィルターなし（今と同じ）"], ["1", "1倍"], ["0", "0%"]])
+    for k, v in (("sfxPitch", "0.7"), ("sfxLen", "1.5"), ("sfxSub", "30"), ("sfxBright", "0")):
+        ui.ev("$('dv-%s').value=%s;$('dv-%s').dispatchEvent(new Event('input'))" % (k, v, k))
+    time.sleep(0.3)
+    ui.check("パネル: 動かすと devVars に入り（明るさはつまみの左端で 400Hz）、表示と 1 行に出て、保存される",
+             [ui.ev("['sfxPitch','sfxBright','sfxLen','sfxSub'].map(k=>G.devVars[k])"), ui.ev("$('dv-sfxBright-v').textContent"),
+              ui.ev("$('dv-sfxline').value.split(' ').slice(0,5).join(' ')"),
+              ui.ev("(s=>[s.sfxPitch,s.sfxBright,s.sfxLen,s.sfxSub])(JSON.parse(localStorage.getItem('make10.progress.v4')).devVars)")],
+             [[0.7, 400, 1.5, 30], "400Hz", "sfxVol:40 sfxPitch:0.7 sfxBright:400 sfxLen:1.5 sfxSub:30", [0.7, 400, 1.5, 30]])
+    ui.ev("$('dv-sfxBright').value=500;$('dv-sfxBright').dispatchEvent(new Event('input'))")
+    ui.check("パネル: 明るさのつまみは対数（真ん中で 400 × 50^0.5 ≒ 2828Hz）", ui.ev("G.devVars.sfxBright"), 2828)
+    ui.ev("devPanelShow(false)")
+    # 開発者でない人は既定
+    ui.ev("G.dev=false")
+    ui.ev("__au.filters=[]")
+    ui.check("開発者でない人は、保存に 4 本の値があっても既定（11.11 と同じ記録・フィルターなし）",
+             [fp(dump(ui)), ui.ev("__au.filters.filter(f=>f.out).length")], [FP_1111, 0])
+    # 古い保存データ
+    for label, dv in (("4 本の値が無い（11.11）", {"dur": 300, "sfxVol": 40, "sfxWin": 4}),
+                      ("4 本が数でない・範囲の外", {"dur": 300, "sfxPitch": "x", "sfxBright": None, "sfxLen": 99, "sfxSub": -5})):
+        ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": dv})
+        ui.ev("go('home');start('free')")
+        ui.ev(FAKE)
+        ui.ev("sfxCtx=new AudioContext()")
+        d = dump(ui)
+        if dv.get("sfxLen") is None:
+            ui.check("古い保存データ（%s）: 既定として読み、11.11 と同じ記録" % label,
+                     [ui.ev("['sfxPitch','sfxBright','sfxLen','sfxSub'].map(k=>G.devVars[k])"), fp(d)], [[1, 20000, 1, 0], FP_1111])
+        else:
+            ui.check("古い保存データ（%s）: 壊れず、数でない値は既定・範囲の外は端（長さ 99 → 2 倍・低音の厚み -5 → 0）" % label,
+                     [ui.ev("['sfxPitch','sfxBright','sfxLen','sfxSub'].map(k=>G.devVars[k])"), round(max(ends(d["hint1"])), 6), sum(len(v) for v in d.values())],
+                     [[1, 20000, 99, -5], 0.248, 504])
+    ui.check_no_errors("全体の調整: JS エラー 0")

@@ -14,7 +14,7 @@ import time
 
 from uiharness import daily_ui as dui
 from uiharness.cases.origin_zone import PLACE
-from uiharness.cases.sfx import FAKE, common
+from uiharness.cases.sfx import FAKE, common, default_fp
 
 NAME = "効果音（本編と同じ音）"
 
@@ -47,6 +47,10 @@ def run(ui):
     common(ui, solve, hint, "デイリー ", toggle, fresh)
     ui.check("デイリー: 開発者パネルが無く、既定の音（DEV_DEFAULT。本編と同じ文）", ui.ev("[typeof renderSfxDev,G.devVars,DEV_DEFAULT.sfxWin,DEV_DEFAULT.sfxSwap]"),
              ["undefined", None, 4, 4])
+    # 全体の調整（D1.13）: Web は開発者パネルが無く、いつも既定（D1.12 と同じ声）
+    prep(start)
+    default_fp(ui, "デイリー ")
+    ui.check("デイリー: 全体の調整の既定（DEV_DEFAULT。本編と同じ文）", ui.ev("[DEV_DEFAULT.sfxPitch,DEV_DEFAULT.sfxBright,DEV_DEFAULT.sfxLen,DEV_DEFAULT.sfxSub]"), [1, 20000, 1, 0])
     ui.check_no_errors("デイリー: JS エラー 0")
 
     # 設定の行と保存（?date= を付けないと保存する）

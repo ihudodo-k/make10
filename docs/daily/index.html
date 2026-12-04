@@ -704,7 +704,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.12";
+const DAILY_VERSION="1.13";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -2599,6 +2599,22 @@ const SFX_PICK_QUIET=100;
 const SFX_BASE=.5;             // 音量 100% のときの全体の大きさ（控えめ。devVars.sfxVol を掛ける。既定の 40% で 0.2）
 const sfxKey=k=>"sfx"+k[0].toUpperCase()+k.slice(1);   // devVars の案のキー（sfxPick など）
 let sfxCtx=null,sfxNoise=null,sfxLast={};
+/* 全体の調整（11.12・D1.13。開発者パネルの 4 本。値は devVars。既定は 11.11 と同じ音）。
+   高さ sfxPitch（倍）・明るさ sfxBright（出口の low-pass の周波数 Hz。いちばん上 SFX_BRIGHT_MAX ではフィルターを通さず、出口に直接つなぐ ＝ 今と同じ）・
+   長さ sfxLen（倍。正解だけは鳴り始めから SFX_WIN_CAP 秒で消え終わる）・低音の厚み sfxSub（%。sine / triangle の声に 1 オクターブ下の同じ形の声を、この割合の大きさで重ねる） */
+const SFX_TUNE={sfxPitch:[.5,1.5],sfxBright:[400,20000],sfxLen:[.5,2],sfxSub:[0,100]};   // 範囲（外の値は端に寄せる）
+const SFX_BRIGHT_MAX=20000;
+const SFX_WIN_CAP=1.2;
+let sfxOut=null,sfxOutCtx=null;   // 明るさの low-pass。全体で 1 つだけ作って使い回す（AudioContext ごとに 1 つ）
+function sfxTune(dv,key){
+  const v=k=>{const [lo,hi]=SFX_TUNE[k],n=dv[k]??DEV_DEFAULT[k];return Math.max(lo,Math.min(hi,Number.isFinite(n)?n:DEV_DEFAULT[k]))};
+  const hz=v("sfxBright");let dst=sfxCtx.destination;
+  if(hz<SFX_BRIGHT_MAX){
+    if(!sfxOut||sfxOutCtx!==sfxCtx){sfxOut=sfxCtx.createBiquadFilter();sfxOut.type="lowpass";sfxOut.connect(sfxCtx.destination);sfxOutCtx=sfxCtx}
+    sfxOut.frequency.setValueAtTime(hz,sfxCtx.currentTime);dst=sfxOut;
+  }
+  return {p:v("sfxPitch"),l:v("sfxLen"),sub:v("sfxSub")/100,cap:key==="win"?SFX_WIN_CAP:Infinity,dst};
+}
 /* AudioContext は、最初に画面に触れたとき（pointerdown）に作る・再開する。それまでは鳴らさない。
    使えないブラウザー（AudioContext が無い・作れない）では何もしない（音なしで動く） */
 function sfxInit(){
@@ -2611,9 +2627,11 @@ document.addEventListener("pointerdown",sfxInit,true);
 /* 画面が隠れたら止め、戻ったら再開する */
 function sfxVis(){if(!sfxCtx)return;try{(document.hidden?sfxCtx.suspend():sfxCtx.resume()).catch(()=>{})}catch(e){}}
 document.addEventListener("visibilitychange",sfxVis);
-/* 声を 1 つ鳴らす。t0 は鳴らし始め、m は全体の大きさ */
-function sfxVoice(o,t0,m){
-  const c=sfxCtx,t=t0+(o.t||0),a=o.a||.003,end=t+a+o.d,g=c.createGain();
+/* 声を 1 つ鳴らす。t0 は鳴らし始め、m は全体の大きさ。x は全体の調整（11.12。sfxTune()）:
+   p = 高さの倍率（f・e・noise のフィルターの周波数に掛ける）、l = 長さの倍率（d に掛ける）、cap = 鳴り始めから消え終わるまでの上限（秒。正解だけ）、
+   dst = つなぐ先（出口か、明るさの low-pass）。既定（p・l が 1・cap が無限・dst が出口）では 11.11 と同じ数で作る */
+function sfxVoice(o,t0,m,x){
+  const c=sfxCtx,t=t0+(o.t||0),a=o.a||.003,d=Math.max(.001,Math.min(o.d*x.l,x.cap-(o.t||0)-a)),end=t+a+d,g=c.createGain();
   g.gain.setValueAtTime(.0001,t);
   g.gain.linearRampToValueAtTime(Math.max(.0001,o.g*m),t+a);
   g.gain.exponentialRampToValueAtTime(.0001,end);
@@ -2622,14 +2640,14 @@ function sfxVoice(o,t0,m){
     if(!sfxNoise){const n=Math.floor(c.sampleRate*.3),b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);
       for(let k=0;k<n;k++)ch[k]=Math.random()*2-1;sfxNoise=b}
     src=c.createBufferSource();src.buffer=sfxNoise;
-    const f=c.createBiquadFilter();f.type=o.ft||"bandpass";f.frequency.value=o.f;f.Q.value=o.q||1;
+    const f=c.createBiquadFilter();f.type=o.ft||"bandpass";f.frequency.value=o.f*x.p;f.Q.value=o.q||1;
     src.connect(f);f.connect(g);
   }else{
-    src=c.createOscillator();src.type=o.w;src.frequency.setValueAtTime(o.f,t);
-    if(o.e)src.frequency.exponentialRampToValueAtTime(o.e,end);
+    src=c.createOscillator();src.type=o.w;src.frequency.setValueAtTime(o.f*x.p,t);
+    if(o.e)src.frequency.exponentialRampToValueAtTime(o.e*x.p,end);
     src.connect(g);
   }
-  g.connect(c.destination);src.start(t);src.stop(end+.02);
+  g.connect(x.dst);src.start(t);src.stop(end+.02);
 }
 /* 場面 key の案 i を鳴らす（設定・間あけを見ない。開発者パネルの試聴もこれ）。i を省くと今の案（開発者は devVars、ほかは DEV_DEFAULT）。
    「置くと同じ」の案（文字列）は、その名前の場面で今選んでいる案を鳴らす */
@@ -2643,7 +2661,13 @@ function sfxPlay(key,i){
   const m=Math.max(0,Math.min(100,+(dv.sfxVol??DEV_DEFAULT.sfxVol)||0))/100*SFX_BASE;
   if(!(m>0))return false;
   const t0=sfxCtx.currentTime+.005;
-  try{for(const o of voices)sfxVoice(o,t0,m)}catch(e){return false}
+  try{
+    const x=sfxTune(dv,key);
+    for(const o of voices){
+      sfxVoice(o,t0,m,x);
+      if(x.sub>0&&o.w!=="noise")sfxVoice({...o,f:o.f/2,e:o.e&&o.e/2,g:o.g*x.sub},t0,m,x);   // 低音の厚み: 1 オクターブ下を重ねる
+    }
+  }catch(e){return false}
   return voices.length>0;                 // 「なし」の案は何も作らない
 }
 /* 場面の音を鳴らす。設定（G.sfx）がオフ・まだ触っていない・続けて鳴らした直後・つまんだ直後の吸着なら何もしない。振動（G.vib）とは別 */
@@ -2866,6 +2890,8 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   // 効果音（11.5・D1.9。11.11・D1.12 で常設）。sfxVol は全体の音量（%）、ほかは場面ごとの案の番号（SFX の並び。最後は「なし」）。
   // 既定は今の音: つまむ・吸着 短い木の粒・置く 乾いたクリック・外す なし・差し替える なし・正解 低いマリンバ・ヒント 柔らかい高い音・
   // 押せない記号 低い 2 回・音量 40%。開発者でない人と Web のデイリーはこの既定で鳴る
+  // 全体の調整（11.12・D1.13）: 高さ（倍）・明るさ（Hz。20000 はフィルターなし）・長さ（倍）・低音の厚み（%）。既定は 11.11 と同じ音
+  sfxPitch:1,sfxBright:20000,sfxLen:1,sfxSub:0,
   sfxVol:40,sfxPick:4,sfxHover:1,sfxDrop:3,sfxRemove:3,sfxSwap:4,sfxWin:4,sfxHint:1,sfxDeny:2,
   devTop:0};         // 開発者パネルを上側に付けるか（0=下 / 1=上）。開き直しても維持する
 const btnOf=e=>e.target.closest?.("button,[role=button]");

@@ -25,7 +25,7 @@ curExprScale MIN_SCALE applyScale scaleFor fit zoneCalc devSnap layoutZones clos
 captureCloseSet showZones hideZones DEV_CATCH DEV_SWAP buzz lastHot ghost gmove startDrag nearest nearZone
 nearSwap tgt onMove onUp clearAll GHOST_LIFT inkCtx dragBox measureDrag offRow DEV_DEFAULT btnOf btnOff HINT_ROW HINT_GLYPH HINT_TEXT hintExprW
 hintExprScale SHARE_BTN NEXT_BTN pretty ICON_HCLOSE ICON_SHARE toastT dropFacRun pressedBtn pressOff
-RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_BASE sfxKey sfxCtx sfxInit sfxVis sfxVoice sfxPlay sfx useHint pressHint TEN_SUB_REF tenCtx tenInk tenPlace""".split()
+RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_BASE sfxKey SFX_TUNE SFX_BRIGHT_MAX SFX_WIN_CAP sfxOut sfxTune sfxCtx sfxInit sfxVis sfxVoice sfxPlay sfx useHint pressHint TEN_SUB_REF tenCtx tenInk tenPlace""".split()
 REQUIRED_JS_ANON = [
     '@document.body.appendChild(ghost);',
     '@$("tray").addEventListener("pointerdown",e=>{',
