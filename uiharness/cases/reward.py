@@ -283,11 +283,11 @@ def win_display(ui):
     # 「10」は正解した瞬間から拡大後の大きさ（動きは付けない。6.5）。解いた同じ処理の中で測る
     got = ui.ev("(()=>{const r=__solve();return [r,%s]})()" % TEN_SCALE)
     ui.check("オフ: 本編 1 問目（d=3）を解くと「正解」", got[0], "10|")
-    ui.check("10: 正解した直後（同じフレーム）から倍率どおり 2.8", got[1], 2.8)
+    ui.check("10: 正解した直後（同じフレーム）から倍率どおり 3.5", got[1], 3.5)
     ui.check("10: 大きさに遷移を付けていない",
              ui.ev("getComputedStyle($('eq')).transitionProperty"), "color")
     time.sleep(0.1)
-    ui.check("10: 0.1 秒後も 2.8（途中の大きさを経ない）", ui.ev(TEN_SCALE), 2.8)
+    ui.check("10: 0.1 秒後も 3.5（途中の大きさを経ない）", ui.ev(TEN_SCALE), 3.5)
     size1 = ui.ev(EXPR_SIZE)
     time.sleep(1.0)                          # win() と正解カード（520ms）・跳ねの終わりを待つ
     ui.check("式の大きさ: 正解の直後も正解の前と同じ（文字・縮小率・高さ）", size1, size0)
@@ -317,14 +317,14 @@ def win_display(ui):
     ui.check("既定のテーマ（ai。8.6 から黒と白）の文字の色（--paper）", ui.ev("getComputedStyle($('wnext')).color"), "rgb(255, 255, 255)")
     # ── 正解の 10 の大きさ ───────────────────────────────
     scale = TEN_SCALE
-    ui.check("10: 既定の倍率は 2.8（devVars.tenScale・11.10 で 1.8 から上げた）", ui.ev("DEV_DEFAULT.tenScale"), 2.8)
-    ui.check("10: 見えている大きさが倍率どおり", ui.ev(scale), 2.8)
+    ui.check("10: 既定の倍率は 3.5（devVars.tenScale・11.10 で 1.8 → 2.8、11.21 で 3.5 に上げた）", ui.ev("DEV_DEFAULT.tenScale"), 3.5)
+    ui.check("10: 見えている大きさが倍率どおり", ui.ev(scale), 3.5)
     # 11.10 から 10 と「正解」は上の段と式の真ん中へ動く。字が重ならないことは、ケース ten_y が画面の画素で見る
     ui.check("10: 上のヘッダ（.top）に重ならない",
              ui.ev("$('eq').getBoundingClientRect().top>="
                    "document.querySelector('#play .top').getBoundingClientRect().bottom"), True)
     ui.ev("G.dev=true; devPanelShow(true)")
-    ui.check("10: 開発者パネルに倍率のスライダー", ui.text("dv-tenScale-v"), "2.8倍")
+    ui.check("10: 開発者パネルに倍率のスライダー", ui.text("dv-tenScale-v"), "3.5倍")
     ui.check("つぎへ: 幅のスライダーは外した（固定値 NEXT_BTN.w）",
              ui.ev("[!!$('dv-nextW'),'nextW' in DEV_DEFAULT,NEXT_BTN.w]"), [False, False, 200])
     ui.ev("(()=>{const r=$('dv-tenScale');r.value='2.2';r.dispatchEvent(new Event('input'))})()")
@@ -334,7 +334,7 @@ def win_display(ui):
     ui.check("10: 読み出し行・式・トレイは倍率を変えても動かない", ui.ev(RECTS), before)
     ui.click("dv-reset")
     time.sleep(0.6)
-    ui.check("10: 既定値に戻すと 2.8", ui.ev(scale), 2.8)
+    ui.check("10: 既定値に戻すと 3.5", ui.ev(scale), 3.5)
     ui.ev("devPanelShow(false); G.dev=false")
     ui.check("10: 崩すと一瞬で元の大きさ（遷移を付けない）",
              ui.ev("(()=>{S.toks=S.toks.filter(t=>t.t==='num');render();"

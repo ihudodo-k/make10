@@ -380,7 +380,7 @@ def run(ui):
     ui.check("古い保存データ（hintSolMode・hintSolView・節 hint3 入り）でも起動し、そのキーは読まれない",
              ui.ev("['hintSolMode' in G.devVars,'hintSolView' in G.devVars,'hintSolView' in DEV_DEFAULT,"
                    "'hint3' in (G.devSecs||{}),G.devVars.tenScale,G.devSecs.vib]"),
-             [False, False, False, False, 2.8, 0])   # 前の既定の倍率 1.8 は、11.10 から新しい既定 2.8 にする
+             [False, False, False, False, 3.5, 0])   # 前の既定の倍率 1.8 は、新しい既定（11.10 から 2.8・11.21 から 3.5）にする
     ui.check("シートと切り替えの名残が無い（要素・関数・CSS 変数・定数）", ui.ev(
         "[!!$('solsheet'),!!$('dv-hintSolView'),!!$('dv-hintSolMode'),typeof solSheetShow,"
         "!!$('devbody').querySelector('h3[data-sec=hint3]'),"

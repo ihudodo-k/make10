@@ -74,7 +74,7 @@ def run(ui):
              ui.ev("[...document.querySelectorAll('#app *')].filter("
                    "e=>!e.closest('#dhelpsheet')&&getComputedStyle(e).color===%r).map(e=>e.id)" % GOLD), ["eq"])
     ui.check("正解: 「10」は拡大して出る（本編と同じ倍率）",
-             ui.ev("(()=>{const m=new DOMMatrix(getComputedStyle(eq).transform);return [m.a,m.d]})()"), [2.8, 2.8])   # D1.11 から 2.8（位置は ten_y が見る）
+             ui.ev("(()=>{const m=new DOMMatrix(getComputedStyle(eq).transform);return [m.a,m.d]})()"), [3.5, 3.5])   # D1.11 から 2.8・D1.20 から 3.5（位置は ten_y が見る）
     ui.check("正解: 記録の旗が立つ（1 回だけ）", ui.ev("solved"), True)
     ui.check("正解のあともスクロールしない", ui.scrolls(), False)
     # 全解答のどれを組んでも正解になる
