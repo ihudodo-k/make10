@@ -8,3 +8,4 @@ node_modules/
 promo/data/
 promo/cron/node_modules/
 promo/cron/.wrangler/
+qa/shots/
