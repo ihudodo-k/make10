@@ -11,6 +11,7 @@
     本文は題の行の下地の下をくぐる。同じ作りの統計のシートも見る（題の行の決まり .sheet h2 は 4 枚のシートで共通）
 Web と同じ文と部品がそろっていることは verify_daily.py のケース sync が照合する。
 """
+import json
 import time
 
 NAME = "遊び方"
@@ -24,8 +25,8 @@ V = ("(n=>{const e=document.createElement('i');e.style.color='var('+n+')';"
 HELP_LINES = {
     "ja": [["P", "4 つの数字を順番どおりに全部使って 10 を作る"],
            ["H3", "計算のきまり"],
-           ["P", "^ は累乗　3 ^ 4 = 34 = 81"], ["P", "^ は右から計算　2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )"],
-           ["P", "0 ^ 0 = 1"], ["P", "! は階乗　4! = 4 × 3 × 2 × 1 = 24"], ["P", "0! = 1"],
+           ["P", "^ は右から計算　2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )"],
+           ["P", "0 ^ 0 = 1"], ["P", "0! = 1"],
            ["P", "階乗は 12! まで。13! 以上は使用不可"], ["P", "0 での割り算は不可"],
            ["H3", "操作"],
            ["P", "置く：記号を式の中へドラッグ"], ["P", "外す：置いた記号を式の外へドラッグ"],
@@ -49,8 +50,8 @@ HELP_LINES = {
            ["P", "コピー：問題の画面の上のコードをタップ"], ["P", "ひらく：問題コードをホームの欄に入れて「ひらく」"]],
     "en": [["P", "Make 10 using all four numbers in order"],
            ["H3", "Rules"],
-           ["P", "^ is power · 3 ^ 4 = 34 = 81"], ["P", "^ goes right to left · 2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )"],
-           ["P", "0 ^ 0 = 1"], ["P", "! is factorial · 4! = 4 × 3 × 2 × 1 = 24"], ["P", "0! = 1"],
+           ["P", "^ goes right to left · 2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )"],
+           ["P", "0 ^ 0 = 1"], ["P", "0! = 1"],
            ["P", "Factorials up to 12!. 13! and above not allowed"], ["P", "Division by 0 not allowed"],
            ["H3", "Controls"],
            ["P", "Place · Drag a symbol into the expression"], ["P", "Remove · Drag a placed symbol out of the expression"],
@@ -75,11 +76,11 @@ HELP_LINES = {
            ["P", "Copy · Tap the code at the top of the puzzle screen"],
            ["P", "Open · Enter a code on Home and tap Open"]],
 }
-# 太字（10.6）: 各行の「：」（英語は「 · 」）の前の名前・モードの名前・決まりの要
-HELP_BOLD = {"ja": ["^ は累乗", "^ は右から計算", "! は階乗", "階乗は 12! まで", "置く", "外す", "タップで置く",
+# 太字（10.6）: 各行の「：」（英語は「 · 」）の前の名前・モードの名前・決まりの要。11.18 から、頭の 3 つは「^ とは」「! とは」の説明の中
+HELP_BOLD = {"ja": ["累乗", "^ は右から計算", "階乗", "^ は右から計算", "階乗は 12! まで", "置く", "外す", "タップで置く",
                     "クラシック", "フリープレイ", "挑戦モード", "デイリー", "平均時間", "使ったヒント", "難易度別クリア数", "最近解いた問題",
                     "ヒント", "ギブアップ", "共有", "コピー", "ひらく"],
-             "en": ["^ is power", "^ goes right to left", "! is factorial", "Factorials up to 12!", "Place", "Remove", "Tap to place",
+             "en": ["Power", "^ goes right to left", "Factorial", "^ goes right to left", "Factorials up to 12!", "Place", "Remove", "Tap to place",
                     "Classic", "Free Play", "Challenge", "Daily", "Avg. time", "Hints used", "Clears by difficulty", "Recently solved",
                     "Hint", "Give up", "Share", "Copy", "Open"]}
 # 見本の 2 組 [手順の番号, 図の名前, 説明]（Web と同じ文）と、操作の節の最後の赤い括弧の見本（10.7。本編だけ。手順の番号は無い）
@@ -150,7 +151,7 @@ HELP_FIT = ("(()=>{const h=$('help'),hb=h.getBoundingClientRect(),bad=[];"
             "for(const e of h.querySelectorAll('*')){const r=e.getBoundingClientRect();if(!r.width)continue;"
             "if(r.left<hb.left-0.5||r.right>hb.right+0.5)bad.push(e.className||e.tagName)}"
             "for(const p of h.querySelectorAll('p'))if(p.scrollWidth>p.clientWidth+1)bad.push('p:'+p.textContent.slice(0,12));"
-            "return [bad,[...h.querySelectorAll('code')].filter(c=>c.getClientRects().length!==1).map(c=>c.textContent),"
+            "return [bad,[...h.querySelectorAll('code')].filter(c=>!c.closest('[hidden]')&&c.getClientRects().length!==1).map(c=>c.textContent),"
             "h.scrollWidth>h.clientWidth,document.documentElement.scrollWidth>innerWidth,"
             "document.documentElement.scrollHeight>innerHeight+1]})()")
 
@@ -181,8 +182,8 @@ def sheet(ui):
                  ui.ev("(()=>{const x=$('help').textContent;return [x.includes('・・・'),x.includes('—')]})()"), [False, False])
         ui.check("遊び方（%s）: 太字は、名前・モードの名前・決まりの要だけ（10.6）" % lang,
                  ui.ev("[...document.querySelectorAll('#help p b')].map(e=>e.textContent)"), HELP_BOLD[lang])
-        ui.check("遊び方（%s）: 3⁴ の 4 は右上に小さく（式の字の 62%%）出て、行の高さは変わらず、行からはみ出さない（10.6）" % lang,
-                 ui.ev(SUP), SUP_WANT)
+        ui.check("遊び方（%s）: 3⁴ の見本（<sup>）は 11.18 で「^ は累乗」の行と一緒に無くなった" % lang,
+                 ui.ev("document.querySelectorAll('#help sup').length"), 0)
         ui.check("遊び方（%s）: 手順 1 の説明は、文の区切りで改行して、ちょうど 2 行" % lang,
                  ui.ev("(function(){const p=document.querySelector('#help .hd1').parentElement.querySelector('.hcap');"
                        "return [getComputedStyle(p).whiteSpace,Math.round(p.getBoundingClientRect().height/parseFloat(getComputedStyle(p).lineHeight))]})()"),
@@ -210,9 +211,11 @@ def sheet(ui):
                     ui.c.metrics(360, 690)
     ui.open()
     ui.ev("go('help')")
-    ui.check("式（Web と同じ 4 つと、^ は右からの式。textContent なので 3⁴ は 34。10.6）",
+    ui.check("式（「^ とは」の 4 つ・「! とは」の 4 つ・^ は右から・0 ^ 0・0!。11.18）",
              ui.ev("[...document.querySelectorAll('#help code')].map(e=>e.textContent)"),
-             ["3 ^ 4 = 34 = 81", "2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )", "0 ^ 0 = 1", "4! = 4 × 3 × 2 × 1 = 24", "0! = 1"])
+             ["2 ^ 3 = 2 × 2 × 2 = 8", "5 ^ 2 = 5 × 5 = 25", "2 ^ 3 ^ 2 = 2 ^ 9 = 512", "0 ^ 0 = 1",
+              "3! = 3 × 2 × 1 = 6", "4! = 4 × 3 × 2 × 1 = 24", "10! = 3628800", "0! = 1",
+              "2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )", "0 ^ 0 = 1", "0! = 1"])
     ui.check("式は本文と同じ書体の太字で、折り返さない（Web と同じ）",
              ui.ev("(function(){const c=getComputedStyle(document.querySelector('#help code')),p=getComputedStyle(document.querySelector('#help p'));"
                    "return [c.whiteSpace,c.fontWeight,c.fontFamily===p.fontFamily]})()"), ["nowrap", "700", True])
@@ -296,6 +299,133 @@ def sheet(ui):
     ui.check_no_errors("遊び方で JS エラー 0")
 
 
+# ── 「^ とは」「! とは」（11.18・D1.18。本編と Web で同じ部品。Web のケース help もこの関数を使う）──
+# 押すとその場で下に説明が開き、もう一度押すと閉じる。両方を同時に開いてよい。別の画面へは移らない
+MORE_TEXT = {
+    "ja": {"btn": ["^ とは", "! とは"],
+           "pow": ["累乗：同じ数を何回もかける計算。^ の右の数が、かける回数", "2 ^ 3 = 2 × 2 × 2 = 8", "5 ^ 2 = 5 × 5 = 25",
+                   "^ は右から計算　2 ^ 3 ^ 2 = 2 ^ 9 = 512", "このゲームでは 0 ^ 0 = 1"],
+           "fac": ["階乗：その数から 1 まで、順にかける計算", "3! = 3 × 2 × 1 = 6", "4! = 4 × 3 × 2 × 1 = 24",
+                   "数が大きいと、答えもすぐに大きな数　10! = 3628800", "0! = 1。このゲームでは、階乗は 12! まで"]},
+    "en": {"btn": ["What is ^", "What is !"],
+           "pow": ["Power · Multiplying the same number again and again. The number after ^ is how many times",
+                   "2 ^ 3 = 2 × 2 × 2 = 8", "5 ^ 2 = 5 × 5 = 25", "^ goes right to left · 2 ^ 3 ^ 2 = 2 ^ 9 = 512", "In this game, 0 ^ 0 = 1"],
+           "fac": ["Factorial · Multiplying every number from it down to 1", "3! = 3 × 2 × 1 = 6", "4! = 4 × 3 × 2 × 1 = 24",
+                   "Bigger numbers grow fast · 10! = 3628800", "0! = 1. Factorials up to 12! in this game"]},
+}
+# 開き具合: [ボタンの aria-expanded 2 つ, 説明が見えているか 2 つ, › の回転（度） 2 つ]
+MORE_STATE = ("(r=>{const b=[...r.querySelectorAll('.hmbtn')],p=b.map(x=>document.getElementById(x.getAttribute('aria-controls')));"
+              "const deg=x=>{const m=new DOMMatrix(getComputedStyle(x.querySelector('.chev')).transform);return Math.round(Math.atan2(m.b,m.a)*180/Math.PI)};"
+              "return [b.map(x=>x.getAttribute('aria-expanded')),p.map(x=>!x.hidden&&x.getBoundingClientRect().height>0),b.map(deg)]})(document.querySelector(%s))")
+
+
+def _press(ui, sel):
+    """本物のマウスの入力（CDP）で、要素の中央を押して離す。押す前に見える所へ送る"""
+    ui.c.ev("document.querySelector(%s).scrollIntoView({block:'center'})" % json.dumps(sel))
+    time.sleep(0.15)
+    x, y = ui.c.ev("(e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})(document.querySelector(%s))" % json.dumps(sel))
+    for t in ("mouseMoved", "mousePressed", "mouseReleased"):
+        ui.c.ws.call("Input.dispatchMouseEvent", {"type": t, "x": x, "y": y, "button": "left", "clickCount": 1})
+    time.sleep(0.35)          # › の回転（0.2 秒）が終わるのを待つ
+
+
+def more_checks(ui, root, scroller, opener, where, on_screen):
+    """root = 遊び方の中身（本編 #help・Web #dhelpbody）、scroller = 縦に動く箱、opener(lang) = 遊び方を開く、
+    where = 計算のきまりの頭の位置の確かめ（JS。ボタンの行が来るべき所なら true）、on_screen = 遊び方のままか（JS）"""
+    R = json.dumps(root)
+    for lang in ("ja", "en"):
+        opener(lang)
+        T = MORE_TEXT[lang]
+        ui.check("%s: 「^ は累乗」「! は階乗」の 2 行は無い（11.18 で消した。辞書のキーも無い）" % lang,
+                 ui.ev("[[...document.querySelectorAll(%s+' > p, '+%s+' > p')].some(p=>/^\\^ (は累乗|is power)|^! (は階乗|is factorial)/.test(p.textContent.trim())),"
+                       "['daily.help_pow_html','daily.help_fac_html'].some(k=>k in STR_CORE.ja||k in STR_CORE.en)]" % (R, R)), [False, False])
+        ui.check("%s: ボタンは 2 つ（%s）で、計算のきまりの頭にある・説明は閉じている・› は右向き" % (lang, "・".join(T["btn"])),
+                 [ui.ev("[...document.querySelectorAll(%s+' .hmbtn')].map(b=>[b.tagName,b.textContent.trim(),b.getAttribute('aria-controls')])" % R),
+                  ui.ev(where), ui.ev(MORE_STATE % R)],
+                 [[["BUTTON", T["btn"][0], "hmp-pow"], ["BUTTON", T["btn"][1], "hmp-fac"]], True,
+                  [["false", "false"], [False, False], [0, 0]]])
+        ui.check("%s: 説明の文（^ とは 5 行・! とは 5 行）" % lang,
+                 ui.ev("['hmp-pow','hmp-fac'].map(id=>[...document.getElementById(id).querySelectorAll('p')].map(p=>p.textContent.trim()))"),
+                 [T["pow"], T["fac"]])
+        # 押すと開き、もう一度押すと閉じる（本物のマウスの入力）。両方を同時に開ける・別の画面へは移らない
+        seq = [("#hm-pow", [["true", "false"], [True, False], [90, 0]], "^ を押すと ^ だけ開き、› が下向き"),
+               ("#hm-fac", [["true", "true"], [True, True], [90, 90]], "! も押すと両方が開いている"),
+               ("#hm-pow", [["false", "true"], [False, True], [0, 90]], "^ をもう一度押すと ^ だけ閉じる"),
+               ("#hm-fac", [["false", "false"], [False, False], [0, 0]], "! をもう一度押すと両方が閉じる")]
+        for sel, want, label in seq:
+            _press(ui, root + " " + sel)
+            ui.check("%s: %s・遊び方のまま（別の画面へ移らない）" % (lang, label), [ui.ev(MORE_STATE % R), ui.ev(on_screen)], [want, True])
+    ui.check("ボタンは囲まない文字のボタン（地は透明・枠なし・13px・700・--paper）で、押せる大きさは 44px 以上。› は --dim",
+             ui.ev("[...document.querySelectorAll(%s+' .hmbtn')].map(b=>{const c=getComputedStyle(b),r=b.getBoundingClientRect();"
+                   "return [c.backgroundColor,['Top','Right','Bottom','Left'].map(s=>c['border'+s+'Width']).join(),c.fontSize,c.fontWeight,"
+                   "c.color===%s('--paper'),r.width>=44&&r.height>=44,getComputedStyle(b.querySelector('.chev')).color===%s('--dim')]})" % (R, V, V)),
+             [["rgba(0, 0, 0, 0)", "0px,0px,0px,0px", "13px", "700", True, True, True]] * 2)
+    ui.ev("document.querySelectorAll(%s+' .hmbtn').forEach(b=>b.click())" % R)
+    ui.check("開いた説明は、左の細い線 1 本（1px・--edge）だけで区切る（地は透明・ほかの枠なし）。文は遊び方の文と同じ（13px・行間 1.75・85%）",
+             ui.ev("[...document.querySelectorAll(%s+' .hmpanel')].map(p=>{const c=getComputedStyle(p),q=getComputedStyle(p.querySelector('p')),"
+                   "o=getComputedStyle(document.querySelector(%s+' > p'));"
+                   "return [c.backgroundColor,c.borderLeftWidth,c.borderLeftColor===%s('--edge'),[c.borderTopWidth,c.borderRightWidth,c.borderBottomWidth].join(),"
+                   "q.fontSize===o.fontSize&&q.lineHeight===o.lineHeight&&q.opacity===o.opacity]})" % (R, R, V)),
+             [["rgba(0, 0, 0, 0)", "1px", True, "0px,0px,0px", True]] * 2)
+    ui.check("説明の中に金も赤も無い",
+             ui.ev("(()=>{const g=%s('--gold'),r=%s('--coral');return [...document.querySelectorAll(%s+' .hmrow *,'+%s+' .hmpanel *')]"
+                   ".filter(e=>{const c=getComputedStyle(e);return [c.color,c.backgroundColor,c.borderLeftColor].some(x=>x===g||x===r)}).length})()" % (V, V, R, R)), 0)
+    for lang in ("ja", "en"):
+        ui.check("辞書（%s）: 説明とボタンの文に、感嘆の「！」「!」（文字のすぐ後の !）と「です」「ます」が無い・タグは _html のキーだけ" % lang,
+                 ui.ev("Object.entries(STR_CORE.%s).filter(([k])=>/^daily\\.help_(pow|fac)_(btn|d\\d_html)$/.test(k))"
+                       ".filter(([k,v])=>/！|[A-Za-z\\u3040-\\u9fff]!|です|ます/.test(v.replace(/<[^>]+>/g,''))||(!k.endsWith('_html')&&/</.test(v))).map(([k])=>k)" % lang), [])
+
+
+def more_fit(ui, root, scroller, opener, size):
+    """両方を開いて、はみ出さない・式は折り返さない・それぞれの説明は 1 画面（縦に動く箱の見えている高さ）に収まる"""
+    R, SC = json.dumps(root), json.dumps(scroller)
+    for lang in ("ja", "en"):
+        opener(lang)
+        ui.ev("document.querySelectorAll(%s+' .hmbtn').forEach(b=>b.click())" % R)
+        time.sleep(0.3)
+        got = ui.ev("(()=>{const sc=document.querySelector(%s),sb=sc.getBoundingClientRect(),bad=[];"
+                    "for(const e of document.querySelectorAll(%s+' .hmrow, '+%s+' .hmrow *, '+%s+' .hmpanel, '+%s+' .hmpanel *')){const r=e.getBoundingClientRect();"
+                    "if(r.width&&(r.left<sb.left-0.5||r.right>sb.right+0.5))bad.push(e.className||e.tagName)}"
+                    "const wrap=[...document.querySelectorAll(%s+' .hmpanel code')].filter(c=>c.getClientRects().length!==1).map(c=>c.textContent);"
+                    "const vis=sc.clientHeight,ps=[...document.querySelectorAll(%s+' .hmpanel')].map(p=>Math.round(p.getBoundingClientRect().height)),"
+                    "row=document.querySelector(%s+' .hmrow').getBoundingClientRect(),fac=document.getElementById('hmp-fac').getBoundingClientRect();"
+                    "return {bad,wrap,vis,ps,both:Math.round(fac.bottom-row.top),sx:sc.scrollWidth>sc.clientWidth,dx:document.documentElement.scrollWidth>innerWidth}})()"
+                    % (SC, R, R, R, R, R, R, R))
+        ui.check("%s・%s: 両方を開いて、横にはみ出さない・式は折り返さない・横に動かない" % (lang, size),
+                 [got["bad"], got["wrap"], got["sx"], got["dx"]], [[], [], False, False])
+        ui.check("%s・%s: 説明は 1 つずつ 1 画面に収まる（^ %dpx・! %dpx。見えている高さ %dpx）・ボタンの行から 2 つの説明の終わりまで %dpx"
+                 % (lang, size, got["ps"][0], got["ps"][1], got["vis"], got["both"]),
+                 [p < got["vis"] for p in got["ps"]], [True, True])
+
+
+
+def _open_help(ui):
+    def f(lang):
+        ui.open(lang=lang)
+        ui.ev("go('help')")
+        time.sleep(0.3)
+    return f
+
+
+def more(ui):
+    """「^ とは」「! とは」（11.18）。ボタンの行は「計算のきまり」の見出しのすぐ後。開いても題の行は上に残る"""
+    where = "document.querySelector('#help h3[data-i18n=\"help.sec_rules\"]').nextElementSibling.classList.contains('hmrow')"
+    more_checks(ui, "#help", "#help", _open_help(ui), where, "SCR==='help'&&!$('help').classList.contains('hide')")
+    more_fit(ui, "#help", "#help", _open_help(ui), ui.viewport)
+    if ui.viewport == "compact":
+        ui.c.metrics(360, 640)
+        try:
+            more_fit(ui, "#help", "#help", _open_help(ui), "360×640")
+            ui.ev("$('help').scrollTop=Math.round(document.getElementById('hmp-fac').offsetTop-60)")
+            time.sleep(0.1)
+            r = ui.ev(TITLE)
+            ui.check("360×640: 両方を開いて送っても、題の行（‹ と題）は上に残り、‹ は本文に重ならない",
+                     [r["top"], r["mid"], r["bg"], r["bad"], r["under"]], [0, True, True, [], True])
+        finally:
+            ui.c.metrics(360, 690)
+    ui.check_no_errors("「^ とは」「! とは」で JS エラー 0")
+
+
 # ── 題の行（9.6）。9.5 までは題が本文と一緒に流れて消え、#app に固定の ＜（#navback）だけが残って本文に重なっていた ──
 # 今のシートで: 題の行の上端とシートの上端の差・＜ と題の行の中心の差・題の行の下地の色が地の色か・
 # ＜ の四角と題の行の帯の上の点で、＜ の次にいちばん上にあるのが題の行か（本文が見えていないか）・本文が題の行の下に入っているか
@@ -374,6 +504,7 @@ def run(ui):
              ui.ev("['#settings h3','#stats h3'].map(s=>{const c=getComputedStyle(document.querySelector(s));return c.fontSize+'/'+c.fontWeight})"),
              ["12px/500", "12px/500"])
     sheet(ui)
+    more(ui)
     title_row(ui, None)
     if ui.viewport == "compact":
         for size in ((360, 640), (390, 844)):

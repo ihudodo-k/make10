@@ -1199,7 +1199,11 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
      変わらないようにするため（D0.26 までは 1 行の文で、幅 360px では「…置きます（設定で」の途中で折り返していた）。どの画面でも、ちょうど 2 行
   3. **手順 2（括弧と正解）**: 金の「10」・式 `( 8 − 7 ) × 5 × 2` の見本（D1.17 で見本の「正解」を消した。盤の実物に合わせた）。
      説明は「括弧の中から先に計算。10 になれば正解」（D1.4）
-  4. `^` は累乗・`0 ^ 0` は 1・`!` は階乗・`0!` は 1 の 4 行（D1.4 から「**^ は累乗**　`3 ^ 4 = 3⁴ = 81`」・「`0 ^ 0 = 1`」・「**! は階乗**　`4! = 4 × 3 × 2 × 1 = 24`」・「`0! = 1`」。3⁴ の 4 は `<sup>`（`#dhelpbody code sup`。式の字の 62%・行の高さは変えない）。`0 ^ 0` と `0!` の行は式だけで、太字の名前は無い）。**`0 ^ 0` の行は D0.27 で足した**（`daily.help_zero_pow_html`）。
+  4. **D1.18 から**: 「^ とは」「! とは」の 2 つのボタン（押すとその場で下に説明が開き、もう一度押すと閉じる。両方を同時に開ける。本編 11.18 と同じ部品・文・動き。
+     文と決まりは GAME-SPEC 7-4「^ とは・! とは」、見た目は DESIGN.md 6-2）と、`0 ^ 0 = 1`・`0! = 1` の 2 行。「^ は累乗」「! は階乗」の行は D1.18 で消した（ユーザーの指示）。
+     開いた大きさ（360×640。日本語・英語とも）: ^ 171px・! 171px（両方でボタンの行から 399px）。カードの中だけが縦に動き、題と × は残る。
+     以下は D1.17 までの形:
+     `^` は累乗・`0 ^ 0` は 1・`!` は階乗・`0!` は 1 の 4 行（D1.4 から「**^ は累乗**　`3 ^ 4 = 3⁴ = 81`」・「`0 ^ 0 = 1`」・「**! は階乗**　`4! = 4 × 3 × 2 × 1 = 24`」・「`0! = 1`」。3⁴ の 4 は `<sup>`（`#dhelpbody code sup`。式の字の 62%・行の高さは変えない）。`0 ^ 0` と `0!` の行は式だけで、太字の名前は無い）。**`0 ^ 0` の行は D0.27 で足した**（`daily.help_zero_pow_html`）。
      置き場所は `^` の行の次 ―― 記号の意味の行のすぐ後に、その記号の特別な場合を置く（`!` の次に `0!` を置いているのと同じ並び）。
      **`!` の行の例は、D0.27 で `3! = 6` から `4! = 4 × 3 × 2 × 1 = 24` に変えた**（掛け算の並びで、階乗が何かを見せる。本編も同じ文）
   5. **ヒント（電球）とギブアップ（旗）の行**。アイコンは本物のボタンの絵柄を写す（絵柄を 2 か所に書かない）。D1.4 から「**ヒント**：共有して獲得。1 日 2 回まで」・「**ギブアップ**：解答例を表示」
@@ -1696,6 +1700,9 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
   | `daily.help_hint_html` | `<b>ヒント</b>：共有して獲得。1 日 2 回まで` | `<b>Hint</b> · Share to get one. Up to 2 a day` |
   | `daily.help_giveup_html` | `<b>ギブアップ</b>：解答例を表示` | `<b>Give up</b> · Shows a solution` |
   | `daily.help_4` | 毎日 0 時に更新（端末時刻） | New puzzle every day at midnight (your local time) |
+
+  - **D1.18 で `daily.help_pow_html`・`daily.help_fac_html` を消し、「^ とは」「! とは」の 12 キーを足した**（`daily.help_pow_btn`・`daily.help_fac_btn`・`daily.help_pow_d1_html`〜`d5_html`・
+    `daily.help_fac_d1_html`〜`d5_html`。本編 11.18 と同じ文。文の一覧は GAME-SPEC 7-4）
 
   - 図の名前（`daily.help_demo1_alt`・`daily.help_demo2_alt`）と、見出し・プライバシーポリシーの文は変えていない
   - 上の表の古い行（16-4 の表と、D0.16・D0.27 の記録）は、当時の文として残す
@@ -2671,6 +2678,8 @@ Web のデイリー（この仕様書の 1〜20 章）とほぼ同じものを�
   アイコンを写す 2 文（`$("hi-hint")…`・`$("hi-giveup")…`。`APP_DAILY_JS_ANON`）・辞書 12 キー（`daily.help_1`・`daily.help_place`・`daily.help_solve`・`daily.help_demo1_alt`・
   `daily.help_demo2_alt`・`daily.help_pow_html`・`daily.help_zero_pow_html`・`daily.help_fac_html`・`daily.help_zero_fac_html`・`daily.help_hint_html`・`daily.help_giveup_html`・`daily.help_4`）を
   1 文字も変えずに写した（台本で、Web のページから文字列のまま取り出した）。形を変えたもの（入れ物が `#dhelpbody` でなく `#help`）は名前を変えた: `#help .hfig .hcap`・`#help p.hico`…・`#help p`
+  - **11.18・D1.18**: 「^ とは」「! とは」の部品（`.hmrow`・`.hmbtn`…`.hmpanel p:last-child` の CSS 8 規則・`helpMore()`・ボタンに付ける 1 文・辞書 12 キー）を足し、
+    `daily.help_pow_html`・`daily.help_fac_html` を消した。`sync` の一覧（`APP_DAILY_CSS`・`REQUIRED_JS`・`REQUIRED_JS_ANON`・`APP_DAILY_KEYS`）も同じに直した
   - **辞書の照合を足した**（9.5。`sync`）: 本編の `STR_APP` のキーのうち、Web の `STR_DAILY` に同じ名前のあるものは、日本語・英語とも同じ文であること・日本語と英語で同じ組であること・
     遊び方で写した 12 キーがそろっていること。8.9〜9.3 で写したキー（`daily.top_date_html` など）も、この照合に入った（食い違いは無かった）
   - 本編だけの行のアイコン（全部消す・デイリーのヒント・統計・共有）は、本編の 1 文で同じように本物のボタンから写す

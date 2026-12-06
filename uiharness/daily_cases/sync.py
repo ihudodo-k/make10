@@ -25,7 +25,7 @@ curExprScale MIN_SCALE applyScale scaleFor fit zoneCalc devSnap layoutZones clos
 captureCloseSet showZones hideZones DEV_CATCH DEV_SWAP buzz lastHot ghost gmove startDrag nearest nearZone
 nearSwap tgt onMove onUp clearAll GHOST_LIFT inkCtx dragBox measureDrag offRow DEV_DEFAULT btnOf btnOff HINT_ROW HINT_GLYPH HINT_TEXT hintExprW
 hintExprScale SHARE_BTN NEXT_BTN pretty ICON_HCLOSE ICON_SHARE toastT dropFacRun pressedBtn pressOff
-RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_BASE sfxKey SFX_TUNE SFX_BRIGHT_MAX sfxOut sfxTune sfxCtx winFx sfxInit sfxVis sfxVoice sfxPlay sfx useHint pressHint tenCtx tenInk tenPlace""".split()
+RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_BASE sfxKey SFX_TUNE SFX_BRIGHT_MAX sfxOut sfxTune sfxCtx winFx sfxInit sfxVis sfxVoice sfxPlay sfx useHint pressHint tenCtx tenInk tenPlace helpMore""".split()
 REQUIRED_JS_ANON = [
     '@document.body.appendChild(ghost);',
     '@$("tray").addEventListener("pointerdown",e=>{',
@@ -41,6 +41,8 @@ REQUIRED_JS_ANON = [
     '@document.addEventListener("pointerdown",e=>{',
     '@document.addEventListener("pointerup",pressOff,true);',
     '@document.addEventListener("pointercancel",pressOff,true);',
+    # 11.18・D1.18: 遊び方の「^ とは」「! とは」
+    '@document.querySelectorAll(".hmbtn").forEach(b=>b.addEventListener("click",()=>helpMore(b)));',
 ]
 MEDIA = "@media (max-height:700px) || "
 WIDE = "@media (min-width:720px) and (min-height:768px) || "      # パソコンの見出し（D0.17。デイリーだけ）
@@ -70,7 +72,10 @@ APP_DAILY_CSS = ["#dgiveup", "#play.dplay", "#play.done .bottom", "#play.done .r
                  ".hd1 .dn0,.hd1 .dn1,.hd1 .ds1", ".hd1 .dn3", ".hd1 .dn0", ".hd1 .dn1", ".hd1 .dn2",
                  ".hd1 .ds1", ".hd1 .dzone", ".hd1 .dhot", ".hd1 .ds1 .dtok", ".hd1 .dghost", ".hd1 .dpick",
                  "@keyframes hd-n0", "@keyframes hd-n1", "@keyframes hd-n2", "@keyframes hd-n3", "@keyframes hd-s1",
-                 "@keyframes hd-zone", "@keyframes hd-hot", "@keyframes hd-tok", "@keyframes hd-ghost", "@keyframes hd-pick"]
+                 "@keyframes hd-zone", "@keyframes hd-hot", "@keyframes hd-tok", "@keyframes hd-ghost", "@keyframes hd-pick",
+                 # 11.18・D1.18（遊び方の「^ とは」「! とは」）
+                 ".hmrow", ".hmbtn", ".hmbtn:active", ".hmbtn .chev", '.hmbtn[aria-expanded="true"] .chev', ".hmpanel", ".hmpanel[hidden]",
+                 ".hmpanel p:last-child"]
 REQUIRED_CSS = [
     ":root", 'body[data-theme="ai"]', "*", "html,body", "body", "#bg", "@keyframes sweep", "#bg.flash",
     "#app", ".bottom", "button", "button:active", ".hide", ".ic", ".top", ".iconbtn", ".iconbtn:active",
@@ -108,7 +113,9 @@ REQUIRED_CSS = [
 # 本編の STR_APP の daily.… のキーは、Web の STR_DAILY に同じキーがあれば、日本語・英語とも同じ文であること（下の照合）。
 # ここに挙げるのは、遊び方（9.5）で写したもの ―― 名前を変えて照合から外れていないことを見る
 APP_DAILY_KEYS = ["daily.help_1", "daily.help_place", "daily.help_solve", "daily.help_demo1_alt", "daily.help_demo2_alt",
-                  "daily.help_pow_html", "daily.help_zero_pow_html", "daily.help_fac_html", "daily.help_zero_fac_html",
+                  "daily.help_zero_pow_html", "daily.help_zero_fac_html",
+                  # 「^ とは」「! とは」（11.18・D1.18。^ は累乗・! は階乗の 2 行は消した）
+                  "daily.help_pow_btn", "daily.help_fac_btn"] + ["daily.help_%s_d%d_html" % (k, i) for k in ("pow", "fac") for i in range(1, 6)] + [
                   "daily.help_hint_html", "daily.help_giveup_html", "daily.help_4"]
 # 本編（アプリ）の中のデイリーが写した、宣言でない文（9.5。遊び方の行のアイコン）
 APP_DAILY_JS_ANON = ['@$("hi-hint").appendChild($("hint").querySelector("svg").cloneNode(true));',

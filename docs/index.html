@@ -514,6 +514,17 @@ body.rings #hint::before{border-color:var(--ring)}
 #help code sup{font-size:.62em;line-height:0;position:relative;top:-.62em;vertical-align:baseline;margin-left:.04em}
 /* 遊び方（9.5。Web のデイリーの遊び方 DAILY-SPEC 13-10 を手本に作り直した）。文の段落は詰めて並べる（Web の #dhelpbody p と同じ 6px）*/
 #help p{margin:0 0 6px}
+/* 「^ とは」「! とは」（11.18・D1.18。本編と Web で同じ文）。囲まない文字のボタン（13px・太字・--paper）と、開くと下を向く ›（--dim）。
+   押せる高さは 44px。開いた説明は、左の細い線 1 本で本文と分ける（面と枠では囲まない。DESIGN.md 6-2）*/
+.hmrow{display:flex;flex-wrap:wrap;column-gap:22px;margin:-4px 0 2px}
+.hmbtn{display:inline-flex;align-items:center;gap:3px;min-height:44px;min-width:44px;padding:0 6px 0 0;background:none;border:0;border-radius:0;
+ color:var(--paper);font-size:13px;font-weight:700;-webkit-tap-highlight-color:transparent}
+.hmbtn:active{opacity:.5}
+.hmbtn .chev{width:14px;height:14px;transition:transform .2s var(--zoneEase)}
+.hmbtn[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.hmpanel{margin:0 0 12px 2px;padding:2px 0 2px 12px;border-left:1px solid var(--edge)}
+.hmpanel[hidden]{display:none}
+.hmpanel p:last-child{margin-bottom:0}
 /* ── 見本の盤（9.5）。ここから @keyframes hd-pick までは、Web のデイリーの遊び方から 1 文字も変えずに写した
    （verify_daily.py の sync が照合する）。説明の文のセレクタ（#help .hfig .hcap）だけは入れ物の名前が違う ── */
 .hfig{position:relative;margin:2px 0 8px;text-align:center}
@@ -980,10 +991,12 @@ button.pressed,[role="button"].pressed{opacity:.5}
       </div>
     <!-- 10.6 で文を短い言い切りに替え、行を減らした（ユーザーの指示。GAME-SPEC 7-4）。^ は右から の行は ^ は累乗 の次 -->
     <h3 data-i18n="help.sec_rules"></h3>
-    <p data-i18n-html="daily.help_pow_html"></p>
+    <!-- 「^ とは」「! とは」（11.18・D1.18）。押すとその場で下に説明が開き、もう一度押すと閉じる。両方を同時に開いてよい。本編と Web で同じ部品 -->
+    <div class="hmrow"><button class="hmbtn" id="hm-pow" aria-expanded="false" aria-controls="hmp-pow"><span data-i18n="daily.help_pow_btn"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="hmbtn" id="hm-fac" aria-expanded="false" aria-controls="hmp-fac"><span data-i18n="daily.help_fac_btn"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="hmpanel" id="hmp-pow" hidden><p data-i18n-html="daily.help_pow_d1_html"></p><p data-i18n-html="daily.help_pow_d2_html"></p><p data-i18n-html="daily.help_pow_d3_html"></p><p data-i18n-html="daily.help_pow_d4_html"></p><p data-i18n-html="daily.help_pow_d5_html"></p></div>
+    <div class="hmpanel" id="hmp-fac" hidden><p data-i18n-html="daily.help_fac_d1_html"></p><p data-i18n-html="daily.help_fac_d2_html"></p><p data-i18n-html="daily.help_fac_d3_html"></p><p data-i18n-html="daily.help_fac_d4_html"></p><p data-i18n-html="daily.help_fac_d5_html"></p></div>
     <p data-i18n-html="help.r1_html"></p>
     <p data-i18n-html="daily.help_zero_pow_html"></p>
-    <p data-i18n-html="daily.help_fac_html"></p>
     <p data-i18n-html="daily.help_zero_fac_html"></p>
     <p data-i18n-html="help.r3_html"></p>
     <p data-i18n="help.r_div"></p>
@@ -1180,7 +1193,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.17";
+const APP_VERSION="11.18";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1392,10 +1405,20 @@ const STR_APP={ja:{
   "daily.help_solve":"括弧の中から先に計算。10 になれば正解",
   "daily.help_demo1_alt":"見本: 8 7 5 2 の、8 と 7 のあいだに − を置く",
   "daily.help_demo2_alt":"見本: ( 8 − 7 ) × 5 × 2 は、括弧の中から計算して 10。正解",
-  "daily.help_pow_html":"<b>^ は累乗</b>　<code>3 ^ 4 = 3<sup>4</sup> = 81</code>",
   "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
-  "daily.help_fac_html":"<b>! は階乗</b>　<code>4! = 4 × 3 × 2 × 1 = 24</code>",
   "daily.help_zero_fac_html":"<code>0! = 1</code>",
+  "daily.help_pow_btn":"^ とは",
+  "daily.help_pow_d1_html":"<b>累乗</b>：同じ数を何回もかける計算。^ の右の数が、かける回数",
+  "daily.help_pow_d2_html":"<code>2 ^ 3 = 2 × 2 × 2 = 8</code>",
+  "daily.help_pow_d3_html":"<code>5 ^ 2 = 5 × 5 = 25</code>",
+  "daily.help_pow_d4_html":"<b>^ は右から計算</b>　<code>2 ^ 3 ^ 2 = 2 ^ 9 = 512</code>",
+  "daily.help_pow_d5_html":"このゲームでは <code>0 ^ 0 = 1</code>",
+  "daily.help_fac_btn":"! とは",
+  "daily.help_fac_d1_html":"<b>階乗</b>：その数から 1 まで、順にかける計算",
+  "daily.help_fac_d2_html":"<code>3! = 3 × 2 × 1 = 6</code>",
+  "daily.help_fac_d3_html":"<code>4! = 4 × 3 × 2 × 1 = 24</code>",
+  "daily.help_fac_d4_html":"数が大きいと、答えもすぐに大きな数　<code>10! = 3628800</code>",
+  "daily.help_fac_d5_html":"<code>0! = 1</code>。このゲームでは、階乗は 12! まで",
   "daily.help_hint_html":"<b>ヒント</b>：共有して獲得。1 日 2 回まで",
   "daily.help_giveup_html":"<b>ギブアップ</b>：解答例を表示",
   "daily.help_4":"毎日 0 時に更新（端末時刻）",
@@ -1563,10 +1586,20 @@ en:{
   "daily.help_solve":"Parentheses first. Make 10 and it's solved",
   "daily.help_demo1_alt":"Example: placing − between 8 and 7 in 8 7 5 2",
   "daily.help_demo2_alt":"Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved",
-  "daily.help_pow_html":"<b>^ is power</b> · <code>3 ^ 4 = 3<sup>4</sup> = 81</code>",
   "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
-  "daily.help_fac_html":"<b>! is factorial</b> · <code>4! = 4 × 3 × 2 × 1 = 24</code>",
   "daily.help_zero_fac_html":"<code>0! = 1</code>",
+  "daily.help_pow_btn":"What is ^",
+  "daily.help_pow_d1_html":"<b>Power</b> · Multiplying the same number again and again. The number after ^ is how many times",
+  "daily.help_pow_d2_html":"<code>2 ^ 3 = 2 × 2 × 2 = 8</code>",
+  "daily.help_pow_d3_html":"<code>5 ^ 2 = 5 × 5 = 25</code>",
+  "daily.help_pow_d4_html":"<b>^ goes right to left</b> · <code>2 ^ 3 ^ 2 = 2 ^ 9 = 512</code>",
+  "daily.help_pow_d5_html":"In this game, <code>0 ^ 0 = 1</code>",
+  "daily.help_fac_btn":"What is !",
+  "daily.help_fac_d1_html":"<b>Factorial</b> · Multiplying every number from it down to 1",
+  "daily.help_fac_d2_html":"<code>3! = 3 × 2 × 1 = 6</code>",
+  "daily.help_fac_d3_html":"<code>4! = 4 × 3 × 2 × 1 = 24</code>",
+  "daily.help_fac_d4_html":"Bigger numbers grow fast · <code>10! = 3628800</code>",
+  "daily.help_fac_d5_html":"<code>0! = 1</code>. Factorials up to 12! in this game",
   "daily.help_hint_html":"<b>Hint</b> · Share to get one. Up to 2 a day",
   "daily.help_giveup_html":"<b>Give up</b> · Shows a solution",
   "daily.help_4":"New puzzle every day at midnight (your local time)",
@@ -42323,6 +42356,14 @@ function winFx(){
   document.querySelectorAll(".tok.op,.tok.fac").forEach((t,i)=>setTimeout(()=>t.classList.add("shine"),120+i*70));
   const b=$("bg");b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash");
 }
+/* 遊び方の「^ とは」「! とは」（11.18・D1.18。本編と Web で同じ文）。押すたびに、すぐ下の説明を開く・閉じる（aria-expanded と hidden）。
+   別の画面へは移らない。両方を同時に開いてよい。遊び方を閉じて開き直しても、開いた形のまま */
+function helpMore(b){
+  const o=b.getAttribute("aria-expanded")!=="true";
+  b.setAttribute("aria-expanded",o?"true":"false");
+  document.getElementById(b.getAttribute("aria-controls")).hidden=!o;
+}
+document.querySelectorAll(".hmbtn").forEach(b=>b.addEventListener("click",()=>helpMore(b)));
 /* 場面の音を鳴らす。設定（G.sfx）がオフ・まだ触っていない・続けて鳴らした直後・つまんだ直後の吸着なら何もしない。振動（G.vib）とは別 */
 function sfx(key){
   if(!G.sfx||!sfxCtx)return false;
