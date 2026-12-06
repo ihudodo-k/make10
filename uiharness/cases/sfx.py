@@ -18,6 +18,8 @@
 - 開発者パネルの効果音の節（11.11 で常設）: 場面ごとの案のボタンと「なし」・鳴らす・音量・今の案の 1 行・既定値に戻す。
   差し替えるの「置くと同じ」は、そのとき「置く」で選んでいる案を鳴らす（「置く」を変えるとついてくる）。
   開発者でない人は、保存に案があっても既定の音。古い保存データ（効果音のキーが無い・範囲の外・数でない）でも壊れない
+- 全部消す（11.23・D1.21。clear_checks()）: #clear を押して式が実際に空になったときだけ鳴る・空のとき・タップ配置で選んでいるだけのときは鳴らない・
+  「なし」・設定オフで声を作らない。パネルの行（案 5 つと「なし」）・鳴らすボタン・1 行の書き出し・古い保存データ（sfxClear が無い）
 Web のデイリーは verify_daily.py のケース sfx が、同じ道具で見る（設定の行は Web の設定）。
 """
 import hashlib
@@ -63,10 +65,19 @@ SOUNDING = sorted(SCENES)          # 鳴らす関数を呼ぶ場面（11.11 か�
 COUNTS = {"pick": 6, "hover": 4, "drop": 5, "remove": 4, "swap": 5, "win": 11, "hint": 4, "deny": 4}
 # 既定の案の番号（並びの中の位置）と名前（11.13。番号がこの名前の案を指すことは、パネルの行の名前で見る）
 DEFAULTS = {"pick": (4, "短い木の粒"), "hover": (3, "なし"), "drop": (3, "乾いたクリック"), "remove": (1, "息のような音"),
-            "swap": (3, "置くと同じ"), "win": (4, "低いマリンバ"), "hint": (1, "柔らかい高い音"), "deny": (2, "低い 2 回")}
+            "swap": (3, "置くと同じ"), "win": (4, "低いマリンバ"), "hint": (1, "柔らかい高い音"), "deny": (2, "低い 2 回"),
+            "clear": (2, "木の粒が 3 つ下がる")}
+# 開発者パネルの行（11.23 から 9 つ。全部消すは #clear を押したときに鳴る。scenes() の 8 つの場面と FP_1111 の記録には入れない）
+PANEL = SCENES + ["clear"]
+PCOUNTS = dict(COUNTS, clear=6)
+PANEL_LABEL = ["つまむ", "枠に吸着", "置く", "外す", "差し替える", "正解（いつも段階 3）", "ヒントを開く", "押せない記号", "全部消す"]
+# 全部消すの声（11.23。ゲームの表は読まない）: C 木の粒が 3 つ下がる（既定。高さ 0.82 倍）・A 短く下がるスッ（全体の調整なし）
+CLEAR_C = [["noise", "bandpass", 3000 * P], ["noise", "bandpass", 2300 * P], ["noise", "bandpass", 1700 * P]]
+CLEAR_A = [["sine", 700]]
 # 今の案の 1 行の既定（11.13 でユーザーが決めた。開発者パネルの書き出しの 1 行のまま）
+# 11.23: 全部消す（sfxClear）を足した。既定は C 木の粒が 3 つ下がる（2）
 LINE0 = ("sfxVol:100 sfxPitch:0.82 sfxBright:20000 sfxLen:0.95 sfxSub:100 "
-         "sfxPick:4 sfxHover:3 sfxDrop:3 sfxRemove:1 sfxSwap:3 sfxWin:4 sfxHint:1 sfxDeny:2")
+         "sfxPick:4 sfxHover:3 sfxDrop:3 sfxRemove:1 sfxSwap:3 sfxWin:4 sfxHint:1 sfxDeny:2 sfxClear:2")
 DEFAULT_DV = {k: (float(v) if "." in v else int(v)) for k, v in (x.split(":") for x in LINE0.split())}
 # 11.11 の音の値（音量 40%・全体の調整なし）。これを入れると 11.11 と同じ記録（FP_1111）になる
 NEUTRAL = "sfxVol:40,sfxPitch:1,sfxBright:20000,sfxLen:1,sfxSub:0"
@@ -76,6 +87,58 @@ DROP_B = ["sine", 1320]                    # 置く B ガラスの軽い音
 REMOVE_A = [["sine", 620]]                 # 外す A 下がるスッ
 WIN_A = [["sine", 523.25], ["sine", 659.25], ["sine", 783.99], ["sine", 1046.5]]   # 正解 A マリンバ風の和音（段階 3）
 WIN_DEEP = [["sine", 110], ["sine", 164.81], ["sine", 220], ["sine", 440]]   # 正解 J 深い一音（段階 3）
+
+
+def clear_checks(ui, where):
+    """全部消す（#clear）の効果音（11.23・D1.21。本編・Web 共通）。開発者でない人（DEV_DEFAULT）の音で見る。
+    置いた記号があって式が実際に空になったときだけ鳴る・空のときは鳴らない（タップ配置で記号を選んでいるだけのときも）・
+    タップ配置でも同じ・「なし」で鳴らない・設定オフで声を作らない。#clear は本物のマウスで押す"""
+    ui.ev(FAKE)
+    ui.ev("sfxCtx=new AudioContext()")
+    ui.ev(PLACE)
+    p = Pointer(ui, "mouse")
+
+    def press():
+        x, y = center(ui, "#clear")
+        ui.ev("sfxLast={};__sfxCalls.length=0;__au.nodes=0")
+        take(ui)
+        p.press(x, y)
+        p.release()
+        time.sleep(0.15)
+        return [take(ui), ui.ev("__toks()"), "clear" in ui.ev("__sfxCalls")]
+
+    def place():
+        ui.ev("__place('8+842')")
+        time.sleep(0.3)
+
+    place()
+    ui.check("%s全部消す: 置いた記号があるとき #clear を押すと、式が空になり、既定の音（C 木の粒が 3 つ下がる）が鳴る" % where,
+             press(), [CLEAR_C, "nnnn", True])
+    ui.check("%s全部消す: 何も置いていないとき（数字だけ）に押しても鳴らない（鳴らす関数も呼ばない）" % where, press(), [[], "nnnn", False])
+    # タップ配置: 記号を選んでいるだけでは鳴らない・置いた記号があれば鳴る
+    ui.ev("tapMode=true;held=null")
+    x, y = center(ui, "#tray .chip[data-op='%s']" % free_op(ui))
+    p.press(x, y)
+    p.release()
+    time.sleep(0.1)
+    held = ui.ev("held!==null")
+    ui.check("%s全部消す（タップ配置）: 記号を選んでいるだけ（式は数字だけ）なら鳴らず、選んだ記号は放す" % where,
+             [held] + press() + [ui.ev("held")], [True, [], "nnnn", False, None])
+    place()
+    ui.check("%s全部消す（タップ配置）: 置いた記号があれば鳴る" % where, press(), [CLEAR_C, "nnnn", True])
+    ui.ev("tapMode=false;held=null")
+    # 「なし」
+    ui.ev("window.__sc=DEV_DEFAULT.sfxClear;DEV_DEFAULT.sfxClear=%d" % (PCOUNTS["clear"] - 1))
+    place()
+    got = press()
+    ui.check("%s全部消す: 案が「なし」なら、式は空になるが声（ノード）を作らない" % where, [got, ui.ev("__au.nodes")], [[[], "nnnn", True], 0])
+    ui.ev("DEV_DEFAULT.sfxClear=__sc")
+    # 設定オフ
+    ui.ev("G.sfx=false")
+    place()
+    got = press()
+    ui.check("%s全部消す: 設定の効果音がオフなら、式は空になるが声（ノード）を作らない" % where, [got, ui.ev("__au.nodes")], [[[], "nnnn", True], 0])
+    ui.ev("G.sfx=true")
 
 
 def take(ui):
@@ -324,6 +387,11 @@ def run(ui):
     ui.solve(wait=0.4)
     ui.check("AudioContext が無いブラウザー: 触っても作らず、音なしで動く（正解まで）", [ui.ev("sfxCtx"), ui.text("eq")], [None, "10"])
     ui.check_no_errors("AudioContext が無くても JS エラー 0")
+    # 全部消す（11.23）
+    ui.open({"ci": 0, "cleared": 0})
+    ui.ev("go('home');start('free')")
+    clear_checks(ui, "")
+    ui.check_no_errors("全部消すの音で JS エラー 0")
     dev_panel(ui)
     tune(ui)
     ui.check_no_errors("JS エラー 0")
@@ -345,17 +413,17 @@ def dev_panel(ui):
     rows = ui.ev("[...document.querySelectorAll('#dv-sfxrows > .dv')].map(r=>[r.querySelector('span').textContent,"
                  "[...r.querySelectorAll('button[data-sfx]')].map(b=>b.textContent),r.querySelectorAll('button[data-sfxplay]').length,"
                  "[...r.querySelectorAll('button')].filter(b=>/段階/.test(b.textContent)).length])")
-    ui.check("パネル: 効果音の節があり、題は「効果音」（撤去の文言なし）・8 つの場面の行",
-             [ui.ev("document.querySelector('[data-sec=\"sfx\"]').lastChild.textContent.trim()"), len(rows)], ["効果音", 8])
+    ui.check("パネル: 効果音の節があり、題は「効果音」（撤去の文言なし）・9 つの場面の行（11.23 で全部消すを足した）",
+             [ui.ev("document.querySelector('[data-sec=\"sfx\"]').lastChild.textContent.trim()"), len(rows)], ["効果音", 9])
     ui.check("パネル: 場面ごとの案の数（最後は「なし」）・鳴らすボタンは 1 つ・段階のボタンは無い",
-             [[len(r[1]), r[1][-1], r[2], r[3]] for r in rows], [[COUNTS[k], "なし", 1, 0] for k in SCENES])
+             [[len(r[1]), r[1][-1], r[2], r[3]] for r in rows], [[PCOUNTS[k], "なし", 1, 0] for k in PANEL])
     ui.check("パネル: 既定の案の名前（今の音）",
              [r[0] for r in rows],
-             ["%s：%s（既定）" % (lbl, DEFAULTS[k][1]) for k, lbl in zip(SCENES, ["つまむ", "枠に吸着", "置く", "外す", "差し替える", "正解（いつも段階 3）", "ヒントを開く", "押せない記号"])])
+             ["%s：%s（既定）" % (lbl, DEFAULTS[k][1]) for k, lbl in zip(PANEL, PANEL_LABEL)])
     ui.check("パネル: 既定の案に輪・音量 100%・今の案の 1 行（ユーザーが決めた 1 行のまま）",
              [ui.ev("[...document.querySelectorAll('#dv-sfxrows button[data-sfx]')].filter(b=>b.style.outline).map(b=>b.dataset.sfx+b.dataset.i)"),
               ui.ev("$('dv-sfxVol').value"), ui.ev("$('dv-sfxVol-v').textContent"), ui.ev("$('dv-sfxline').value")],
-             [["%s%d" % (k, DEFAULTS[k][0]) for k in SCENES], "100", "100%",
+             [["%s%d" % (k, DEFAULTS[k][0]) for k in PANEL], "100", "100%",
               LINE0])
     # ここからは案の選び方を見るので、全体の調整を 11.11 の値（高さ 1・長さ 1・低音の厚み 0）にしておく
     ui.ev("G.devVars={...DEV_DEFAULT,...(G.devVars||{}),sfxPitch:1,sfxLen:1,sfxSub:0}")
@@ -367,6 +435,12 @@ def dev_panel(ui):
              [snd, ui.ev("G.devVars.sfxRemove"), ui.ev("JSON.parse(localStorage.getItem('make10.progress.v4')).devVars.sfxRemove")],
              [REMOVE_A, 0, 0])
     ui.check("パネル: 選んだ案が、場面で鳴る（sfx('remove')）", dev_sound(ui, "sfxLast={};sfx('remove')"), REMOVE_A)
+    # 全部消す（11.23）: 案のボタンで鳴らして選ぶ・鳴らすボタン・場面（sfx('clear')）
+    snd = dev_sound(ui, btn % ("clear", 0))
+    ui.check("パネル: 全部消すの案のボタン（A 短く下がるスッ）で、その案を鳴らして選ぶ・鳴らすボタンと場面でも同じ声",
+             [snd, ui.ev("G.devVars.sfxClear"), dev_sound(ui, play % "clear"), dev_sound(ui, "sfxLast={};sfx('clear')")],
+             [CLEAR_A, 0, CLEAR_A, CLEAR_A])
+    ui.check("パネル: 全部消すは 1 行の書き出しの最後（sfxClear:0）", ui.ev("$('dv-sfxline').value.endsWith(' sfxDeny:2 sfxClear:0')"), True)
     ui.check("パネル: 正解は鳴らすボタン 1 つで、段階 3 の声（深い一音を選ぶ）",
              [dev_sound(ui, btn % ("win", 9)), dev_sound(ui, play % "win"), dev_sound(ui, "sfxLast={};sfx('win')")], [WIN_DEEP, WIN_DEEP, WIN_DEEP])
     # 置くと同じ
@@ -380,10 +454,10 @@ def dev_panel(ui):
              [dev_sound(ui, "sfxLast={};sfx('swap')"), ui.ev("sfxLast={};sfx('swap')")], [[], False])
     # なし
     ui.ev("__au.nodes=0")
-    for k in ("pick", "hint", "deny"):
-        ui.ev(btn % (k, COUNTS[k] - 1))
-    ui.check("「なし」を選んだ場面は、声（ノード）を作らない（つまむ・ヒント・押せない記号）",
-             [ui.ev("sfxLast={};[sfx('pick'),sfx('hint'),sfx('deny')]"), ui.ev("__au.nodes"), take(ui)], [[False, False, False], 0, []])
+    for k in ("pick", "hint", "deny", "clear"):
+        ui.ev(btn % (k, PCOUNTS[k] - 1))
+    ui.check("「なし」を選んだ場面は、声（ノード）を作らない（つまむ・ヒント・押せない記号・全部消す）",
+             [ui.ev("sfxLast={};[sfx('pick'),sfx('hint'),sfx('deny'),sfx('clear')]"), ui.ev("__au.nodes"), take(ui)], [[False, False, False, False], 0, []])
     # 音量
     ui.ev("$('dv-sfxVol').value=0;$('dv-sfxVol').dispatchEvent(new Event('input'))")
     ui.ev(btn % ("hint", 1))
@@ -410,9 +484,9 @@ def dev_panel(ui):
     # 既定値に戻す
     ui.ev("$('dv-reset').click()")
     ui.check("既定値に戻すと、効果音も既定の案と音量 100% に戻る",
-             [ui.ev("['sfxVol','sfxPick','sfxHover','sfxDrop','sfxRemove','sfxSwap','sfxWin','sfxHint','sfxDeny'].map(k=>G.devVars[k])"),
+             [ui.ev("['sfxVol','sfxPick','sfxHover','sfxDrop','sfxRemove','sfxSwap','sfxWin','sfxHint','sfxDeny','sfxClear'].map(k=>G.devVars[k])"),
               ui.ev("$('dv-sfxline').value")],
-             [[100, 4, 3, 3, 1, 3, 4, 1, 2], LINE0])
+             [[100, 4, 3, 3, 1, 3, 4, 1, 2, 2], LINE0])
     ui.ev("devPanelShow(false)")
     # 古い保存データ: 効果音のキーが無い（11.6〜11.10）・範囲の外・数でない
     for label, dv in (("効果音のキーが無い（11.6〜11.10）", {"dur": 300, "tenScale": 2.8}),
@@ -424,10 +498,12 @@ def dev_panel(ui):
         got = [dev_sound(ui, "sfxLast={};sfx('%s')" % k) for k in ("deny", "win", "pick")]
         if label.startswith("効果音のキーが無い"):
             ui.check("古い保存データ（%s）: 既定の音で鳴る" % label, got, [EXPECT["deny"], WIN[3], WOOD])
+            ui.check("古い保存データ（%s。全部消すの sfxClear も無い。11.22 まで）: 壊れず、全部消すは既定の案（C）で鳴る" % label,
+                     [ui.ev("G.devVars.sfxClear"), dev_sound(ui, "sfxLast={};sfx('clear')")], [2, CLEAR_C])
         else:
             ui.check("古い保存データ（%s）: 壊れず、数でない値は既定（音量 100・つまむ 短い木の粒）、範囲の外の番号は端の案（押せない記号 99 → なし・正解 -3 → 最初の案）" % label,
                      [got, ui.ev("[G.devVars.sfxVol,G.devVars.sfxPick]"), ui.ev("devPanelShow(true),$('dv-sfxrows').children.length")],
-                     [[[], WIN_A, WOOD], [100, 4], 8])
+                     [[[], WIN_A, WOOD], [100, 4], 9])
             ui.ev("devPanelShow(false)")
 
 

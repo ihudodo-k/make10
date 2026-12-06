@@ -14,7 +14,7 @@ import time
 
 from uiharness import daily_ui as dui
 from uiharness.cases.origin_zone import PLACE
-from uiharness.cases.sfx import FAKE, common, default_fp
+from uiharness.cases.sfx import FAKE, clear_checks, common, default_fp
 
 NAME = "効果音（本編と同じ音）"
 
@@ -47,6 +47,10 @@ def run(ui):
     common(ui, solve, hint, "デイリー ", toggle, fresh)
     ui.check("デイリー: 開発者パネルが無く、既定の音（DEV_DEFAULT。本編と同じ文）", ui.ev("[typeof renderSfxDev,G.devVars,DEV_DEFAULT.sfxWin,DEV_DEFAULT.sfxSwap]"),
              ["undefined", None, 4, 3])
+    # 全部消す（D1.21。本編 11.23 と同じ確かめ）
+    prep(start)
+    clear_checks(ui, "デイリー ")
+    ui.check_no_errors("デイリー: 全部消すの音で JS エラー 0")
     # 全体の調整（D1.13）: Web は開発者パネルが無く、いつも既定（D1.14 からユーザーが決めた値。正解の音は元のまま）
     prep(start)
     default_fp(ui, "デイリー ")
