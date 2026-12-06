@@ -804,10 +804,10 @@ button.pressed,[role="button"].pressed{opacity:.5}
 /* 解いた後の並びが画面に収まらない低い画面だけ、列の中を縦に動かせる（Web の 13-5 と同じ考え）*/
 #app.dscroll{overflow-y:auto}
 /* ギブアップの確認（ヒントの箱の場所に出す。本編はポップアップを持たないので、箱の形にした。21-2）*/
-#gubox .hbody{justify-content:flex-start;padding-left:4px}
-#gubox .gub{flex:0 0 auto;height:var(--hintBtnH);min-width:64px;padding:0 10px;font-size:13px;font-weight:700;
+#gubox .hbody,#hcbox .hbody{justify-content:flex-start;padding-left:4px}
+#gubox .gub,#hcbox .gub{flex:0 0 auto;height:var(--hintBtnH);min-width:64px;padding:0 10px;font-size:13px;font-weight:700;
  background:none;border:0;border-radius:0;color:var(--paper)}
-#gubox .gub:active{background:none;opacity:.6}
+#gubox .gub:active,#hcbox .gub:active{background:none;opacity:.6}
 @media (max-height:700px){
   .rcol .rv{height:30px}
   .rcol .rv b{font-size:22px;line-height:30px}
@@ -894,6 +894,8 @@ button.pressed,[role="button"].pressed{opacity:.5}
         <div class="hintbox" id="hintbox"></div>
         <!-- デイリーのギブアップの確認（8.9）。中身は dlyGuShow() が組む -->
         <div class="hintbox" id="gubox" role="alertdialog"></div>
+        <!-- ヒントを使う前の確認（11.20）。中身は hcAsk() が組む。形はギブアップの確認と同じ -->
+        <div class="hintbox" id="hcbox" role="alertdialog"></div>
       </div>
       <div class="trayrow">
         <span id="trayhead" data-i18n="tray.head_drag"></span>
@@ -962,6 +964,8 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <button class="toggle" id="t-sfx"><span data-i18n="settings.sfx"></span><span class="sw"></span></button>
       <button class="toggle" id="t-fx"><span data-i18n="settings.fx"></span><span class="sw"></span></button>
       <button class="toggle" id="t-tap"><span data-i18n="settings.tap"></span><span class="sw"></span></button>
+      <!-- ヒント前の確認（11.20）。オンなら、ヒントを 1 つ使う前に「ヒントを開きますか？」を出す -->
+      <button class="toggle" id="t-hconf"><span data-i18n="settings.hconf"></span><span class="sw"></span></button>
     </div>
     <h3 data-i18n="settings.sec_other"></h3>
     <div class="group">
@@ -1196,7 +1200,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.19";
+const APP_VERSION="11.20";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1374,6 +1378,9 @@ const STR_APP={ja:{
   "settings.sfx":"効果音",
   "settings.fx":"正解の演出",
   "settings.tap":"タップで配置",
+  "settings.hconf":"ヒント前の確認",
+  "hint.confirm_first":"ヒントを開きますか？",
+  "hint.confirm_next":"次のヒントを開きますか？",
   "settings.sec_other":"その他",
   "settings.help":"遊び方",
   "settings.stats":"統計",
@@ -1555,6 +1562,9 @@ en:{
   "settings.sfx":"Sound effects",
   "settings.fx":"Solve animation",
   "settings.tap":"Tap to place",
+  "settings.hconf":"Confirm before hints",
+  "hint.confirm_first":"Open a hint?",
+  "hint.confirm_next":"Open the next hint?",
   "settings.sec_other":"Other",
   "settings.help":"How to play",
   "settings.stats":"Stats",
@@ -41578,7 +41588,7 @@ const shareText=p=>t("share.text",{code:codeOf(p)});
 
 /* ═══ 進捗（端末に保存） ═══ */
 const SAVE_KEY="make10.progress.v4";
-const G={ci:0,cleared:0,tap:false,fact:false,vib:true,sfx:true,fx:true,easy:false,theme:'ai',
+const G={ci:0,cleared:0,tap:false,fact:false,vib:true,sfx:true,fx:true,hconf:true,easy:false,theme:'ai',
   stats:{n:0,sec:0,band:{}},hist:[],seen:[],swap:{},chalDone:[],
   // 挑戦モードで「出題した」問題のコード。クリアしたかは問わない。chalDone（クリア済み）
   // と同じ形の配列。抽選はこちらを除外するので、解かずに送った問題も二度は出ない
@@ -41612,7 +41622,7 @@ function load(){
     if(s&&typeof s.ci==="number"){
       G.ci=s.ci|0; G.cleared=s.cleared|0; G.tap=!!s.tap; G.fact=!!s.fact;
       // 効果音（11.5）が無い保存データはオン
-      G.vib=s.vib!==false; G.sfx=s.sfx!==false; G.fx=s.fx!==false; G.easy=!!s.easy; G.dev=!!s.dev; if(s.theme)G.theme=s.theme;
+      G.vib=s.vib!==false; G.sfx=s.sfx!==false; G.fx=s.fx!==false; G.hconf=s.hconf!==false; G.easy=!!s.easy; G.dev=!!s.dev; if(s.theme)G.theme=s.theme;
       // 9.8 で「いちばん速かった」を消した。統計の best は読み捨てる（次の save() で JSON からも消える）
       if(s.stats&&typeof s.stats==='object'){const {best,...r}=s.stats;Object.assign(G.stats,r)}
       // 8.7 で点数を消した。履歴の行の点数 p と星 st は読み捨てる。最高点 best と
@@ -42576,6 +42586,7 @@ $("expr").addEventListener("pointerdown",facPick,true);
 function win(){
   if(!solved)return;              // 別の問題へ移った後に発火した予約は無効
   winFx();                         // 光り方（11.14。段階によらず同じ。本編の中のデイリーも）
+  hcHide();                        // 解けたらヒントの確認は閉じる（11.20）
   // デイリー（8.9）は本編の記録に数えない ―― 進み・累計・挑戦の解放・ヒントの残数・統計は動かさない（DAILY-SPEC 21-2）
   if(MODE==="daily"){dlySolved();return}
   // ヒントの箱を開いたまま正解したら閉じる（6.4）。win() の始め（正解が決まって 0.26 秒後）に、× と同じく
@@ -42652,6 +42663,7 @@ function pmodeText(mode){
   return "";
 }
 function loadPuzzle(p){
+  hcHide();                         // ヒントの確認は前の問題のもの（11.20）
   // 出題済みを積むのはここ。読み込んだ＝表示した以上は出題済みとする（クリアは問わない）。
   // 問題を読む経路（開始・つぎへ・べつの問題・共有）はすべてここを通るので、
   // 1 箇所で足りる
@@ -42744,6 +42756,7 @@ function go(s){
   SCR=s;
   for(const k of SCREENS){const el=$(k); if(el)el.classList.toggle("hide",k!==s)}
   if(s!=="play")hideWin();   // 画面を離れたら正解カードは必ず隠す
+  hcHide();                  // ヒントの確認も（11.20）
   /* 左上＝戻る、右上＝設定。役割は固定で、出すか出さないかだけを切り替える（5.1）。
      - ホーム    : 左なし（戻る先が無い）／右に三本線
      - 問題画面  : .top の中の #back と #menu が担うので、どちらも出さない
@@ -42774,6 +42787,7 @@ function enterPlay(){
   if(MODE==="daily"&&PUZZLE){dlyWatch();if(dayRecord())dlyShowResult(false)}
 }
 function goBack(){
+  if(hcOpen()){hcHide();return}       // ヒントの確認が出ている: 閉じるだけ（11.20）
   if(SCR==="play"){go("home");return}
   if(SCR==="settings"){go(retScr);return}
   if(SCR==="dailystats"){go("play");return}       // デイリーの統計（9.0）は問題の画面から開く
@@ -42916,6 +42930,7 @@ function renderSettings(){
   $("t-vib").classList.toggle("on",G.vib);
   $("t-sfx").classList.toggle("on",G.sfx);
   $("t-fx").classList.toggle("on",G.fx);
+  $("t-hconf").classList.toggle("on",G.hconf);
   $("t-tap").classList.toggle("on",G.tap);
   // 言語の名前は、どの言語のときも自分の言葉（日本語 / English）。自動は、今どちらになっているかを括弧で出す（7.7）
   const names={ja:t("settings.lang_ja"),en:t("settings.lang_en")};
@@ -42954,7 +42969,8 @@ $("t-easy").onclick=()=>{G.easy=!G.easy;save();renderSettings();playDirty=true};
 // オンにしたときだけ振動し、オフにしたときは振動しない）
 $("t-vib").onclick=()=>{G.vib=!G.vib;save();renderSettings()};
 $("t-sfx").onclick=()=>{G.sfx=!G.sfx;save();renderSettings()};   // 効果音（11.5）。振動とは別
-$("t-fx").onclick=()=>{G.fx=!G.fx;save();renderSettings()};      // 正解の演出（11.14）。光り方だけ。振動・効果音とは別
+$("t-fx").onclick=()=>{G.fx=!G.fx;save();renderSettings()};
+$("t-hconf").onclick=()=>{G.hconf=!G.hconf;save();renderSettings()};   // ヒント前の確認（11.20）      // 正解の演出（11.14）。光り方だけ。振動・効果音とは別
 // タップ配置を切ったら、選んでいた記号を放す（8.2）。切った後はドラッグの操作なので、選んだままの記号は
 // 外せなくなる（同じ記号を押してもドラッグが始まるだけ）。盤は、戻ったときに playDirty で描き直す
 // （選ばれた見た目と、置き場所の枠が消える）。オンにするときは何も変えない
@@ -43688,8 +43704,31 @@ function showHint(){
    - 箱が閉じていて、この問題で 1 つ以上見ている → 閉じる直前の段階を無料でもう一度出す
    - 箱が開いている、または 1 つも見ていない → 未到達の段階へ進む（そこでだけ 1 消費）
    - 開いていて 3 まで到達済み → 表示中の段階によらず何も起きない（無効の色。renderHintStock）*/
+/* ヒントを使う前の確認（11.20。GAME-SPEC 6 章）。設定「ヒント前の確認」（G.hconf。既定オン）がオンなら、残数を 1 つ使う直前にだけ、
+   ヒントの箱の場所に「ヒントを開きますか？」（2 段階目からは「次のヒントを開きますか？」）と はい・いいえ を出す。
+   はいで今までどおり開いて 1 つ使う。いいえ・カードの外を押す・戻る操作・画面や問題が変わる では何も使わずに閉じる。
+   確認が出ている間に丸ボタンをもう一度押すと、閉じるだけ（2 回押しで開かない）。使わない操作（見返し・‹ ›・× ・全解答）と残数 0 では出さない */
+var hcYes=null;                 // var: go() から読み込みの途中でも呼ばれるので（let だと宣言の前に触れて止まる）
+const hcOpen=()=>$("hcbox").classList.contains("show");
+function hcAsk(msg,yes){
+  dlyGuHide();
+  const b=$("hcbox");hcYes=yes;
+  b.innerHTML=`<div class="hintrow"><span class="hbody"><span class="hbin">${msg}</span></span>`+
+    `<button class="gub" id="hc-yes">${t("daily.yes")}</button><button class="gub" id="hc-no">${t("daily.no")}</button></div>`;
+  b.classList.add("show");
+  $("hc-yes").onclick=()=>{const f=hcYes;hcHide();if(f)f()};
+  $("hc-no").onclick=()=>hcHide();
+}
+function hcHide(){const b=$("hcbox");hcYes=null;if(!b.classList.contains("show"))return;b.classList.remove("show");b.innerHTML=""}
+// カードの外を押したら、何も使わずに閉じる（丸ボタンは下の聞き手で閉じるので除く）
+document.addEventListener("pointerdown",e=>{if(hcOpen()&&!$("hcbox").contains(e.target)&&!$("hint").contains(e.target))hcHide()},true);
 $("hint").onclick=()=>{
   if(MODE==="daily")return;           // デイリー（9.1）は pressHint()（下の聞き手）
+  if(hcOpen()){hcHide();return}        // 確認が出ている: 閉じるだけ（11.20）
+  hintPress(false);
+};
+/* ok = 確認の「はい」から来た（もう聞かない）*/
+function hintPress(ok){
   if(hintLv===0&&hintReached()){sfx("hint");hintSet(hintAgainLv());return}   // 消費しない
   if(hintSpent())return;               // 3 まで到達済みで開いている。1・2 を表示中でも何もしない
   const next=hintNextLv();             // 未到達へ進む（到達 2・表示 1 なら 3 へ）
@@ -43700,12 +43739,13 @@ $("hint").onclick=()=>{
       $("sub").textContent=t("read.no_hint");
       return;
     }
+    if(G.hconf&&!ok){hcAsk(next===1?t("hint.confirm_first"):t("hint.confirm_next"),()=>hintPress(true));return}   // 使う前に確認（11.20）
     G.hintStock--;
     G.hints[codeOf(cur)]=next;         // 端末に残す。解き直しても見返しは無料
     save();
   }
   sfx("hint");hintSet(next);
-};
+}
 $("codego").onclick=()=>{
   const raw=$("codein").value.trim();
   if(devCode(raw))return;
@@ -43981,7 +44021,7 @@ function dlyGiveUp(){
 }
 /* ギブアップの確認。ヒントの箱の場所に「ギブアップしますか？」と はい・いいえ（21-2）*/
 function dlyGuShow(){
-  hintBox(null);
+  hintBox(null);hcHide();
   const b=$("gubox");
   b.innerHTML=`<div class="hintrow"><span class="hbody"><span class="hbin">${t("daily.giveup_confirm")}</span></span>`+
     `<button class="gub" id="gu-yes">${t("daily.yes")}</button><button class="gub" id="gu-no">${t("daily.no")}</button></div>`;
@@ -44227,7 +44267,14 @@ async function doShare(fromLock){
   else{if(hintShown==="lock")hintBox(null);drawHintBtn()}
 }
 /* 丸ボタン: デイリーの間だけ Web の pressHint()。本編の問題では本編の押下（$("hint").onclick）が働く */
-$("hint").addEventListener("click",()=>{if(dlyOn())pressHint()});
+/* 11.20: 使う（useHint へ進む）ときだけ、先に確認を出す。共有して知らせの箱から開くとき（doShare）は、共有したこと自体が選んだ操作なので聞かない */
+const dlyHintUses=()=>playing()&&hintLeft()>0&&!(hintShown===null&&hintUsed>0);
+$("hint").addEventListener("click",()=>{
+  if(!dlyOn())return;
+  if(hcOpen()){hcHide();return}
+  if(G.hconf&&dlyHintUses())hcAsk(hintUsed?t("hint.confirm_next"):t("hint.confirm_first"),()=>{if(dlyOn()&&dlyHintUses())pressHint()});
+  else pressHint();
+});
 $("rshare-ic").innerHTML=ICON_SHARE;
 $("rshare").onclick=()=>doShare(false);
 /* ── デイリー: みんなの結果（9.2。DAILY-SPEC 17 章・21-5。名前のある文は Web から 1 文字も変えずに写した）──

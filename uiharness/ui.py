@@ -98,7 +98,7 @@ class UI:
         self.case = ""
 
     # ── 開く ───────────────────────────────────────────────
-    def open(self, save=None, lang="ja", nav=None, daily=None, keep_daily=False, now=None, agg=None):
+    def open(self, save=None, lang="ja", nav=None, daily=None, keep_daily=False, now=None, agg=None, hconf=False):
         """保存データを仕込んでから開き直す。save=None なら保存データ無し。
 
         lang … 表示する言語を ?lang= で固定する（7.6）。**既定は日本語に固定** ―― ケースの期待値は
@@ -109,7 +109,10 @@ class UI:
                None なら消して開く。keep_daily=True なら消さずに、前に開いたときの保存のまま開く
         now  … 端末の時計をこの時刻（1970 年からのミリ秒）から進める（8.9。None なら本物の時計）
         agg  … 集計のサーバーの返事 {"status": 200, "body": {…}}（9.2）。None なら通信できないときと同じに失敗する。
-               要求は送らずに window.__AGG に溜まる"""
+               要求は送らずに window.__AGG に溜まる
+        hconf … ヒント前の確認（11.20。G.hconf）。**既定は False** ―― 開いた後に G.hconf=false にする（保存はしない）。
+               ほかのケースは丸ボタンを押してすぐヒントが開く前提で書いてあるため。None なら保存のまま（既定はオン）。
+               確認そのものを見るケース（hint_confirm）だけが None で開く"""
         seed = ""
         if save is not None:
             seed = "localStorage.setItem(%s,%s);" % (
@@ -136,6 +139,8 @@ class UI:
                     % json.dumps(nav)})
         self.c.goto(self.url + ("?lang=" + lang if lang else ""))
         self.c.ev(SOLVE)
+        if hconf is False:
+            self.c.ev("typeof G==='object'&&(G.hconf=false)")
 
     # ── 読む ───────────────────────────────────────────────
     def ev(self, expr):
