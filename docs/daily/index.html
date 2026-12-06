@@ -69,13 +69,12 @@ button.pressed,[role="button"].pressed{opacity:.5}
 .readout{flex:1 1 0;min-height:104px;display:flex;flex-direction:column; align-items:center;justify-content:center;gap:10px;padding:4px 0}
 .eq{font-size:52px;font-weight:700;line-height:1.1; font-variant-numeric:tabular-nums; transition:color .18s;text-align:center;word-break:break-word}
 .eq.idle{font-size:21px;font-weight:500;color:var(--dim)}
-.eq.hit{color:var(--gold);transform:scale(var(--tenScale));transform-origin:50% 100%}
+.eq.hit{color:var(--gold);transform:translateY(var(--tenY,0px)) scale(var(--tenScale));transform-origin:50% 100%}
 .eq.miss{opacity:.5}
 .eq.ban{opacity:.75}
 .eq.part{font-size:34px;opacity:.75;letter-spacing:.01em}
 .sub{font-size:12.5px;color:var(--dim);min-height:18px;text-align:center}
 .sub.warn{color:var(--coral)}
-.sub.ok{color:color-mix(in srgb,var(--paper) 82%,transparent);letter-spacing:.24em;text-indent:.24em}
 .field{flex:1 1 0;min-height:96px;display:flex;align-items:center;justify-content:center; background:none;border:1px solid transparent;border-radius:13px;padding:12px 8px; margin-bottom:10px;position:relative}
 /* touch-action:none（11.3・D1.7）: 式の行の上から始まったタッチを、ブラウザーの横スクロール・拡大に取られないようにする。
    .tok だけが none で、数字（.num）・枠・隙間は body の manipulation のままだったので、置いた ! のつまめる範囲（facPick。数字の上）から
@@ -215,11 +214,14 @@ body.gu #banline,body.gu .readout,body.gu #field{position:relative;z-index:61;po
    結果の並びは、式の下端から重ねて置く（top は layoutResult() が入れる）。左右は列の端まで */
 #play.dplay{position:relative}
 #play.done .bottom{visibility:hidden}
-/* 結果の画面では、読み出し行（「10」と「正解」／「ギブアップ」）を式のほうへ寄せる（D0.12）。
+/* 結果の画面では、読み出し行（「10」／「ギブアップ」。D1.16 までは「10」の下に「正解」もあった）を式のほうへ寄せる（D0.12）。
    読み出し行も式の箱も中央寄せなので、そのままだと間が 160〜200px 空く。寄せる量は layoutResult() が決める。
    寄る動きは、減速して止まる曲線（--zoneEase。行き過ぎない）。D0.17 までは、行き過ぎて戻る --ease だった ――
    本編 8.3 で --ease を消したのに合わせて揃えた（製品の動きの曲線は「減速して止まる」だけ。D0.18）*/
 #play.done .readout{transform:translateY(var(--roShift,0px));transition:transform .3s var(--zoneEase)}
+/* 結果の画面では 10 の位置を計算しない（tenPlace()。11.10・D1.11）。解いた直後は真ん中に置いた 10 が、読み出し行と同じ動きで
+   ずれ 0 へ戻る（読み出し行の --roShift と合わせて、結果の画面の位置へ 1 本の動きで寄る。戻す動きが無いと、いったん上へ飛んでから下りた）*/
+#play.done .eq.hit{transition:color .18s,transform .3s var(--zoneEase)}
 #play.done #expr,#play.locked #expr,#play.locked #tray{pointer-events:none}
 #play.done #dgiveup{display:none}
 /* ギブアップの後は、「10」の場所に副次色で「ギブアップ」（金は使わない）*/
@@ -431,8 +433,24 @@ body.pop #app{z-index:3}
 #dhelpbody{flex:0 1 auto;min-height:0;overflow-y:auto;padding:0 15px 4px}
 #dhelpbody p{margin:0 0 6px;font-size:13px;line-height:1.75;color:var(--paper);opacity:.85}
 #dhelpbody code{font-family:inherit;font-weight:700;white-space:nowrap}
+/* 「^ とは」「! とは」（11.18・D1.18。本編と Web で同じ文）。11.19・D1.19 で、押せると分かる大きめのボタンにした ――
+   形は設定の行と同じ（面 --panel・線 --edge・角丸 13px・高さ 48px・13.5px の太字）で、右の ›（--dim）が開くと下を向く。
+   2 つを横に並べる（1 つで 1 行の 2 段にすると、Web の 360×640 で遊び方のカードが 30px あふれるため）。
+   説明はボタンの段の下に開き（^ が先）、左の細い線 1 本で本文と分ける（DESIGN.md 6-2）*/
+.hmore{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;margin:2px 0 12px}
+.hmbtn{display:flex;align-items:center;justify-content:space-between;min-width:0;min-height:48px;padding:0 12px 0 14px;
+ background:var(--panel);border:1px solid var(--edge);border-radius:13px;color:var(--paper);font-size:13.5px;font-weight:700;text-align:left;
+ -webkit-tap-highlight-color:transparent}
+#hm-pow{grid-area:1/1}
+#hm-fac{grid-area:1/2}
+.hmbtn:active{background:color-mix(in srgb,var(--paper) 10%,var(--panel))}
+.hmbtn .chev{flex:0 0 auto;width:16px;height:16px;transition:transform .2s var(--zoneEase)}
+.hmbtn[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.hmpanel{grid-column:1/-1;margin:12px 0 0 2px;padding:2px 0 2px 12px;border-left:1px solid var(--edge)}
+.hmpanel[hidden]{display:none}
+.hmpanel p:last-child{margin-bottom:0}
 #dhelpbody code sup{font-size:.62em;line-height:0;position:relative;top:-.62em;vertical-align:baseline;margin-left:.04em}
-/* 遊び方の見本の盤（13-10。D0.16）。画像は使わず、盤と同じ部品（数字・記号・枠・「10」と「正解」）を小さく描く。
+/* 遊び方の見本の盤（13-10。D0.16）。画像は使わず、盤と同じ部品（数字・記号・枠・「10」。「正解」は D1.17 で消した）を小さく描く。
    大きさは、盤の寸法の変数（applyMetrics() が流す --numW・--numF・--opW・--opF・--parW・--parF・--tokH・--numMx・--chipF）に
    倍率 --dk を掛けて取る。色・太さは盤の部品と同じ変数と同じ指定（--paper・--gold・--edge、76%・58%・34% など）。
    盤の見た目を変えたら、ここも合わせる ―― 置いていかれたら、verify_daily.py のケース help が赤になる（盤の実物と比べている）。
@@ -470,8 +488,6 @@ body.pop #app{z-index:3}
 .dghost{position:absolute;left:50%;top:calc(var(--dH)*.5);font-size:calc(34px*var(--dk));font-weight:700;color:var(--paper);opacity:0;
  transform:translate(calc(-50% + var(--gx1)),-50%);text-shadow:0 2px 6px rgba(0,0,0,.5)}
 .deq{font-size:28px;font-weight:700;line-height:1.1;color:var(--gold);font-variant-numeric:tabular-nums}
-.dsub{margin:2px 0 2px;font-size:11px;line-height:15px;letter-spacing:.24em;text-indent:.24em;
- color:color-mix(in srgb,var(--paper) 82%,transparent)}
 /* 置き方の見本。動かないとき（動きを減らす設定など）は、置いた後の形（8 − 7 5 2）で止まっている。
    それがそのまま下の指定で、動きは @keyframes が上書きする。1 回は 5 秒（運んで置くのが約 2 秒、あとは見せて間を置く）。
    シートが閉じている間は表示されない（display:none）ので、動きも止まる */
@@ -633,12 +649,12 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
         <p class="hcap" data-i18n="daily.help_place"></p>
       </div>
       <div class="hfig"><span class="hstep">2</span>
-        <div class="hdemo hd2" role="img" data-i18n-label="daily.help_demo2_alt"><div class="deq" aria-hidden="true">10</div><div class="dsub" aria-hidden="true" data-i18n="read.solved"></div><div class="dexpr" aria-hidden="true"><span class="dtok par">(</span><span class="dnum">8</span><span class="dtok op">−</span><span class="dnum">7</span><span class="dtok par">)</span><span class="dtok op">×</span><span class="dnum">5</span><span class="dtok op">×</span><span class="dnum">2</span></div></div>
+        <div class="hdemo hd2" role="img" data-i18n-label="daily.help_demo2_alt"><div class="deq" aria-hidden="true">10</div><div class="dexpr" aria-hidden="true"><span class="dtok par">(</span><span class="dnum">8</span><span class="dtok op">−</span><span class="dnum">7</span><span class="dtok par">)</span><span class="dtok op">×</span><span class="dnum">5</span><span class="dtok op">×</span><span class="dnum">2</span></div></div>
         <p class="hcap" data-i18n="daily.help_solve"></p>
       </div>
-      <p data-i18n-html="daily.help_pow_html"></p>
+      <!-- 「^ とは」「! とは」（11.18・D1.18。11.19・D1.19 で大きめのボタンに）。押すとボタンの段の下に説明が開き、もう一度押すと閉じる。両方を同時に開いてよい。本編と Web で同じ部品 -->
+      <div class="hmore"><button class="hmbtn" id="hm-pow" aria-expanded="false" aria-controls="hmp-pow"><span data-i18n="daily.help_pow_btn"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="hmpanel" id="hmp-pow" hidden><p data-i18n-html="daily.help_pow_d1_html"></p><p data-i18n-html="daily.help_pow_d2_html"></p><p data-i18n-html="daily.help_pow_d3_html"></p><p data-i18n-html="daily.help_pow_d4_html"></p><p data-i18n-html="daily.help_pow_d5_html"></p></div><button class="hmbtn" id="hm-fac" aria-expanded="false" aria-controls="hmp-fac"><span data-i18n="daily.help_fac_btn"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="hmpanel" id="hmp-fac" hidden><p data-i18n-html="daily.help_fac_d1_html"></p><p data-i18n-html="daily.help_fac_d2_html"></p><p data-i18n-html="daily.help_fac_d3_html"></p><p data-i18n-html="daily.help_fac_d4_html"></p></div></div>
       <p data-i18n-html="daily.help_zero_pow_html"></p>
-      <p data-i18n-html="daily.help_fac_html"></p>
       <p data-i18n-html="daily.help_zero_fac_html"></p>
       <p class="hico"><span class="hi" id="hi-hint" aria-hidden="true"></span><span data-i18n-html="daily.help_hint_html"></span></p>
       <p class="hico"><span class="hi" id="hi-giveup" aria-hidden="true"></span><span data-i18n-html="daily.help_giveup_html"></span></p>
@@ -656,6 +672,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
       <button class="toggle" id="t-tap"><span data-i18n="daily.set_tap"></span><span class="sw"></span></button>
       <button class="toggle" id="t-dark"><span data-i18n="daily.set_dark"></span><span class="sw"></span></button>
       <button class="toggle" id="t-sfx"><span data-i18n="daily.set_sfx"></span><span class="sw"></span></button>
+      <button class="toggle" id="t-fx"><span data-i18n="daily.set_fx"></span><span class="sw"></span></button>
       <button class="toggle" id="t-lang"><span data-i18n="daily.set_lang"></span><span class="tv" id="t-lang-v"></span></button>
     </div><div class="group" id="t-move-g">
       <button class="toggle" id="t-move"><span data-i18n="daily.set_move"></span><span class="tv" aria-hidden="true">›</span></button>
@@ -700,7 +717,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.9";
+const DAILY_VERSION="1.21";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -709,11 +726,9 @@ const APP_LINK=false;
    STR_CORE は本編と共通の塊（本編から複製。手を入れない）。STR_DAILY はデイリーだけの文で、
    キーは daily. で始める（DAILY-SPEC 16-2）。ja が正。英語は言語の版で入れる */
 const STR_CORE={ja:{
-  "read.paren_mismatch":"括弧が対応していません",
-  "read.paren_extra":"赤い括弧が余っています",
+  "read.paren_mismatch":"括弧が不対応",
   "read.no_calc":"この式は計算できません",
   "read.no_calc_why":"0 で割る、階乗が大きすぎる、などの理由です",
-  "read.solved":"正解",
   "read.banned":"{op} は使えません",
   "read.dead_paren":"グレーの括弧は計算に効いていません",
   "read.no_hint":"ヒントの残りがありません",
@@ -736,10 +751,8 @@ const STR_CORE={ja:{
 },
 en:{
   "read.paren_mismatch":"Parentheses don't match",
-  "read.paren_extra":"A red parenthesis has no partner",
   "read.no_calc":"This can't be calculated",
   "read.no_calc_why":"e.g. dividing by 0 or a factorial that's too big",
-  "read.solved":"Solved",
   "read.banned":"{op} isn't allowed",
   "read.dead_paren":"Gray parentheses have no effect",
   "read.no_hint":"No hints left",
@@ -778,10 +791,10 @@ const STR_DAILY={ja:{
   "daily.result_time":"時間",
   "daily.result_hints":"ヒント",
   "daily.result_streak":"連続日数",
-  "daily.sols_other":"ほかの解き方：",
+  "daily.sols_other":"別解：",
   "daily.app_link":"もっと解きたい人はアプリで",
   "daily.stats_title":"統計",
-  "daily.stats_solved":"解いた日数",
+  "daily.stats_solved":"正解日数",
   "daily.stats_streak":"連続日数",
   "daily.stats_max":"最長",
   "daily.unit_day":{other:"日"},
@@ -812,10 +825,19 @@ const STR_DAILY={ja:{
   "daily.help_demo2_alt":"見本: ( 8 − 7 ) × 5 × 2 は、括弧の中から計算して 10。正解",
   "daily.help_hint_html":"<b>ヒント</b>：共有して獲得。1 日 2 回まで",
   "daily.help_giveup_html":"<b>ギブアップ</b>：解答例を表示",
-  "daily.help_pow_html":"<b>^ は累乗</b>　<code>3 ^ 4 = 3<sup>4</sup> = 81</code>",
   "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
-  "daily.help_fac_html":"<b>! は階乗</b>　<code>4! = 4 × 3 × 2 × 1 = 24</code>",
   "daily.help_zero_fac_html":"<code>0! = 1</code>",
+  "daily.help_pow_btn":"^ とは",
+  "daily.help_pow_d1_html":"<b>累乗</b>：同じ数を複数回かける計算。^ の右の数が、かける回数",
+  "daily.help_pow_d2_html":"<code>2 ^ 3 = 2 × 2 × 2 = 8</code>",
+  "daily.help_pow_d3_html":"<code>5 ^ 2 = 5 × 5 = 25</code>",
+  "daily.help_pow_d4_html":"<b>^ は右から計算</b>　<code>2 ^ 3 ^ 2 = 2 ^ 9 = 512</code>",
+  "daily.help_pow_d5_html":"このゲームでは <code>0 ^ 0 = 1</code>",
+  "daily.help_fac_btn":"! とは",
+  "daily.help_fac_d1_html":"<b>階乗</b>：その数から 1 まで、順にかける計算",
+  "daily.help_fac_d2_html":"<code>3! = 3 × 2 × 1 = 6</code>",
+  "daily.help_fac_d3_html":"<code>4! = 4 × 3 × 2 × 1 = 24</code>",
+  "daily.help_fac_d4_html":"<code>0! = 1</code>",
   "daily.help_4":"毎日 0 時に更新（端末時刻）",
   "daily.help_privacy":"プライバシーポリシー",
   "daily.agg_title":"みんなの結果",
@@ -825,8 +847,8 @@ const STR_DAILY={ja:{
   "daily.agg_you":"あなた",
   "daily.cal_prev":"前の月",
   "daily.cal_next":"次の月",
-  "daily.cal_legend_solved":"解いた",
-  "daily.cal_legend_none":"遊ばなかった",
+  "daily.cal_legend_solved":"正解",
+  "daily.cal_legend_none":"未達成",
   "daily.cal_solved":{other:"{time}　ヒント {n} 回"},
   "daily.cal_none":"遊んでいません",
   // 設定（D0.13）。D0.31 で「〜する」を取った（本編の設定の文とは別になった）
@@ -835,6 +857,7 @@ const STR_DAILY={ja:{
   "daily.set_tap":"タップで配置",
   "daily.set_dark":"ダークモード",
   "daily.set_sfx":"効果音",
+  "daily.set_fx":"正解の演出",
   // 言語の行（D0.36。本編 7.6 の設定の言語の行と同じ文。見出しはどちらの言語でも両方の言葉で出す ―― 読めない言語になっていても見つけられるように）
   "daily.set_lang":"言語 / Language",
   "daily.lang_auto":"自動",
@@ -917,10 +940,19 @@ en:{
   "daily.help_demo2_alt":"Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved",
   "daily.help_hint_html":"<b>Hint</b> · Share to get one. Up to 2 a day",
   "daily.help_giveup_html":"<b>Give up</b> · Shows a solution",
-  "daily.help_pow_html":"<b>^ is power</b> · <code>3 ^ 4 = 3<sup>4</sup> = 81</code>",
   "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
-  "daily.help_fac_html":"<b>! is factorial</b> · <code>4! = 4 × 3 × 2 × 1 = 24</code>",
   "daily.help_zero_fac_html":"<code>0! = 1</code>",
+  "daily.help_pow_btn":"What is ^",
+  "daily.help_pow_d1_html":"<b>Power</b> · Multiplying the same number again and again. The number after ^ is how many times",
+  "daily.help_pow_d2_html":"<code>2 ^ 3 = 2 × 2 × 2 = 8</code>",
+  "daily.help_pow_d3_html":"<code>5 ^ 2 = 5 × 5 = 25</code>",
+  "daily.help_pow_d4_html":"<b>^ goes right to left</b> · <code>2 ^ 3 ^ 2 = 2 ^ 9 = 512</code>",
+  "daily.help_pow_d5_html":"In this game, <code>0 ^ 0 = 1</code>",
+  "daily.help_fac_btn":"What is !",
+  "daily.help_fac_d1_html":"<b>Factorial</b> · Multiplying every number from it down to 1",
+  "daily.help_fac_d2_html":"<code>3! = 3 × 2 × 1 = 6</code>",
+  "daily.help_fac_d3_html":"<code>4! = 4 × 3 × 2 × 1 = 24</code>",
+  "daily.help_fac_d4_html":"<code>0! = 1</code>",
   "daily.help_4":"New puzzle every day at midnight (your local time)",
   "daily.help_privacy":"Privacy Policy",
   "daily.agg_title":"Everyone's results",
@@ -939,6 +971,7 @@ en:{
   "daily.set_tap":"Tap to place",
   "daily.set_dark":"Dark mode",
   "daily.set_sfx":"Sound effects",
+  "daily.set_fx":"Solve animation",
   "daily.set_lang":"言語 / Language",
   "daily.lang_auto":"Auto",
   "daily.lang_auto_now":"{auto} ({lang})",
@@ -995,7 +1028,7 @@ function applyI18n(){
 /* 本編の関数が読む項目だけを持つ、同じ名前の小さい G（DAILY-SPEC 2 章）。記録はここに入れない。
    lang は固定で "auto"（切り替えを持たない。16-1）。devVars は持たない ―― 複製した関数は
    G.devVars||DEV_DEFAULT と書いてあり、既定値を使う */
-const G={lang:"auto",vib:true,sfx:true,easy:false,dev:false};
+const G={lang:"auto",vib:true,sfx:true,fx:true,easy:false,dev:false};
 
 /* ═══ 問題の列 ═══
    起点日（#1 の日。月曜）と列は、python make10.py daily が下の 2 つの印の間を書き換える（DAILY-SPEC 6 章）。
@@ -2332,6 +2365,48 @@ function fit(){const w=$("exprwrap"),e=$("expr");
   applyScale(e.offsetWidth>w.clientWidth
     ? Math.max(MIN_SCALE,w.clientWidth/e.offsetWidth) : 1);
 }
+/* 正解の「10」の位置（11.10・D1.11。DESIGN.md 3-1-6。本編と Web のデイリーで同じ文）。
+   10 の見えている字の縦の中心を、上の段の字の下端（本編 #pcode / #pday、Web #dinfo）と、式の字の上端（置いた数字・記号の字）の
+   ちょうど真ん中に置く。動かすのは transform（--tenY）だけで、ほかの要素は動かない。
+   11.16・D1.16 までは、10 の下の「正解」（.sub.ok）も --subY で一緒に動かしていた。11.17・D1.17 で「正解」を出さなくなったので、10 だけ。
+   字の上端・下端は、Range の箱（字の content area）に、canvas で測った字の高さ（actualBoundingBox）を当てて出す。
+   式は縮小の途中でも、置いた後の縮小率 curExprScale で測り直す（式の箱の中央が縮小の原点）。
+   結果の画面（#play.done）では使わない（読み出し行を --roShift で式の上へ寄せる。DESIGN.md 3-1-6）。
+   描き直し・画面の大きさ・倍率が変わったときに呼ぶ。ドラッグの最中は呼ばない */
+let tenCtx=null;
+function tenInk(el,f){
+  let a=Infinity,b=-Infinity;
+  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+  for(let n=w.nextNode();n;n=w.nextNode()){
+    const s=n.textContent;if(!s.trim())continue;
+    const r=document.createRange();r.selectNodeContents(n);
+    const box=r.getBoundingClientRect();if(!box.height)continue;
+    const cs=getComputedStyle(n.parentElement);
+    tenCtx=tenCtx||document.createElement("canvas").getContext("2d");
+    // canvas の字の高さは整数の px に丸めて返るので、1000px で測って縮める（52px の字を 2.8 倍すると、丸めの差が 1.4px になった）
+    tenCtx.font=`${cs.fontStyle} ${cs.fontWeight} 1000px ${cs.fontFamily}`;
+    const m=tenCtx.measureText(s),q=parseFloat(cs.fontSize)/1000,fa=Math.round(m.fontBoundingBoxAscent*q),
+      k=box.height/(fa+Math.round(m.fontBoundingBoxDescent*q)),base=box.top+fa*k;   // 字の箱の高さは、字の大きさの px で丸めた値
+    a=Math.min(a,f(base-m.actualBoundingBoxAscent*q*k));b=Math.max(b,f(base+m.actualBoundingBoxDescent*q*k));
+  }
+  return [a,b];
+}
+function tenPlace(){
+  const eq=$("eq"),rs=document.documentElement.style;let y=0;
+  const top=[...document.querySelectorAll("#pcode,#pday,#dinfo")].filter(e=>e.offsetParent);
+  if(eq.classList.contains("hit")&&top.length&&!$("play").classList.contains("done")&&$("exprwrap").clientWidth){
+    const tb=Math.max(...top.map(e=>tenInk(e,v=>v)[1]));
+    const wr=$("exprwrap").getBoundingClientRect(),cy=wr.top+wr.height/2,
+      kNow=new DOMMatrix(getComputedStyle($("expr")).transform).d||1;
+    const et=tenInk($("expr"),v=>cy+(v-cy)/kNow*curExprScale)[0];
+    eq.style.transform="none";
+    const [t0,b0]=tenInk(eq,v=>v),eb=eq.getBoundingClientRect().bottom;
+    eq.style.transform="";
+    const s=+rs.getPropertyValue("--tenScale")||1,at=(v,k)=>eb+(v-eb)*k;   // 原点は下端（.eq.hit の transform-origin）
+    if(isFinite(tb+et+t0+b0))y=(tb+et)/2-(at(t0,s)+at(b0,s))/2;
+  }
+  rs.setProperty("--tenY",y.toFixed(2)+"px");
+}
 /* render は除外の一覧（DAILY-SPEC 18-3）。本編のものから、コード欄・難易度の言葉・制約の箱・
    トレイの見出しを外し、正解の後の処理をデイリーの dailySolved() にしてある。ほかは本編と同じ */
 function render(closing){
@@ -2379,8 +2454,8 @@ function render(closing){
     // 言っている）。デイリーは、式が出来るまで目標の「10」を薄く置いておく（D0.35。13-1）。
     // 正解した瞬間は、同じ場所の「10」が金になって大きくなるだけで、何も無い所に急に出てこない
     else{eq.className="eq goal";eq.textContent="10";su.className="sub";su.textContent=""}}
-  else if(!bal){eq.className="eq idle";eq.textContent=t("read.paren_mismatch");
-    su.className="sub warn";su.textContent=t("read.paren_extra")}
+  else if(!bal){eq.className="eq idle";eq.textContent=t("read.paren_mismatch");   // 括弧が合わない: 1 行だけ（11.19・D1.19。下の「赤い括弧が余っています」は出さない）
+    su.className="sub";su.textContent=""}
   else{
     const v=ast&&ev(ast);
     if(!v){eq.className="eq idle";eq.textContent=t("read.no_calc");
@@ -2392,8 +2467,8 @@ function render(closing){
       const okC=!c||used===0;                 // 制約は使用禁止のみ。使っていたら不正解
       if(ten&&okC){eq.classList.add("hit");
         // 記録は最初の 1 回だけ。崩して組み直しても win() を予約し直さない
-        if(!solved){solved=true;$("play").classList.add("locked");sfx("win",3);ruleLine();setTimeout(()=>dailySolved(),260)}   // 音は段階 3（その日の 1 問）
-        su.className="sub ok";su.textContent=t("read.solved")}
+        if(!solved){solved=true;$("play").classList.add("locked");sfx("win");ruleLine();setTimeout(()=>dailySolved(),260)}   // 音はいつも段階 3（11.11・D1.12）
+        su.className="sub";su.textContent=""}   // 10 の下の「正解」は D1.17 で出さなくなった（本編 11.17 と同じ）
       else if(ten){eq.classList.add("ban");su.className="sub warn";   // 10 だが使えない記号（7.3。75%）
         su.textContent=t("read.banned",{op:GLYPH[c.op]})}
       else{eq.classList.add("miss");su.className="sub";
@@ -2416,6 +2491,7 @@ function render(closing){
   // デイリー: ギブアップの後は、盤に解答例を出したまま、「10」の場所を「ギブアップ」にする（13-6）
   if(dayRecord()&&dayRecord().r==="g"){eq.className="eq gaveup";eq.textContent=t("daily.giveup_label");
     su.className="sub";su.textContent=""}
+  tenPlace();                         // 正解の「10」の位置（D1.11）。式の縮小率が決まった後に測る
 }
 let zoneCalc={base:0,used:0,count:0,capped:false,delta:0,zoneMin:ZONE_MIN,noShrinkMax:0};
 let devSnap={zone:null,expr:null};
@@ -2491,22 +2567,23 @@ function hideZones(){
 let DEV_CATCH=40;      // 枠に吸着する許容距離
 let DEV_SWAP=40;       // 差し替えに吸着する許容距離（枠とは別のキー）
 const buzz=key=>{if(G.vib)navigator.vibrate?.((G.devVars||DEV_DEFAULT)[key])};
-/* ═══ 効果音（11.5・D1.9。GAME-SPEC 5-7・DESIGN.md 4 章）═══
+/* ═══ 効果音（11.5・D1.9 で試作し、11.6・D1.10 で音を決め、11.11・D1.12 で開発者パネルの節を常設にした。GAME-SPEC 5-7・DESIGN.md 4 章）═══
    ファイルは使わず、Web Audio API で合成する（素材を買わない・外から読まない。端末の中だけで作り、どこへも送らない）。
-   音の方向は BRAND.md（知的・落ち着いている）: 短く乾いた音。派手な音・ゲームらしい「ピコーン」・長い余韻は避ける。
-   場面は 8 つ（つまむ・枠に吸着・置く・外す・差し替える・正解・ヒントを開く・押せない記号を押した）。BGM は無い。
-   場面ごとに案を 3〜10 と「なし」を持ち（SFX）、本編の開発者パネルで鳴らし比べる（**音を決めるための一時的な仕掛け。決まったら撤去する**）。
-   既定の案は DEV_DEFAULT（2026-12-02 にユーザーが選んだ。11.5 追補 2）。
-   どの案を鳴らすかと音量は devVars（DEV_DEFAULT の sfx…）。開発者でない人と Web のデイリーは既定で鳴る。
+   音の方向は BRAND.md（知的・落ち着いている）: 短く乾いた音。派手な音・ゲームらしい「ピコーン」・長い余韻は避ける。BGM は無い。
+   場面は 9 つ（つまむ・枠に吸着・置く・外す・差し替える・正解・ヒントを開く・押せない記号を押した・全部消す）。全部消す（clear）は 11.23・D1.21 で足した。
+   場面ごとに案をいくつかと「なし」を持ち（SFX。どの場面も最後の案は「なし」＝声を 1 つも作らない）、どれを鳴らすかと音量は devVars
+   （DEV_DEFAULT の sfx…）。本編の開発者パネルで選び直せる（**常設**。11.11）。開発者でない人と Web のデイリーは DEV_DEFAULT の既定で鳴る。
+   既定は今の音（11.13・D1.14 でユーザーが開発者パネルで決め直した）。枠に吸着は既定で「なし」（鳴らさない）。
+   差し替えるの案「置くと同じ」（文字列 "drop"）は、そのとき「置く」で選んでいる案を鳴らす（「置く」を変えるとついてくる）。
+   正解（win）は、読み出し行の段階によらず、いつも段階 3 の声（11.5 の案の段階 3。いちばん長い）を鳴らす（11.11。振動は段階のまま。光り方は 11.14・D1.15 から段階によらない）。
    声（1 つの音）の形: w = 波形（sine / triangle / noise）、f = 高さ（Hz。noise はフィルターの周波数）、e = 終わりの高さ（滑らせる）、
-   ft = noise のフィルター（既定 bandpass）、q = フィルターの Q、t = 鳴り始め（秒）、a = 立ち上がり（秒。既定 0.003）、d = 消えるまで（秒）、g = 大きさ。
-   正解（win）だけは、読み出し行の段階 1〜3 ごとの声の並び lv を持つ（段階 3 がいちばん印象に残る）。
-   どの場面も、最後の案は「なし」（声を 1 つも作らない。11.5 追補） */
+   ft = noise のフィルター（既定 bandpass）、q = フィルターの Q、t = 鳴り始め（秒）、a = 立ち上がり（秒。既定 0.003）、d = 消えるまで（秒）、g = 大きさ */
 const SFX={
   pick:[[{w:"noise",f:2400,q:2,d:.025,g:.5},{w:"sine",f:880,e:700,d:.04,g:.25}],
         [{w:"sine",f:1250,d:.03,g:.3}],
         [{w:"sine",f:360,e:300,d:.07,g:.4}],
-        [{w:"noise",ft:"highpass",f:3500,d:.02,g:.35}],[]],
+        [{w:"noise",ft:"highpass",f:3500,d:.02,g:.35}],
+        [{w:"noise",f:3200,q:3,d:.01,g:.25}],[]],                      // E 短い木の粒（吸着と同じ。11.6 で決めた）
   hover:[[{w:"sine",f:1700,d:.012,g:.12}],
          [{w:"noise",f:3200,q:3,d:.01,g:.25}],
          [{w:"triangle",f:620,d:.016,g:.18}],[]],
@@ -2519,55 +2596,60 @@ const SFX={
           [{w:"sine",f:660,d:.05,g:.22},{w:"sine",f:440,t:.06,d:.06,g:.22}],[]],
   swap:[[{w:"sine",f:1000,d:.025,g:.25},{w:"sine",f:1300,t:.04,d:.03,g:.25}],
         [{w:"sine",f:700,e:1000,d:.05,g:.25}],
-        [{w:"noise",f:2000,q:2,d:.015,g:.35},{w:"noise",f:2600,q:2,t:.045,d:.015,g:.35}],[]],
-  // 正解は 10 の案と「なし」（11.5 追補）。低い音の案は D・E・F・G・J
-  win:[{lv:[[{w:"sine",f:523.25,d:.3,g:.32},{w:"sine",f:2093,d:.05,g:.05}],
-            [{w:"sine",f:523.25,d:.3,g:.3},{w:"sine",f:659.25,t:.07,d:.32,g:.28}],
-            [{w:"sine",f:523.25,d:.3,g:.28},{w:"sine",f:659.25,t:.07,d:.3,g:.26},{w:"sine",f:783.99,t:.14,d:.32,g:.26},
-             {w:"sine",f:1046.5,t:.21,d:.42,g:.22}]]},
-       {lv:[[{w:"sine",f:783.99,d:.35,g:.25},{w:"sine",f:2164,d:.12,g:.06}],
-            [{w:"sine",f:783.99,d:.35,g:.24},{w:"sine",f:987.77,t:.08,d:.38,g:.22},{w:"sine",f:2726,t:.08,d:.1,g:.05}],
-            [{w:"sine",f:783.99,d:.35,g:.22},{w:"sine",f:987.77,t:.08,d:.35,g:.2},{w:"sine",f:1174.7,t:.16,d:.45,g:.2},
-             {w:"sine",f:3242,t:.16,d:.12,g:.05}]]},
-       {lv:[[{w:"triangle",f:659.25,d:.25,g:.3}],
-            [{w:"triangle",f:659.25,d:.22,g:.28},{w:"triangle",f:783.99,t:.09,d:.28,g:.28}],
-            [{w:"triangle",f:659.25,d:.2,g:.26},{w:"triangle",f:783.99,t:.09,d:.22,g:.26},{w:"triangle",f:987.77,t:.18,d:.35,g:.26}]]},
-       {lv:[[{w:"sine",f:261.63,d:.25,g:.35},{w:"sine",f:392,d:.25,g:.25}],
-            [{w:"sine",f:261.63,d:.25,g:.33},{w:"sine",f:329.63,t:.05,d:.25,g:.25},{w:"sine",f:392,t:.1,d:.28,g:.25}],
-            [{w:"sine",f:261.63,d:.28,g:.32},{w:"sine",f:329.63,t:.06,d:.28,g:.25},{w:"sine",f:392,t:.12,d:.3,g:.25},
-             {w:"sine",f:523.25,t:.18,d:.38,g:.25}]]},
-       {lv:[[{w:"sine",f:261.63,d:.3,g:.36},{w:"sine",f:1046.5,d:.04,g:.05}],
-            [{w:"sine",f:261.63,d:.3,g:.34},{w:"sine",f:329.63,t:.07,d:.32,g:.3}],
-            [{w:"sine",f:261.63,d:.28,g:.32},{w:"sine",f:329.63,t:.07,d:.28,g:.28},{w:"sine",f:392,t:.14,d:.3,g:.28},
-             {w:"sine",f:523.25,t:.21,d:.4,g:.26}]]},
-       {lv:[[{w:"sine",f:196,d:.45,g:.3},{w:"sine",f:541,d:.15,g:.06}],
-            [{w:"sine",f:196,d:.45,g:.28},{w:"sine",f:541,d:.15,g:.05},{w:"sine",f:246.94,t:.09,d:.45,g:.26},{w:"sine",f:681.6,t:.09,d:.12,g:.05}],
-            [{w:"sine",f:196,d:.45,g:.26},{w:"sine",f:246.94,t:.09,d:.45,g:.24},{w:"sine",f:293.66,t:.18,d:.55,g:.26},
-             {w:"sine",f:810.5,t:.18,d:.14,g:.05}]]},
-       {lv:[[{w:"triangle",f:130.81,d:.3,g:.4}],
-            [{w:"triangle",f:130.81,d:.3,g:.38},{w:"triangle",f:196,t:.1,d:.32,g:.34}],
-            [{w:"triangle",f:130.81,d:.3,g:.36},{w:"triangle",f:196,t:.1,d:.3,g:.32},{w:"triangle",f:261.63,t:.2,d:.4,g:.32}]]},
-       {lv:[[{w:"sine",f:523.25,d:.25,g:.28},{w:"sine",f:1046.5,d:.12,g:.1},{w:"sine",f:1569.75,d:.06,g:.05}],
-            [{w:"sine",f:523.25,d:.25,g:.26},{w:"sine",f:1046.5,d:.12,g:.08},{w:"sine",f:783.99,t:.08,d:.3,g:.26},{w:"sine",f:1567.98,t:.08,d:.1,g:.08}],
-            [{w:"sine",f:523.25,d:.35,g:.24},{w:"sine",f:659.25,t:.03,d:.35,g:.22},{w:"sine",f:783.99,t:.06,d:.38,g:.22},
-             {w:"sine",f:1046.5,t:.06,d:.15,g:.08}]]},
-       {lv:[[{w:"sine",f:1318.5,d:.07,g:.25},{w:"noise",f:4000,q:3,d:.01,g:.2}],
-            [{w:"sine",f:1318.5,d:.07,g:.24},{w:"sine",f:1567.98,t:.08,d:.07,g:.24}],
-            [{w:"sine",f:1318.5,d:.07,g:.24},{w:"sine",f:1567.98,t:.08,d:.07,g:.24},{w:"sine",f:2093,t:.16,d:.1,g:.24}]]},
-       {lv:[[{w:"sine",f:110,d:.45,g:.45},{w:"sine",f:220,d:.3,g:.2}],
-            [{w:"sine",f:110,d:.45,g:.42},{w:"sine",f:220,d:.3,g:.18},{w:"sine",f:164.81,t:.1,d:.45,g:.3}],
-            [{w:"sine",f:110,d:.45,g:.4},{w:"sine",f:164.81,t:.1,d:.45,g:.3},{w:"sine",f:220,t:.2,d:.5,g:.32},{w:"sine",f:440,t:.2,d:.2,g:.08}]]},
-       {lv:[[],[],[]]}],
+        [{w:"noise",f:2000,q:2,d:.015,g:.35},{w:"noise",f:2600,q:2,t:.045,d:.015,g:.35}],
+        "drop",[]],                                                     // D 置くと同じ（そのとき「置く」で選んでいる案を鳴らす。11.11）
+  // 正解は 10 の案と「なし」（11.5 追補）。11.11 から段階によらず、どの案も段階 3 の声だけを持つ（低い音の案は D・E・F・G・J）
+  win:[[{w:"sine",f:523.25,d:.3,g:.28},{w:"sine",f:659.25,t:.07,d:.3,g:.26},{w:"sine",f:783.99,t:.14,d:.32,g:.26},{w:"sine",f:1046.5,t:.21,d:.42,g:.22}],   // マリンバ風の和音
+       [{w:"sine",f:783.99,d:.35,g:.22},{w:"sine",f:987.77,t:.08,d:.35,g:.2},{w:"sine",f:1174.7,t:.16,d:.45,g:.2},{w:"sine",f:3242,t:.16,d:.12,g:.05}],   // ベル
+       [{w:"triangle",f:659.25,d:.2,g:.26},{w:"triangle",f:783.99,t:.09,d:.22,g:.26},{w:"triangle",f:987.77,t:.18,d:.35,g:.26}],   // 柔らかい三角波
+       [{w:"sine",f:261.63,d:.28,g:.32},{w:"sine",f:329.63,t:.06,d:.28,g:.25},{w:"sine",f:392,t:.12,d:.3,g:.25},{w:"sine",f:523.25,t:.18,d:.38,g:.25}],   // 低い木の和音
+       [{w:"sine",f:261.63,d:.28,g:.32},{w:"sine",f:329.63,t:.07,d:.28,g:.28},{w:"sine",f:392,t:.14,d:.3,g:.28},{w:"sine",f:523.25,t:.21,d:.4,g:.26}],   // 低いマリンバ
+       [{w:"sine",f:196,d:.45,g:.26},{w:"sine",f:246.94,t:.09,d:.45,g:.24},{w:"sine",f:293.66,t:.18,d:.55,g:.26},{w:"sine",f:810.5,t:.18,d:.14,g:.05}],   // 低い鐘
+       [{w:"triangle",f:130.81,d:.3,g:.36},{w:"triangle",f:196,t:.1,d:.3,g:.32},{w:"triangle",f:261.63,t:.2,d:.4,g:.32}],   // 低い 2 音（5 度）
+       [{w:"sine",f:523.25,d:.35,g:.24},{w:"sine",f:659.25,t:.03,d:.35,g:.22},{w:"sine",f:783.99,t:.06,d:.38,g:.22},{w:"sine",f:1046.5,t:.06,d:.15,g:.08}],   // ピアノ風の和音
+       [{w:"sine",f:1318.5,d:.07,g:.24},{w:"sine",f:1567.98,t:.08,d:.07,g:.24},{w:"sine",f:2093,t:.16,d:.1,g:.24}],   // 木琴の連打
+       [{w:"sine",f:110,d:.45,g:.4},{w:"sine",f:164.81,t:.1,d:.45,g:.3},{w:"sine",f:220,t:.2,d:.5,g:.32},{w:"sine",f:440,t:.2,d:.2,g:.08}],   // 深い一音
+       [],   // なし
+  ],
   hint:[[{w:"noise",ft:"highpass",f:2500,a:.015,d:.07,g:.25},{w:"noise",ft:"highpass",f:4000,t:.03,a:.01,d:.05,g:.15}],
         [{w:"sine",f:880,d:.12,g:.22}],
         [{w:"sine",f:660,d:.06,g:.2},{w:"sine",f:880,t:.07,d:.08,g:.2}],[]],
   deny:[[{w:"triangle",f:150,e:120,d:.06,g:.45}],
         [{w:"noise",ft:"lowpass",f:450,d:.04,g:.5}],
         [{w:"sine",f:180,d:.035,g:.4},{w:"sine",f:180,t:.07,d:.035,g:.4}],[]],
+  // 全部消す（11.23・D1.21）。「全部が片付く」と分かる、短く乾いた音の 5 つの案と「なし」。既定は C（木の粒が 3 つ下がる）
+  clear:[[{w:"sine",f:700,e:280,d:.1,g:.24}],                                                   // A 短く下がるスッ
+         [{w:"noise",ft:"highpass",f:2200,a:.02,d:.09,g:.28},{w:"noise",ft:"highpass",f:1400,t:.035,a:.015,d:.08,g:.22}],   // B 軽く払う
+         [{w:"noise",f:3000,q:3,d:.012,g:.28},{w:"noise",f:2300,q:3,t:.045,d:.012,g:.28},{w:"noise",f:1700,q:3,t:.09,d:.015,g:.3}],   // C 木の粒が 3 つ下がる
+         [{w:"sine",f:210,e:165,d:.09,g:.45},{w:"noise",ft:"lowpass",f:700,d:.03,g:.3}],   // D こもったトン
+         [{w:"triangle",f:587.33,d:.05,g:.24},{w:"triangle",f:392,t:.06,d:.08,g:.24}],[]],   // E 柔らかい 2 音下がる・なし
 };
 const SFX_GAP={hover:70};      // 同じ場面を続けて鳴らさない間（ms）。指を動かすたびに鳴る吸着は 70ms あける。ほかは 25ms
-const SFX_BASE=.5;             // 音量 100% のときの全体の大きさ（控えめ。devVars.sfxVol を掛ける）
+/* つまんでから、この間（ms）の吸着は鳴らさない（11.6）。つまむと吸着は同じ音で、置いた記号をつまむと元の位置に枠が開くので（11.4）、
+   つまんだ直後の最初の動きで吸着が起き、同じ音が 2 回続いて聞こえた。CDP で測ると、置いた記号では吸着がつまんでから 4〜26ms
+   （マウス 4〜19ms・タッチ 20〜26ms）で起き、トレイの記号では指が枠から遠いので起きなかった。実機の指は最初の動きまでもう少しかかるので、
+   余裕を見て 100ms。これより後の吸着は、指を動かして別の枠に来たもので、2 つの短い音として聞き分けられる */
+const SFX_PICK_QUIET=100;
+const SFX_BASE=.5;             // 音量 100% のときの全体の大きさ（devVars.sfxVol を掛ける。既定の 100% で 0.5。11.13 で、低音の厚み 100% でも出口が 1 を超えないことを確かめた）
+const sfxKey=k=>"sfx"+k[0].toUpperCase()+k.slice(1);   // devVars の案のキー（sfxPick など）
 let sfxCtx=null,sfxNoise=null,sfxLast={};
+/* 全体の調整（11.12・D1.13。開発者パネルの 4 本。値は devVars。既定は DEV_DEFAULT（11.13・D1.14 でユーザーが決めた値））。
+   高さ sfxPitch（倍）・明るさ sfxBright（出口の low-pass の周波数 Hz。いちばん上 SFX_BRIGHT_MAX ではフィルターを通さず、出口に直接つなぐ ＝ 今と同じ）・
+   長さ sfxLen（倍）・低音の厚み sfxSub（%。sine / triangle の声に 1 オクターブ下の同じ形の声を、この割合の大きさで重ねる）。
+   11.13・D1.14 から、正解（win）には 4 本とも掛けない（いつも段階 3 の声を元の高さ・長さで、出口に直接つなぐ。音量 sfxVol だけは掛ける） */
+const SFX_TUNE={sfxPitch:[.5,1.5],sfxBright:[400,20000],sfxLen:[.5,2],sfxSub:[0,100]};   // 範囲（外の値は端に寄せる）
+const SFX_BRIGHT_MAX=20000;
+let sfxOut=null,sfxOutCtx=null;   // 明るさの low-pass。全体で 1 つだけ作って使い回す（AudioContext ごとに 1 つ）
+function sfxTune(dv,key){
+  const v=k=>{const [lo,hi]=SFX_TUNE[k],n=dv[k]??DEV_DEFAULT[k];return Math.max(lo,Math.min(hi,Number.isFinite(n)?n:DEV_DEFAULT[k]))};
+  if(key==="win")return {p:1,l:1,sub:0,dst:sfxCtx.destination};
+  const hz=v("sfxBright");let dst=sfxCtx.destination;
+  if(hz<SFX_BRIGHT_MAX){
+    if(!sfxOut||sfxOutCtx!==sfxCtx){sfxOut=sfxCtx.createBiquadFilter();sfxOut.type="lowpass";sfxOut.connect(sfxCtx.destination);sfxOutCtx=sfxCtx}
+    sfxOut.frequency.setValueAtTime(hz,sfxCtx.currentTime);dst=sfxOut;
+  }
+  return {p:v("sfxPitch"),l:v("sfxLen"),sub:v("sfxSub")/100,dst};
+}
 /* AudioContext は、最初に画面に触れたとき（pointerdown）に作る・再開する。それまでは鳴らさない。
    使えないブラウザー（AudioContext が無い・作れない）では何もしない（音なしで動く） */
 function sfxInit(){
@@ -2580,9 +2662,11 @@ document.addEventListener("pointerdown",sfxInit,true);
 /* 画面が隠れたら止め、戻ったら再開する */
 function sfxVis(){if(!sfxCtx)return;try{(document.hidden?sfxCtx.suspend():sfxCtx.resume()).catch(()=>{})}catch(e){}}
 document.addEventListener("visibilitychange",sfxVis);
-/* 声を 1 つ鳴らす。t0 は鳴らし始め、m は全体の大きさ */
-function sfxVoice(o,t0,m){
-  const c=sfxCtx,t=t0+(o.t||0),a=o.a||.003,end=t+a+o.d,g=c.createGain();
+/* 声を 1 つ鳴らす。t0 は鳴らし始め、m は全体の大きさ。x は全体の調整（11.12。sfxTune()）:
+   p = 高さの倍率（f・e・noise のフィルターの周波数に掛ける）、l = 長さの倍率（d に掛ける）、
+   dst = つなぐ先（出口か、明るさの low-pass）。p・l が 1・dst が出口なら 11.11 と同じ数で作る */
+function sfxVoice(o,t0,m,x){
+  const c=sfxCtx,t=t0+(o.t||0),a=o.a||.003,d=Math.max(.001,o.d*x.l),end=t+a+d,g=c.createGain();
   g.gain.setValueAtTime(.0001,t);
   g.gain.linearRampToValueAtTime(Math.max(.0001,o.g*m),t+a);
   g.gain.exponentialRampToValueAtTime(.0001,end);
@@ -2591,34 +2675,60 @@ function sfxVoice(o,t0,m){
     if(!sfxNoise){const n=Math.floor(c.sampleRate*.3),b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);
       for(let k=0;k<n;k++)ch[k]=Math.random()*2-1;sfxNoise=b}
     src=c.createBufferSource();src.buffer=sfxNoise;
-    const f=c.createBiquadFilter();f.type=o.ft||"bandpass";f.frequency.value=o.f;f.Q.value=o.q||1;
+    const f=c.createBiquadFilter();f.type=o.ft||"bandpass";f.frequency.value=o.f*x.p;f.Q.value=o.q||1;
     src.connect(f);f.connect(g);
   }else{
-    src=c.createOscillator();src.type=o.w;src.frequency.setValueAtTime(o.f,t);
-    if(o.e)src.frequency.exponentialRampToValueAtTime(o.e,end);
+    src=c.createOscillator();src.type=o.w;src.frequency.setValueAtTime(o.f*x.p,t);
+    if(o.e)src.frequency.exponentialRampToValueAtTime(o.e*x.p,end);
     src.connect(g);
   }
-  g.connect(c.destination);src.start(t);src.stop(end+.02);
+  g.connect(x.dst);src.start(t);src.stop(end+.02);
 }
-/* 場面 key の案 i を鳴らす（設定・間あけを見ない。開発者パネルの試聴もこれ）。lv は正解の段階 */
-function sfxPlay(key,lv,i){
+/* 場面 key の案 i を鳴らす（設定・間あけを見ない。開発者パネルの試聴もこれ）。i を省くと今の案（開発者は devVars、ほかは DEV_DEFAULT）。
+   「置くと同じ」の案（文字列）は、その名前の場面で今選んでいる案を鳴らす */
+function sfxPlay(key,i){
   if(!sfxCtx||sfxCtx.state!=="running")return false;
-  const list=SFX[key];if(!list)return false;
-  const v=list[Math.max(0,Math.min(list.length-1,i|0))],voices=v.lv?v.lv[Math.max(1,Math.min(3,lv|0||1))-1]:v;
-  const m=Math.max(0,Math.min(100,+(G.devVars||DEV_DEFAULT).sfxVol||0))/100*SFX_BASE;
+  const dv=G.dev&&G.devVars||DEV_DEFAULT,
+    pick=(k,n)=>{const l=SFX[k],j=n===undefined?(dv[sfxKey(k)]??DEV_DEFAULT[sfxKey(k)]):n;return l?l[Math.max(0,Math.min(l.length-1,j|0))]:null};
+  let voices=pick(key,i);
+  if(typeof voices==="string")voices=pick(voices);
+  if(!Array.isArray(voices))return false;
+  const m=Math.max(0,Math.min(100,+(dv.sfxVol??DEV_DEFAULT.sfxVol)||0))/100*SFX_BASE;
   if(!(m>0))return false;
   const t0=sfxCtx.currentTime+.005;
-  try{for(const o of voices)sfxVoice(o,t0,m)}catch(e){return false}
+  try{
+    const x=sfxTune(dv,key);
+    for(const o of voices){
+      sfxVoice(o,t0,m,x);
+      if(x.sub>0&&o.w!=="noise")sfxVoice({...o,f:o.f/2,e:o.e&&o.e/2,g:o.g*x.sub},t0,m,x);   // 低音の厚み: 1 オクターブ下を重ねる
+    }
+  }catch(e){return false}
   return voices.length>0;                 // 「なし」の案は何も作らない
 }
-/* 場面の音を鳴らす。設定（G.sfx）がオフ・まだ触っていない・続けて鳴らした直後なら何もしない。振動（G.vib）とは別 */
-function sfx(key,lv){
+/* 正解の演出（11.14・D1.15）。読み出し行の段階によらず、どの問題でも段階 3 の光り方 ―― 置いた演算子と階乗が順に光り（.shine）、
+   背景の模様が浮かんで消える（#bg.flash）。設定の「正解の演出」（G.fx）がオフなら、どちらも出さない。
+   「10」が金になる・大きくなる・振動・効果音は、オフでも今のまま（ここでは扱わない）。動きを減らす設定では CSS が止める */
+function winFx(){
+  if(!G.fx)return;
+  document.querySelectorAll(".tok.op,.tok.fac").forEach((t,i)=>setTimeout(()=>t.classList.add("shine"),120+i*70));
+  const b=$("bg");b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash");
+}
+/* 遊び方の「^ とは」「! とは」（11.18・D1.18。本編と Web で同じ文）。押すたびに、すぐ下の説明を開く・閉じる（aria-expanded と hidden）。
+   別の画面へは移らない。両方を同時に開いてよい。遊び方を閉じて開き直しても、開いた形のまま */
+function helpMore(b){
+  const o=b.getAttribute("aria-expanded")!=="true";
+  b.setAttribute("aria-expanded",o?"true":"false");
+  document.getElementById(b.getAttribute("aria-controls")).hidden=!o;
+}
+document.querySelectorAll(".hmbtn").forEach(b=>b.addEventListener("click",()=>helpMore(b)));
+/* 場面の音を鳴らす。設定（G.sfx）がオフ・まだ触っていない・続けて鳴らした直後・つまんだ直後の吸着なら何もしない。振動（G.vib）とは別 */
+function sfx(key){
   if(!G.sfx||!sfxCtx)return false;
   const now=performance.now();
   if(now-(sfxLast[key]||-1e9)<(SFX_GAP[key]||25))return false;
+  if(key==="hover"&&now-(sfxLast.pick||-1e9)<SFX_PICK_QUIET)return false;   // 同じ音が 2 回重ならないように
   sfxLast[key]=now;
-  const dv=G.devVars||DEV_DEFAULT;
-  return sfxPlay(key,lv,dv["sfx"+key[0].toUpperCase()+key.slice(1)]);
+  return sfxPlay(key);
 }
 let lastHot=null;
 const ghost=document.createElement("div");ghost.id="ghost";ghost.style.display="none";
@@ -2822,16 +2932,19 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   // 正解したときの「10」の倍率（6.5。実機で 1.8 に決めた。1.6 で試した後に変更）。
   // .eq の文字（normal 52px / compact 36px）に transform:scale で掛ける。
   // 上限は .top に届かない範囲（DESIGN.md 3-1-6）
-  tenScale:1.8,
+  tenScale:3.5,
   // 段階 3 の全解答の見せ方は 7.1 で「2 段」に決めた。6.9 の hintSolMode（ア・イ）と
   // 7.0 の hintSolView（シート／2 段）は消した ―― 古い保存データに残っていても、
   // load() が DEV_DEFAULT に無いキーを捨てるので読まれない
   // 「全部消す」「ヒント」の薄い輪（7.3。0=出さない / 1=出す。実機で決めるための仮の切り替え）
   btnRing:0,
-  // 効果音（11.5・D1.9）。sfxVol は全体の音量（%）、ほかは場面ごとの案の番号（SFX の並び。最後は「なし」）。
-  // 既定は 2026-12-02 にユーザーが開発者パネルで鳴らし比べて選んだ案（11.5 追補 2）: つまむ なし・吸着 短い木の粒・置く 乾いたクリック・
-  // 外す なし・差し替える なし・正解 低いマリンバ・ヒント 柔らかい高い音・押せない記号 低い 2 回
-  sfxVol:40,sfxPick:4,sfxHover:1,sfxDrop:3,sfxRemove:3,sfxSwap:3,sfxWin:4,sfxHint:1,sfxDeny:2,
+  // 効果音（11.5・D1.9。11.11・D1.12 で常設）。sfxVol は全体の音量（%）、ほかは場面ごとの案の番号（SFX の並び。最後は「なし」）。
+  // 既定は 11.13・D1.14 でユーザーが決めた音（開発者パネルの書き出しの 1 行のまま）: つまむ 短い木の粒・吸着 なし・置く 乾いたクリック・
+  // 外す 息のような音・差し替える 置くと同じ・正解 低いマリンバ・ヒント 柔らかい高い音・押せない記号 低い 2 回・音量 100%。
+  // 開発者でない人と Web のデイリーはこの既定で鳴る
+  // 全体の調整（11.12・D1.13）: 高さ（倍）・明るさ（Hz。20000 はフィルターなし）・長さ（倍）・低音の厚み（%）。正解の音には効かない（11.13）
+  sfxPitch:.82,sfxBright:20000,sfxLen:.95,sfxSub:100,
+  sfxVol:100,sfxPick:4,sfxHover:3,sfxDrop:3,sfxRemove:1,sfxSwap:3,sfxWin:4,sfxHint:1,sfxDeny:2,sfxClear:2,
   devTop:0};         // 開発者パネルを上側に付けるか（0=下 / 1=上）。開き直しても維持する
 const btnOf=e=>e.target.closest?.("button,[role=button]");
 /* 押した瞬間の手応え（8.0）。ボタンに指が触れた瞬間に .pressed を付け、離す・取り消されると外す。
@@ -2854,7 +2967,10 @@ document.addEventListener("click",e=>{
 document.addEventListener("click",e=>{
   if(btnOf(e)&&!btnOff)buzz("vibBtn");
 });
-$("clear").onclick=()=>clearAll();
+/* 「全部消す」の丸ボタン（#clear）。置いた記号があって、式が実際に空になったときだけ効果音「全部消す」を鳴らす（11.23・D1.21）。
+   何も置いていないとき（数字だけ）は鳴らさない（タップ配置で記号を選んでいるだけのときも同じ）。clearAll() は読み込みでも呼ぶので、音はここで鳴らす */
+function clearPress(){const had=S.toks.some(x=>x.t!=="num");clearAll();if(had)sfx("clear")}
+$("clear").onclick=clearPress;
 const HINT_ROW={btnW:32,btnH:48,gap:2,icW:20,digitW:6.25,font:12.5,padX:2,border:1};
 const HINT_GLYPH={"0":502,"1":409,"2":449,"3":482,"4":494,"5":470,"6":496,"7":416,"8":508,"9":479,
   "+":851,"−":851,"×":851,"÷":851,"^":542,"!":293,"(":378,")":378," ":280};
@@ -2947,7 +3063,7 @@ function applyLang(){
 const DAILY_KEY="make10.daily.v1";
 const DAILY_KEY_TRY="make10.daily.v1.try";
 const DAY_KEY_RE=/^[1-9][0-9]{0,5}$/;      // 記録の日の番号（1〜999999）
-let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,sfx:1,lang:"auto"}};
+let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,sfx:1,fx:1,lang:"auto"}};
 function loadDaily(){
   if(TEST_MODE&&!TRY_MODE)return;
   try{
@@ -2955,7 +3071,7 @@ function loadDaily(){
     // 読んだ記録と途中の分は、データ移行で受け取るときと同じ確かめに通す（形の違う日・null・__proto__ は捨てる。D0.46）
     if(x&&typeof x==="object"&&x.days&&typeof x.days==="object")
       DATA={v:1,days:keptDays(x.days),cur:keptCur(x.cur),
-        set:{easy:x.set&&x.set.easy?1:0,tap:x.set&&x.set.tap?1:0,dark:x.set&&x.set.dark?1:0,sfx:x.set&&x.set.sfx===0?0:1,
+        set:{easy:x.set&&x.set.easy?1:0,tap:x.set&&x.set.tap?1:0,dark:x.set&&x.set.dark?1:0,sfx:x.set&&x.set.sfx===0?0:1,fx:x.set&&x.set.fx===0?0:1,
           lang:x.set&&LANGS.includes(x.set.lang)?x.set.lang:"auto"}};
   }catch(e){}
 }
@@ -3104,6 +3220,7 @@ function dailySolved(){
   DATA.days[PUZZLE.no]={r:"s",t:elapsedSec(),h:hintUsed,sh:shareCount,e:exprOf()};
   DATA.cur=null;saveDaily();
   aggSend(PUZZLE.no);
+  winFx();                                   // 正解の演出（D1.15。本編 11.14 と同じ光り方）
   if(G.vib)navigator.vibrate?.(16);
   setTimeout(showResult,260);
 }
@@ -3120,7 +3237,7 @@ function showResult(redraw){
   const rec=dayRecord();if(!rec)return;
   if(popNow==="dgusheet")popHide();
   hintBox(null);
-  $("play").classList.add("done");
+  $("play").classList.add("done");tenPlace();   // 結果の画面では 10 の位置を計算しない（D1.11）
   if(redraw){
     solved=true;                              // render() に正解の後の処理を予約させない
     placeExpr(rec.r==="s"&&rec.e?rec.e:PUZZLE.sol);
@@ -3138,9 +3255,9 @@ function showResult(redraw){
   layoutResult();
 }
 /* 全解答の箱（本編 7.1 と同じ見せ方: 1 本ずつ・下に k/N・押すと次へ）。
-   解いた後は「解答例：」で全部、ギブアップの後は「ほかの解き方：」で 2 本目から（無ければ箱を出さない）*/
+   解いた後は「解答例：」で全部、ギブアップの後は「別解：」で 2 本目から（無ければ箱を出さない）*/
 let solAt=0;
-const SOL_LABEL_EM={example:HINT_TEXT.labelEm,other:{ja:7,en:6.73}};   // ラベルの幅（em）。英語は実測（Other solutions は 84.11px）
+const SOL_LABEL_EM={example:HINT_TEXT.labelEm,other:{ja:3,en:6.73}};   // ラベルの幅（em）。日本語は「別解：」の 3 字（11.16・D1.16。前は「ほかの解き方：」の 7）。英語は実測（Other solutions は 84.11px）
 /* 箱の式の縮小率。本編の hintExprScale() と同じ決め方だが、使える幅はデイリーの箱で数える
    （デイリーの箱には ‹ › × と段階表示が無い）。式の幅は本編の hintExprW()（文字ごとの幅の表）*/
 function dailySolScale(ex,other){
@@ -3626,11 +3743,11 @@ const ICON_SET=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="
 $("dset").innerHTML=ICON_SET;
 $("dset-close").innerHTML=ICON_HCLOSE;
 /* 保存してある設定を、盤が読む 2 つの値に当てる */
-function applySet(){G.easy=!!DATA.set.easy;tapMode=!!DATA.set.tap;G.sfx=DATA.set.sfx!==0;G.lang=DATA.set.lang}   // 効果音（D1.9）は、無ければオン
+function applySet(){G.easy=!!DATA.set.easy;tapMode=!!DATA.set.tap;G.sfx=DATA.set.sfx!==0;G.fx=DATA.set.fx!==0;G.lang=DATA.set.lang}   // 効果音（D1.9）・正解の演出（D1.15）は、無ければオン
 /* 色（15 章。D0.31）。白が既定で、ダークモードのときだけ html に dark。読み込んだ時と、ダークモードを切り替えた時にだけ当てる */
 function applyDark(){document.documentElement.classList.toggle("dark",!!DATA.set.dark)}
 function drawSet(){
-  for(const k of ["easy","tap","dark","sfx"]){
+  for(const k of ["easy","tap","dark","sfx","fx"]){
     $("t-"+k).classList.toggle("on",!!DATA.set[k]);$("t-"+k).setAttribute("aria-pressed",DATA.set[k]?"true":"false");
   }
   // 言語の名前は、どの言語のときも自分の言葉（日本語 / English）。自動は、今どちらになっているかを括弧で出す（本編 7.7 と同じ）
@@ -3644,7 +3761,7 @@ function toggleSet(key){
   DATA.set[key]=DATA.set[key]?0:1;
   saveDaily();applySet();drawSet();
   if(key==="dark"){applyDark();return}      // 色だけ。盤は描き直さない
-  if(key==="sfx")return;                     // 効果音（D1.9）だけ。盤は描き直さない
+  if(key==="sfx"||key==="fx")return;         // 効果音（D1.9）・正解の演出（D1.15）だけ。盤は描き直さない
   if(!playing())return;                      // 解いた後・ギブアップの後の盤は動かさない（結果の画面はそのまま）
   if(key==="tap"&&!tapMode&&held){held=null;hideZones()}
   render();
@@ -3653,6 +3770,7 @@ $("t-easy").onclick=()=>toggleSet("easy");
 $("t-tap").onclick=()=>toggleSet("tap");
 $("t-dark").onclick=()=>toggleSet("dark");
 $("t-sfx").onclick=()=>toggleSet("sfx");
+$("t-fx").onclick=()=>toggleSet("fx");
 /* 言語を回す（D0.36）。辞書を当て直し、JS が後から書いた文（上のバー・読み出し行・ヒントの箱・丸ボタンの読み上げ・
    結果の並び・みんなの結果・設定の行）も引き直す。統計・カレンダーは開くたびに描くので、ここでは描かない */
 function cycleLang(){            // 本編の $("t-lang").onclick=()=>{ と 1 行目が同じ文にならないよう、名前を付けた関数にする
@@ -3749,7 +3867,7 @@ function moveMerge(x){
   }
   const s=x&&x.set;
   if(s&&typeof s==="object")
-    DATA.set={easy:s.easy?1:0,tap:s.tap?1:0,dark:s.dark?1:0,sfx:s.sfx===0?0:1,lang:LANGS.includes(s.lang)?s.lang:"auto"};
+    DATA.set={easy:s.easy?1:0,tap:s.tap?1:0,dark:s.dark?1:0,sfx:s.sfx===0?0:1,fx:s.fx===0?0:1,lang:LANGS.includes(s.lang)?s.lang:"auto"};
   if(DATA.cur&&DATA.days[DATA.cur.no])DATA.cur=null;
   saveDaily();
   return n;
@@ -3910,7 +4028,7 @@ $("mv-issue").onclick=moveIssue;
 $("mv-take").onclick=moveTake;
 $("mv-in").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();moveTake()}});
 
-window.addEventListener("resize",()=>{applyMetrics();if(cur)fit();drawCal();popMore();if(popNow==="dgusheet")guPlace();
+window.addEventListener("resize",()=>{applyMetrics();if(cur){fit();tenPlace()}drawCal();popMore();if(popNow==="dgusheet")guPlace();
   if(dayRecord()){drawSols();layoutResult()}});
 
 loadDaily();applySet();applyDark();

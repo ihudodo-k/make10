@@ -110,8 +110,8 @@ def measure(ui, width):
         "return [$('pmode').textContent,a[2],b[2],a[0]>=l,a[1]<=r,b[0]>=l,b[1]<=r,h===$('back').getBoundingClientRect().height]})()")
     # ── 読み出し行: どの文も 1 行で、行の幅に収まる
     bad = []
-    for k, vars_ in [("read.paren_mismatch", "{}"), ("read.paren_extra", "{}"), ("read.no_calc", "{}"),
-                     ("read.no_calc_why", "{}"), ("read.solved", "{}"), ("read.banned", "{op:'×'}"),
+    for k, vars_ in [("read.paren_mismatch", "{}"), ("read.no_calc", "{}"),
+                     ("read.no_calc_why", "{}"), ("read.banned", "{op:'×'}"),
                      ("read.dead_paren", "{}"), ("read.no_hint", "{}")]:
         el = "eq" if k in ("read.paren_mismatch", "read.no_calc") else "sub"
         r = ui.ev("(()=>{const e=$(%s);e.className=%s;e.textContent=t(%s,%s);"
@@ -226,18 +226,21 @@ def run(ui):
     # ── 遊び方の「計算のきまり」（7.7 で ^ と !、8.5 で 0! を足した。9.5 で Web のデイリーの 4 行を写し、
     #    記号の意味の行のすぐ後にその記号の特別な場合を置く並びにした。日本語にも出る）
     #    10.6 で短い言い切りに替え、^ は右から の行を ^ は累乗 の次にし、0 で割る の行を消した。3⁴ は textContent で 34）
-    RULES = {"ja": ["^ は累乗　3 ^ 4 = 34 = 81", "^ は右から計算　2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )", "0 ^ 0 = 1",
-                    "! は階乗　4! = 4 × 3 × 2 × 1 = 24", "0! = 1", "階乗は 12! まで。13! 以上は使用不可", "0 での割り算は不可"],
-             "en": ["^ is power · 3 ^ 4 = 34 = 81", "^ goes right to left · 2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )", "0 ^ 0 = 1",
-                    "! is factorial · 4! = 4 × 3 × 2 × 1 = 24", "0! = 1", "Factorials up to 12!. 13! and above not allowed",
+    # 11.18 で「^ は累乗」「! は階乗」の 2 行を消し、節の頭に「^ とは」「! とは」のボタン（.hmrow）と開く説明（.hmpanel）を置いた
+    # 11.19 でボタンと説明を 1 つの入れ物（.hmore）に入れた
+    RULES = {"ja": ["HMORE", "^ は右から計算　2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )", "0 ^ 0 = 1",
+                    "0! = 1", "階乗は 12! まで。13! 以上は使用不可", "0 での割り算は不可"],
+             "en": ["HMORE", "^ goes right to left · 2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )", "0 ^ 0 = 1",
+                    "0! = 1", "Factorials up to 12!. 13! and above not allowed",
                     "Division by 0 not allowed"]}
     for lang in ("ja", "en"):
         want = RULES[lang]
         ui.open(lang=lang)
         ui.ev("go('help')")
-        ui.check("遊び方（%s）:「計算のきまり」は 7 行（^・^ は右から・0 ^ 0・!・0!・12! まで・0 で割る。10.6）" % lang, ui.ev(
+        ui.check("遊び方（%s）:「計算のきまり」は、頭にボタンの行、続いて 5 行（^ は右から・0 ^ 0・0!・12! まで・0 で割る。11.18 で ^ と ! の行を消した）" % lang, ui.ev(
             "(()=>{const h=[...document.querySelectorAll('#help h3')].find(x=>x.textContent===t('help.sec_rules'));"
-            "const out=[];for(let e=h.nextElementSibling;e&&e.tagName!=='H3';e=e.nextElementSibling)out.push(e.textContent.trim());"
+            "const out=[];for(let e=h.nextElementSibling;e&&e.tagName!=='H3';e=e.nextElementSibling){if(e.classList.contains('hmpanel'))continue;"
+            "out.push(e.classList.contains('hmore')?'HMORE':e.textContent.trim())}"
             "return out})()"), want)
         # 式（<code>）は行の途中で折り返さない。折り返さなくしても、行からはみ出さない
         for size in ([None] if ui.viewport == "normal" else [None, (360, 640)]):
@@ -248,6 +251,7 @@ def run(ui):
                 ui.open(lang=lang)
                 ui.ev(HELPERS)
                 ui.ev("go('help')")
+                ui.ev("document.querySelectorAll('#help .hmbtn').forEach(b=>b.click())")   # 「^ とは」「! とは」を開いた形で（11.18）
                 r = ui.ev(
                     "(()=>{const h=$('help'),hb=h.getBoundingClientRect(),cs=[...h.querySelectorAll('code')];"
                     "const wrap=cs.filter(c=>c.getClientRects().length!==1).map(c=>c.textContent),"
@@ -256,8 +260,8 @@ def run(ui):
                     "const a=__over();h.scrollTop=9999;const b=__over();h.scrollTop=0;"
                     "return [cs.length,wrap,out,a.concat(b),h.scrollWidth>h.clientWidth,"
                     "document.documentElement.scrollWidth>innerWidth]})()")
-                ui.check("遊び方（%s%s）: 式 5 つがどれも折り返さず、行からも画面からもはみ出さない・横に動かない"
-                         % (lang, tag), r, [5, [], [], [], False, False])
+                ui.check("遊び方（%s%s）: 「^ とは」「! とは」を開いて、式 10 こ（説明の 7 こと、きまりの 3 こ。11.19 で 10! を消した）がどれも折り返さず、行からも画面からもはみ出さない・横に動かない"
+                         % (lang, tag), r, [10, [], [], [], False, False])
             finally:
                 if size:
                     ui.c.metrics(360, 690)

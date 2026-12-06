@@ -9,6 +9,7 @@ import datetime
 import time
 
 from uiharness import daily_ui as dui
+from uiharness.cases import help as H
 
 NAME = "遊び方"
 
@@ -17,9 +18,7 @@ LINES = {
     "ja": ["4 つの数字を順番どおりに全部使って 10 を作る",
            "記号を数字のあいだへドラッグして置く\n（設定でタップ配置にもできる）",
            "括弧の中から先に計算。10 になれば正解",
-           "^ は累乗　3 ^ 4 = 34 = 81",
            "0 ^ 0 = 1",
-           "! は階乗　4! = 4 × 3 × 2 × 1 = 24",
            "0! = 1",
            "ヒント：共有して獲得。1 日 2 回まで",
            "ギブアップ：解答例を表示",
@@ -27,19 +26,21 @@ LINES = {
     "en": ["Make 10 using all four numbers in order",
            "Drag a symbol between the numbers\n(or turn on Tap to place in Settings)",
            "Parentheses first. Make 10 and it's solved",
-           "^ is power · 3 ^ 4 = 34 = 81",
            "0 ^ 0 = 1",
-           "! is factorial · 4! = 4 × 3 × 2 × 1 = 24",
            "0! = 1",
            "Hint · Share to get one. Up to 2 a day",
            "Give up · Shows a solution",
            "New puzzle every day at midnight (your local time)"],
 }
 # 太字は名前と決まりの要だけ（D1.4。0 ^ 0 と 0! の行は式だけで、式は太字の書体）
-BOLD = {"ja": ["^ は累乗", "! は階乗", "ヒント", "ギブアップ"],
-        "en": ["^ is power", "! is factorial", "Hint", "Give up"]}
+BOLD = {"ja": ["累乗", "^ は右から計算", "階乗", "ヒント", "ギブアップ"],
+        "en": ["Power", "^ goes right to left", "Factorial", "Hint", "Give up"]}   # 頭の 3 つは「^ とは」「! とは」の説明の中（D1.18）
 # 式（<code>）。textContent なので 3⁴ は「34」と読める。^ の行の次に 0 ^ 0 の行、! の行の次に 0! の行（D0.27）
-CODES = ["3 ^ 4 = 34 = 81", "0 ^ 0 = 1", "4! = 4 × 3 × 2 × 1 = 24", "0! = 1"]
+# D1.18 で「^ は累乗」「! は階乗」の 2 行を消し、「^ とは」「! とは」の説明（4 つずつ）を足した
+CODES = ["2 ^ 3 = 2 × 2 × 2 = 8", "5 ^ 2 = 5 × 5 = 25", "2 ^ 3 ^ 2 = 2 ^ 9 = 512", "0 ^ 0 = 1",
+         "3! = 3 × 2 × 1 = 6", "4! = 4 × 3 × 2 × 1 = 24", "0! = 1", "0 ^ 0 = 1", "0! = 1"]
+# 説明の中を除いた文（閉じているときに見えている文）
+PS = "[...document.querySelectorAll('#dhelpbody p:not(.hlink)')].filter(e=>!e.closest('.hmpanel')).map(e=>e.textContent.trim())"
 # 3⁴ の 4（<sup>。D1.4）: [字, 式の字に対する大きさ, その行の高さが 0 ^ 0 の行と同じか, 行の上に収まるか, 中心が式の字の中心より 2px 以上上か]
 SUP = ("(function(){const s=document.querySelector('%s code sup'),c=s.parentElement,p=c.closest('p'),"
        "z=[...document.querySelectorAll('%s p')].find(e=>e.textContent.trim()==='0 ^ 0 = 1'),"
@@ -80,10 +81,6 @@ LOOK = r"""(function(){
   ratio('トレイの記号',q('#tray .chip:not(.off)'),q('.hd1 .dchip'),['fontSize'],dk);
   same('トレイの線',q('#tray'),q('.hd1 .dtray'),['borderTopColor','borderTopStyle','borderTopWidth']);
   same('10',q('#eq.hit'),d.querySelector('.deq'),['color','fontWeight','fontVariantNumeric']);
-  same('正解',q('#sub.ok'),d.querySelector('.dsub'),['color']);
-  {const a=q('#sub.ok'),b=d.querySelector('.dsub');
-   if(a&&b&&Math.abs(parseFloat(cs(a).letterSpacing)/parseFloat(cs(a).fontSize)-parseFloat(cs(b).letterSpacing)/parseFloat(cs(b).fontSize))>0.005)
-     bad.push('正解.字間')}
   same('運んでいる記号',q('#ghost'),q('.hd1 .dghost'),['color','fontWeight']);
   ratio('運んでいる記号',q('#ghost'),q('.hd1 .dghost'),['fontSize'],dk);
   return {bad,dk,gold:cs(d.querySelector('.deq')).color}})()"""
@@ -120,20 +117,18 @@ def run(ui):
                                   "return !!document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2).closest('#exprwrap')})()")],
              [False, True])
     ui.check("初回から時間を数える: 開いた時が「最初に見た時刻」。保存データに help の印は無い", ui.saved(raw=True),
-             {"v": 1, "days": {}, "cur": {"no": no, "start": at(no), "h": 0, "sh": 0}, "set": {"easy": 0, "tap": 0, "dark": 0, "sfx": 1, "lang": "auto"}})
+             {"v": 1, "days": {}, "cur": {"no": no, "start": at(no), "h": 0, "sh": 0}, "set": {"easy": 0, "tap": 0, "dark": 0, "sfx": 1, "fx": 1, "lang": "auto"}})
     ui.check("ページの保存データの形に help が無い", ui.ev("Object.keys(DATA).sort().join(' ')"), "cur days set v")
     click("dhelp")
     ui.check("「?」を押すと出る", ui.ev(SHOWN), True)
-    ui.check("見出しと、10 の文（最初の 1 行・見本の説明 2 つ・^・0 ^ 0・!・0!・ヒント・ギブアップ・毎日 0 時。D1.4 で言い切りの形に）",
-             [ui.ev("document.querySelector('#dhelpsheet h2').textContent"),
-              ui.ev("[...document.querySelectorAll('#dhelpbody p:not(.hlink)')].map(e=>e.textContent.trim())")],
+    ui.check("見出しと、8 の文（最初の 1 行・見本の説明 2 つ・0 ^ 0・0!・ヒント・ギブアップ・毎日 0 時。D1.4 で言い切りの形に。D1.18 で ^ と ! の行を消した）",
+             [ui.ev("document.querySelector('#dhelpsheet h2').textContent"), ui.ev(PS)],
              ["遊び方", LINES["ja"]])
-    ui.check("太字と式（式は 3 ^ 4 = 3⁴ = 81・0 ^ 0 = 1・4! = 4 × 3 × 2 × 1 = 24・0! = 1）",
+    ui.check("太字と式（「^ とは」「! とは」の説明の 8 つと、0 ^ 0 = 1・0! = 1。D1.18）",
              [ui.ev("[...document.querySelectorAll('#dhelpbody b')].map(e=>e.textContent)"),
               ui.ev("[...document.querySelectorAll('#dhelpbody code')].map(e=>e.textContent)")],
              [BOLD["ja"], CODES])
-    ui.check("3⁴ の 4 は右上に小さく（式の字の 62%）出て、行の高さは変わらず、行からはみ出さない（D1.4）",
-             ui.ev(SUP % ("#dhelpbody", "#dhelpbody")), SUP_WANT)
+    ui.check("3⁴ の見本（<sup>）は D1.18 で「^ は累乗」の行と一緒に無くなった", ui.ev("document.querySelectorAll('#dhelpbody sup').length"), 0)
     ui.check("手順 1 の説明は、文の区切りで改行して、ちょうど 2 行（画面の幅で折り返し位置が変わらない）",
              ui.ev(PLACE_LINES), ["pre-line", 2])
     # ── 見本の盤（D0.16）──
@@ -144,12 +139,12 @@ def run(ui):
              [["1", "img", ALTS["ja"][0], LINES["ja"][1]], ["2", "img", ALTS["ja"][1], LINES["ja"][2]]])
     ui.check("図の中身は、読み上げから隠してある（図の名前の文だけが読まれる）",
              ui.ev("[...document.querySelectorAll('#dhelpbody .hdemo')].every(d=>[...d.children].every(c=>c.getAttribute('aria-hidden')==='true'))"), True)
-    ui.check("見本に見えている文字（置いた後の 8 − 7 5 2 とトレイの 8 つ／10・正解・( 8 − 7 ) × 5 × 2）",
+    ui.check("見本に見えている文字（置いた後の 8 − 7 5 2 とトレイの 8 つ／10・( 8 − 7 ) × 5 × 2。D1.17 で「正解」を外した）",
              ui.ev("[[...document.querySelectorAll('.hd1 .dexpr .dnum,.hd1 .dexpr .dtok')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('.hd1 .dchip')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('.hd2 .deq,.hd2 .dsub')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('.hd2 .dexpr>*')].map(e=>e.textContent).join(' ')]"),
-             ["8 − 7 5 2", "+ − × ÷ ^ ! ( )", "10 正解", "( 8 − 7 ) × 5 × 2"])
+             ["8 − 7 5 2", "+ − × ÷ ^ ! ( )", "10", "( 8 − 7 ) × 5 × 2"])
     ui.check("見本は触れない: 押す場所に見本の部品が当たらず、押しても盤は変わらない",
              ui.ev("(function(){const before=JSON.stringify(S.toks);let hit=0;"
                    "for(const e of document.querySelectorAll('#dhelpbody .dchip,#dhelpbody .dnum,#dhelpbody .dzone')){"
@@ -199,9 +194,9 @@ def run(ui):
              [[0, 0, ui.size[0], ui.size[1]], True])
     ui.check("行はカードの中に収まり、横にはみ出さず、式は折り返さない。どの画面でも中を縦に動かさない（D1.4）",
              ui.ev("(function(){const b=dhelpbody,a=document.querySelector('#dhelpsheet .dcard').getBoundingClientRect();"
-                   "const ps=[...b.querySelectorAll('p')],cs=[...b.querySelectorAll('code')];"
+                   "const ps=[...b.querySelectorAll('p')].filter(p=>!p.closest('[hidden]')),cs=[...b.querySelectorAll('code')];"
                    "return [ps.every(p=>{const r=p.getBoundingClientRect();return r.left>=a.left&&r.right<=a.right"
-                   "&&p.scrollWidth<=p.clientWidth+1}),cs.every(c=>c.getClientRects().length===1),"
+                   "&&p.scrollWidth<=p.clientWidth+1}),cs.filter(c=>!c.closest('[hidden]')).every(c=>c.getClientRects().length===1),"
                    "b.scrollHeight<=b.clientHeight+1]})()"),
              [True, True, not low])
     ui.check("文の大きさ・行間・明るさは本編の遊び方と同じ（13px・1.75・85%）",
@@ -277,7 +272,7 @@ def run(ui):
     ui.open(now=at(no), tz=TZ, store="blocked")
     ui.check("保存できない環境: 何度開いても自動では出ない。時間は開いた時から数える",
              [first, ui.ev(SHOWN), ui.ev("startAt")], [False, False, at(no)])
-    ui.check("保存できない環境: そのまま遊べる", ui.solve(rows[no - 1]["sol"]), "10|正解")
+    ui.check("保存できない環境: そのまま遊べる", ui.solve(rows[no - 1]["sol"]), "10|")
     ui.check_no_errors("保存できない環境で JS エラー 0")
 
     # ══ 問題が無い日は出さない（「?」も無い）══
@@ -291,24 +286,23 @@ def run(ui):
     click("dhelp")
     ui.check("英語: 見出しと 10 の文",
              [ui.ev("document.querySelector('#dhelpsheet h2').textContent"),
-              ui.ev("[...document.querySelectorAll('#dhelpbody p:not(.hlink)')].map(e=>e.textContent.trim())"),
+              ui.ev(PS),
               ui.ev("[...document.querySelectorAll('#dhelpbody b')].map(e=>e.textContent)"),
               ui.ev("[dhelp.title,document.getElementById('dhelp-close').getAttribute('aria-label')]")],
              ["How to play", LINES["en"], BOLD["en"], ["How to play", "Close"]])
-    ui.check("英語: 式は 4 つで、日本語と同じ",
+    ui.check("英語: 式は 10 で、日本語と同じ",
              ui.ev("[...document.querySelectorAll('#dhelpbody code')].map(e=>e.textContent)"), CODES)
-    ui.check("英語: 3⁴ の 4 は右上に小さく出て、行の高さは変わらない",
-             ui.ev(SUP % ("#dhelpbody", "#dhelpbody")), SUP_WANT)
+    ui.check("英語: 3⁴ の見本（<sup>）は無い（D1.18）", ui.ev("document.querySelectorAll('#dhelpbody sup').length"), 0)
     ui.check("英語: 手順 1 の説明は、文の区切りで改行して、ちょうど 2 行", ui.ev(PLACE_LINES), ["pre-line", 2])
     ui.check("英語: 行は横にはみ出さず、式は折り返さない。どの画面でも中を縦に動かさない（D1.4）",
-             ui.ev("(function(){const b=dhelpbody,ps=[...b.querySelectorAll('p')];"
+             ui.ev("(function(){const b=dhelpbody,ps=[...b.querySelectorAll('p')].filter(p=>!p.closest('[hidden]'));"
                    "return [ps.every(p=>p.scrollWidth<=p.clientWidth+1),"
-                   "[...b.querySelectorAll('code')].every(c=>c.getClientRects().length===1),"
+                   "[...b.querySelectorAll('code')].filter(c=>!c.closest('[hidden]')).every(c=>c.getClientRects().length===1),"
                    "b.scrollHeight<=b.clientHeight+1]})()"), [True, True, not low])
     ui.check("英語: 見本の図の名前と、手順の番号",
              ui.ev("[...document.querySelectorAll('#dhelpbody .hfig')].map(f=>[f.querySelector('.hstep').textContent,"
                    "f.querySelector('.hdemo').getAttribute('aria-label')])"), [["1", ALTS["en"][0]], ["2", ALTS["en"][1]]])
-    ui.check("英語: 見本の「正解」は Solved（D1.5 で ! を外した）", ui.ev("document.querySelector('.hd2 .dsub').textContent"), "Solved")
+    ui.check("英語: 見本に「Solved」の文字は無い（D1.17。盤の実物に合わせた）", ui.ev("[!!document.querySelector('.hd2 .dsub'),document.querySelector('.hd2').textContent.includes('Solved')]"), [False, False])
     click("dhelp-close")
 
     # ══ 収まり: 日本語でも、縦にも横にも動かさずに収まる（文の所が中身より低くない）══
@@ -355,4 +349,12 @@ def run(ui):
                        "return [Math.abs(g('.hd1 .dn1','.hd1 .dn2')-m)<0.1,Math.abs(g('.hd1 .dn2','.hd1 .dn3')-m)<0.1]})()"), [True, True])
     finally:
         ui.media()
+    # ══ 「^ とは」「! とは」（D1.18。本編 11.18 と同じ部品と確かめ）══
+    def open_help(lang):
+        ui.open(now=at(no), tz=TZ, lang=lang)
+        click("dhelp")
+    where = ("(()=>{const r=document.querySelector('#dhelpbody .hmore'),f=[...document.querySelectorAll('#dhelpbody .hfig')].pop(),"
+             "p=r.nextElementSibling;return r.previousElementSibling===f&&p.getAttribute('data-i18n-html')==='daily.help_zero_pow_html'})()")
+    H.more_checks(ui, "#dhelpbody", "#dhelpbody", open_help, where, SHOWN)
+    H.more_fit(ui, "#dhelpbody", "#dhelpbody", open_help, "%dx%d" % tuple(ui.size))
     ui.check_no_errors()

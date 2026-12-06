@@ -286,9 +286,9 @@ def run(ui):
     ui.ev("go('home'); start('chal')")
     ui.check("挑戦は「HARD」", ui.text("pdiff"), "HARD")
     # 正解の段階（光り方と振動）と同じ区切り（すぐ解くので苦戦の加算なし）。
-    # 読み出し行（#sub）は 6.6 から段階によらず「正解」（6.5 では d=14 が「お見事」）
-    for d, word, big in [(8, "EASY", "正解"), (13, "NORMAL", "正解"),
-                         (14, "HARD", "正解")]:
+    # 読み出し行（#sub）は 6.6〜11.16 は段階によらず「正解」（6.5 では d=14 が「お見事」）。11.17 から空
+    for d, word, big in [(8, "EASY", ""), (13, "NORMAL", ""),
+                         (14, "HARD", "")]:
         ui.ev("go('home'); start('free'); loadPuzzle(ALL().find(p=>p.d===%d))" % d)
         ui.solve()
         ui.check("難易度 %d の読み出し行" % d, ui.text("sub"), big)

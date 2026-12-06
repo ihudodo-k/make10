@@ -62,12 +62,12 @@ def run(ui):
              ui.ev("[...Object.keys(STR_CORE.en).filter(k=>!(k in STR_CORE.ja)),"
                    "...Object.keys(STR_APP.en).filter(k=>!(k in STR_APP.ja))]"), [])
     ui.check("英語のキーがあるうちは英語の文が出る",
-             ui.ev('[t("home.free"),t("read.solved")]'), ["Free Play", "Solved"])
-    ui.ev("delete STR_APP.en['home.free'];delete STR_CORE.en['read.solved'];"
+             ui.ev('[t("home.free"),t("read.no_calc")]'), ["Free Play", "This can't be calculated"])
+    ui.ev("delete STR_APP.en['home.free'];delete STR_CORE.en['read.no_calc'];"
           "delete STR_APP.en['home.total'];applyLang(true)")
     ui.check("英語が無いキーは日本語の文で出る（本編だけの塊・共通の塊。キーの数は変わらない）",
-             ui.ev('[t("home.free"),t("read.solved"),Object.keys(STR).length===Object.keys({...STR_CORE.ja,...STR_APP.ja}).length]'),
-             ["フリープレイ", "正解", True])
+             ui.ev('[t("home.free"),t("read.no_calc"),Object.keys(STR).length===Object.keys({...STR_CORE.ja,...STR_APP.ja}).length]'),
+             ["フリープレイ", "この式は計算できません", True])
     ui.check("英語が無いキーは画面にも日本語で出て、あるキーは英語のまま",
              ui.ev("[$('m-free').querySelector('.mt').textContent,$('m-course').querySelector('.mt').textContent]"),
              ["フリープレイ", "Classic"])

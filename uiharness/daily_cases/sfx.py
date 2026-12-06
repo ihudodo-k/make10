@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """効果音（D1.9。本編 11.5 と同じ音の仕組み。DAILY-SPEC 18-3・13 章）。
 
-盤の音（つまむ・吸着・置く・外す・差し替える・押せない記号）は本編と同じ文。正解は段階 3（その日の 1 問）、ヒントは pressHint の 2 か所。
+盤の音（つまむ・吸着・置く・外す・差し替える・押せない記号）は本編と同じ文。正解はいつも段階 3、ヒントは pressHint の 2 か所。
+D1.12 から外す・差し替えるも鳴らす関数を呼ぶ。開発者パネルは無く、DEV_DEFAULT の既定の音で鳴る（D1.14 からユーザーが決めた値。正解の音には全体の調整を掛けない）。
 オン・オフは Web の設定（#dsetsheet）の「効果音」の行で、保存はデイリーの保存の set.sfx（本編の保存とは別のキー）。
 本編のケース sfx と同じ道具で見る:
 - 触る前は鳴らない・オンなら 8 つの場面で既定の案の声・オフならどれも声を作らない・吸着の間あけ・隠れたら止める
@@ -13,7 +14,7 @@ import time
 
 from uiharness import daily_ui as dui
 from uiharness.cases.origin_zone import PLACE
-from uiharness.cases.sfx import FAKE, common
+from uiharness.cases.sfx import FAKE, clear_checks, common, default_fp
 
 NAME = "効果音（本編と同じ音）"
 
@@ -43,7 +44,17 @@ def run(ui):
     def fresh():
         prep(start + datetime.timedelta(days=1))
         ui.ev(FAKE)
-    common(ui, solve, hint, lambda: 3, "デイリー ", toggle, fresh)
+    common(ui, solve, hint, "デイリー ", toggle, fresh)
+    ui.check("デイリー: 開発者パネルが無く、既定の音（DEV_DEFAULT。本編と同じ文）", ui.ev("[typeof renderSfxDev,G.devVars,DEV_DEFAULT.sfxWin,DEV_DEFAULT.sfxSwap]"),
+             ["undefined", None, 4, 3])
+    # 全部消す（D1.21。本編 11.23 と同じ確かめ）
+    prep(start)
+    clear_checks(ui, "デイリー ")
+    ui.check_no_errors("デイリー: 全部消すの音で JS エラー 0")
+    # 全体の調整（D1.13）: Web は開発者パネルが無く、いつも既定（D1.14 からユーザーが決めた値。正解の音は元のまま）
+    prep(start)
+    default_fp(ui, "デイリー ")
+    ui.check("デイリー: 全体の調整の既定（DEV_DEFAULT。本編と同じ文）", ui.ev("[DEV_DEFAULT.sfxPitch,DEV_DEFAULT.sfxBright,DEV_DEFAULT.sfxLen,DEV_DEFAULT.sfxSub]"), [0.82, 20000, 0.95, 100])
     ui.check_no_errors("デイリー: JS エラー 0")
 
     # 設定の行と保存（?date= を付けないと保存する）
@@ -54,7 +65,7 @@ def run(ui):
     ui.check("デイリー: 設定の「効果音」の行はダークモードの次・古い保存（set.sfx が無い）はオン",
              [ui.ev("[...$('dsetsheet').querySelectorAll('.toggle')].map(b=>b.id)"), ui.ev("$('t-sfx').textContent"),
               ui.ev("$('t-sfx').classList.contains('on')"), ui.ev("G.sfx")],
-             [["t-easy", "t-tap", "t-dark", "t-sfx", "t-lang", "t-move"], "効果音", True, True])
+             [["t-easy", "t-tap", "t-dark", "t-sfx", "t-fx", "t-lang", "t-move"], "効果音", True, True])
     ui.ev("$('t-sfx').click()")
     time.sleep(0.2)
     saved = ui.saved()

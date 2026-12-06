@@ -29,10 +29,12 @@ STATE = "[eq.textContent,eq.className,sub.textContent]"
 SIZE = ("(function(){const d=document.createElement('div');d.className='eq';eq.parentElement.appendChild(d);"
         "const f=getComputedStyle(d).fontSize;d.remove();const s=getComputedStyle(eq);"
         "return [s.fontSize===f,s.fontWeight,s.transform]})()")
-# 最後の 1 手の前（薄い「10」）と、置いた直後（正解の「10」）の、下端と横の中央
+# 最後の 1 手の前（薄い「10」）と、置いた直後（正解の「10」）の、下端と横の中央。D1.11 から正解の「10」は上の段と式の真ん中へ
+# --tenY だけ動くので、下端はそのぶんだけ動く
 FIRE = ("(function(){const r=e=>{const b=e.getBoundingClientRect();return [b.bottom,(b.left+b.right)/2,b.height]};"
         "const a=r(eq),ca=eq.className;put(__last[0],__last[1]);render();const b=r(eq);"
-        "return {ca,cb:eq.className,db:Math.abs(a[0]-b[0]),dx:Math.abs(a[1]-b[1]),grow:b[2]/a[2]}})()")
+        "const ty=parseFloat(document.documentElement.style.getPropertyValue('--tenY'))||0;"
+        "return {ca,cb:eq.className,db:Math.abs(b[0]-a[0]-ty),dx:Math.abs(a[1]-b[1]),grow:b[2]/a[2]}})()")
 
 
 def run(ui):
@@ -73,7 +75,7 @@ def run(ui):
     ui.ev(PREP + "(%s)" % json.dumps(row["sol"]))
     ui.check("最後の 1 手の前: 薄い「10」", ui.ev(STATE), ["10", "eq goal", ""])
     f = ui.ev(FIRE)
-    ui.check("正解の瞬間: 薄い「10」から正解の「10」に替わり、下端と横の中央は動かず、大きくなる",
+    ui.check("正解の瞬間: 薄い「10」から正解の「10」に替わり、横の中央は動かず、下端は --tenY だけ動き（D1.11）、大きくなる",
              [f["ca"], f["cb"], f["db"] < 1, f["dx"] < 1, (f["grow"] or 0) > 1.5], ["eq goal", "eq hit", True, True, True])
     time.sleep(0.5)
     ui.check("正解の後は金", ui.ev("getComputedStyle(eq).color"), GOLD_DARK)

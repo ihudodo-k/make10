@@ -117,16 +117,16 @@ def run(ui):
 
         # ══ 設定のスイッチ ══
         ui.ev("dset.click()")
-        ui.check("設定のスイッチは 4 つ（文は「〜する」を取った形・ダークモードは切れている・効果音（D1.9）は入っている）", ui.ev(SW),
+        ui.check("設定のスイッチは 5 つ（文は「〜する」を取った形・ダークモードは切れている・効果音（D1.9）と正解の演出（D1.15）は入っている）", ui.ev(SW),
                  [["t-easy", "途中の値を表示", False, "false"], ["t-tap", "タップで配置", False, "false"],
-                  ["t-dark", "ダークモード", False, "false"], ["t-sfx", "効果音", True, "true"]])
+                  ["t-dark", "ダークモード", False, "false"], ["t-sfx", "効果音", True, "true"], ["t-fx", "正解の演出", True, "true"]])
         ui.solve(" ".join(row["sol"].split(" ")[:3]), wait=0.3)        # 途中の式を置いておく（盤を描き直さないことを見る）
         before = ui.ev("expr.innerHTML")
         ui.ev("document.getElementById('t-dark').click()")
         time.sleep(0.5)                                               # スイッチの色の遷移（0.2 秒）が終わるのを待つ
         ui.check("ダークモードを入れると、その場で黒と白（幕 78%・影なし）・スイッチが入る・保存される",
                  [ui.ev(IS_DARK), ui.ev(COLS), ui.ev(POPDIM), ui.ev(SHADOW), ui.ev(SW)[2][2:], ui.saved(raw=True)["set"]],
-                 [True, DARK, "78%", "none", [True, "true"], {"easy": 0, "tap": 0, "dark": 1, "sfx": 1, "lang": "auto"}])
+                 [True, DARK, "78%", "none", [True, "true"], {"easy": 0, "tap": 0, "dark": 1, "sfx": 1, "fx": 1, "lang": "auto"}])
         ui.check("ダークモードを入れても、盤は描き直さない（置いた式がそのまま）", ui.ev("expr.innerHTML"), before)
         scan_dark = ui.ev(SCAN)
         ui.check("黒と白の設定: 見えている文字は、どれも地との比が 2 以上", scan_dark["low"], [])
@@ -144,7 +144,7 @@ def run(ui):
         ui.check("開き直した設定: ダークモードのスイッチが入っている", ui.ev(SW)[2][2:], [True, "true"])
         ui.ev("document.getElementById('t-dark').click()")
         ui.check("ダークモードを切ると白に戻り、保存も 0", [ui.ev(IS_DARK), ui.ev(COLS), ui.saved(raw=True)["set"]],
-                 [False, LIGHT, {"easy": 0, "tap": 0, "dark": 0, "sfx": 1, "lang": "auto"}])
+                 [False, LIGHT, {"easy": 0, "tap": 0, "dark": 0, "sfx": 1, "fx": 1, "lang": "auto"}])
         ui.ev("document.getElementById('dset-close').click()")
 
         # ══ ?date=（テスト表示）は保存を読まない ══
@@ -162,12 +162,12 @@ def run(ui):
         # ══ 英語 ══
         ui.open(now=at(no), tz=TZ, lang="en", dark=False)
         ui.ev("dset.click()")
-        ui.check("英語の設定のスイッチ", [x[1] for x in ui.ev(SW)], ["Show intermediate values", "Tap to place", "Dark mode", "Sound effects"])
+        ui.check("英語の設定のスイッチ", [x[1] for x in ui.ev(SW)], ["Show intermediate values", "Tap to place", "Dark mode", "Sound effects", "Solve animation"])
         ui.ev("document.getElementById('dset-close').click()")
 
         # ══ 解いた後・問題が無い日（白）══
         ui.open(now=at(no), tz=TZ, dark=False)
-        ui.solve(row["sol"], wait=0.9)
+        ui.solve(row["sol"], wait=1.8)          # 正解の演出（D1.15。記号が順に光る・模様）が終わってから色を見る
         ui.check("白の解いた後: 「10」は白の金（金色）", ui.ev("getComputedStyle(eq).color"), "rgb(230, 180, 34)")
         scan("白の解いた後")
         ui.open(dark=False)

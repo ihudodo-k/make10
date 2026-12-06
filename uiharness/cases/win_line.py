@@ -146,7 +146,7 @@ def run(ui):
         ops = [f[2] for f in after]
         n_ops = len(ops[-1])
         lit_ops = [any(f[i] for f in ops if len(f) == n_ops) for i in range(n_ops)]
-        ui.check(pre + "演算子が光るのは段階 2 から（今までどおり）", lit_ops, [lv >= 2] * n_ops)
+        ui.check(pre + "演算子は段階によらず光る（11.14。設定の「正解の演出」が既定のオン）", lit_ops, [True] * n_ops)
     ui.check_no_errors("JS エラー 0")
 
     # ══ 縮めた長い式でも、線は式の幅・式のすぐ下 ══
@@ -189,7 +189,7 @@ def run(ui):
             pre = "動きを減らす設定・段階 %d: " % lv
             ui.check(pre + "正解になる（金の「10」と「正解」は出る）",
                      [ui.ev("$('eq').textContent+'|'+$('sub').textContent"), ui.ev("getComputedStyle($('eq')).color"), ui.ev("hitLv")],
-                     ["10|正解", "rgb(220, 189, 110)", lv])
+                     ["10|", "rgb(220, 189, 110)", lv])
             ui.check(pre + "数字は動かず、光らない。演算子も光らない。線は 1 コマも見えない。動いているアニメーションは 0",
                      [moved, not_none, lit, sum(1 for f in after for x in f[2] if x), max(f[5] for f in frames), max(f[3] for f in after)],
                      [[], 0, 0, 0, 0, 0])

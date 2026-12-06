@@ -40,7 +40,7 @@ def run(ui):
         ui.open(date=iso(r["no"]))
         got = ui.solve(r["sol"])
         st = ui.ev(STATE)
-        if got != "10|正解" or st[2:] != [True, False, False]:
+        if got != "10|" or st[2:] != [True, False, False]:
             bad.append((r["no"], r["sol"], got, st))
         # 制約がある日の 1 行と、トレイの使えない記号
         line = ui.text("banline")
@@ -68,13 +68,13 @@ def run(ui):
                                       "e=>!e.closest('#dhelpsheet')&&getComputedStyle(e).color===%r).length" % GOLD)],
              [["10", ""], 0])
     ui.solve(r["sol"], wait=0.9)
-    ui.check("正解: 「10」と「正解」", ui.ev(STATE), ["10", "正解", True, False, False])
+    ui.check("正解: 「10」だけ（下の「正解」は D1.17 から出さない）", ui.ev(STATE), ["10", "", True, False, False])
     ui.check("正解: 「10」は金", ui.ev("getComputedStyle(eq).color"), GOLD)
     ui.check("正解: 金を使っているのは「10」だけ",
              ui.ev("[...document.querySelectorAll('#app *')].filter("
                    "e=>!e.closest('#dhelpsheet')&&getComputedStyle(e).color===%r).map(e=>e.id)" % GOLD), ["eq"])
     ui.check("正解: 「10」は拡大して出る（本編と同じ倍率）",
-             ui.ev("getComputedStyle(eq).transform"), "matrix(1.8, 0, 0, 1.8, 0, 0)")
+             ui.ev("(()=>{const m=new DOMMatrix(getComputedStyle(eq).transform);return [m.a,m.d]})()"), [3.5, 3.5])   # D1.11 から 2.8・D1.20 から 3.5（位置は ten_y が見る）
     ui.check("正解: 記録の旗が立つ（1 回だけ）", ui.ev("solved"), True)
     ui.check("正解のあともスクロールしない", ui.scrolls(), False)
     # 全解答のどれを組んでも正解になる
@@ -82,7 +82,7 @@ def run(ui):
     for sol in r["sols"]:
         ui.open(date=iso(1))
         got = ui.solve(sol, wait=0.05)
-        if got != "10|正解":
+        if got != "10|":
             wrong.append((sol, got))
     ui.check("#1 の全解答（%d 本）は、どれを組んでも正解" % len(r["sols"]), wrong, [])
 
@@ -98,8 +98,8 @@ def run(ui):
     ui.ev("put('+',1);render()")
     ui.check("記号が 3 つ揃うまでは、読み出し行は目標の「10」のまま（D0.35）", ui.ev(STATE)[:2], ["10", ""])
     ui.ev("clearAll();put('lp',0);put('+',2);put('+',4);put('+',6);render()")
-    ui.check("括弧が対応していないときの注意", ui.ev(STATE)[:2],
-             ["括弧が対応していません", "赤い括弧が余っています"])
+    ui.check("括弧が対応していないときの注意は 1 行だけ（D1.19。下の文は出さない）", ui.ev(STATE)[:2],
+             ["括弧が不対応", ""])
 
     # ── 制約がある日: 使えない記号で 10 を作っても正解にならない ──
     # 使えない記号を使って 10 になる式（括弧なし・+ - * / だけ）が作れる日を、列の頭から探す

@@ -74,7 +74,7 @@ def run(ui):
              [ui.saved()["cur"]["start"], ui.ev("startAt")], [at(no), at(no)])
     ui.tick(37000)                       # 見ている 37 秒
     got = ui.solve(multi["sol"], wait=0.9)
-    ui.check("解いた: 「10」と「正解」", got, "10|正解")
+    ui.check("解いた: 「10」と「正解」", got, "10|")
     ui.check("時間は実際の経過時間（40 + 25 + 37 秒 = 1:42。隠れていた 25 秒も数える）",
              ui.text("r-time"), "1:42")
     ui.check("3 列: 時間・ヒント 0 回・連続 1 日", ui.ev(COLS), ["1:42", "0回", "1日"])
@@ -86,14 +86,14 @@ def run(ui):
     ui.check("トレイ・「全部消す」・ギブアップの入口が消える",
              [ui.ev(SEEN % "#tray"), ui.ev(SEEN % "#clear"), ui.ev(SEEN % "#dgiveup")], [False, False, False])
     ui.check("式は、解く前と同じ位置（画面を切り替えない）", ui.ev(RECT % "#exprwrap"), before[0])
-    # 読み出し行は式へ寄せる（D0.12）。「正解」の下端から式の上端まで、normal 40px・低い画面 32px
+    # 読み出し行は式へ寄せる（D0.12）。いちばん下の字の箱（D1.17 から「10」。D1.16 までは「正解」）の下端から式の上端まで、normal 40px・低い画面 32px
     want_gap = 40 if ui.viewport == "normal" else 32
     time.sleep(0.4)                                    # 寄せる動き（0.3 秒）が終わるのを待つ
     GAP = ("(()=>{const r=e=>e.getBoundingClientRect(),low=sub.textContent?sub:eq;"
-           "return [Math.abs(r(exprwrap).top-r(low).bottom-%d)<1,r(eq).bottom<=r(sub).top+0.5,"
+           "return [Math.abs(r(exprwrap).top-r(low).bottom-%d)<1.5,r(eq).bottom<=r(sub).top+0.5,"
            "r(eq).top>=r(document.querySelector('.top')).bottom,"
            "getComputedStyle(document.querySelector('.readout')).transitionProperty]})()")
-    ui.check("読み出し行は式へ寄る: 「正解」の下端から式まで %dpx。「10」は「正解」の上・上のバーの下。動かすのは transform" % want_gap,
+    ui.check("読み出し行は式へ寄る: 「10」の下端から式まで %dpx（D1.17。ページは整数の offset で測るので 1.5px まで）。「10」は #sub の上・上のバーの下。動かすのは transform" % want_gap,
              ui.ev(GAP % want_gap), [True, True, True, "transform"])       # 位置は整数に丸めて測るので、1px 未満の端数は許す
     ui.check("読み出し行の箱の大きさは変わらない（レイアウトを起こさない。下へずれただけ）",
              [ui.ev(RECT % ".readout")[0], ui.ev(RECT % ".readout")[2],
@@ -161,7 +161,7 @@ def run(ui):
              [True, False, False, False])
     ui.check("開き直す: 「10」と「正解」、盤に自分の式、時間は記録のまま",
              [ui.text("eq"), ui.text("sub"), ui.ev(BOARD), ui.ev(COLS)],
-             ["10", "正解", flat(multi["sol"]), ["1:42", "0回", "1日"]])
+             ["10", "", flat(multi["sol"]), ["1:42", "0回", "1日"]])
     ui.tick(50000)
     ui.visibility("hidden")
     ui.check("開き直した後は、時間も記録も動かない", ui.saved(),
@@ -355,10 +355,10 @@ def run(ui):
     ui.check("ギブアップの後: 時間は「—」（副次色）・ヒント 0 回・連続 0 日",
              [ui.ev(COLS), ui.ev("getComputedStyle(document.getElementById('r-time')).color")],
              [["—", "0回", "0日"], DIM])
-    ui.check("ギブアップの後: 全解答は「ほかの解き方：」で 2 本目から",
+    ui.check("ギブアップの後: 全解答は「別解：」で 2 本目から",
              [ui.ev("document.querySelector('#solbox .hbin').textContent"),
               ui.ev("document.querySelector('#solbox .hsub').textContent")],
-             ["ほかの解き方：" + pretty(multi["sols"][1]), "1/%d" % (n - 1)])
+             ["別解：" + pretty(multi["sols"][1]), "1/%d" % (n - 1)])
     ui.check("ギブアップの後: トレイ・「全部消す」・入口・確認が消える",
              [ui.ev(SEEN % "#tray"), ui.ev(SEEN % "#clear"), ui.ev(SEEN % "#dgiveup"), ui.ev(SEEN % "#dgusheet")],
              [False, False, False, False])
@@ -449,15 +449,15 @@ def run(ui):
 
     cases = [
         ("3 日続けて解いて、4 日目はまだ", {1: "s", 2: "s", 3: "s"}, 4, 3,
-         ["解いた日数=3日", "連続日数=3日", "最長=3日"]),
+         ["正解日数=3日", "連続日数=3日", "最長=3日"]),
         ("2 日目がギブアップ", {1: "s", 2: "g", 3: "s"}, 4, 1,
-         ["解いた日数=2日", "連続日数=1日", "最長=1日"]),
+         ["正解日数=2日", "連続日数=1日", "最長=1日"]),
         ("3 日目は遊ばなかった", {1: "s", 2: "s"}, 4, 0,
-         ["解いた日数=2日", "連続日数=0日", "最長=2日"]),
+         ["正解日数=2日", "連続日数=0日", "最長=2日"]),
         ("昨日がギブアップ", {1: "s", 2: "s", 3: "g"}, 4, 0,
-         ["解いた日数=2日", "連続日数=0日", "最長=2日"]),
+         ["正解日数=2日", "連続日数=0日", "最長=2日"]),
         ("何も遊んでいない", {}, 4, 0,
-         ["解いた日数=0日", "連続日数=0日", "最長=0日"]),
+         ["正解日数=0日", "連続日数=0日", "最長=0日"]),
     ]
     for name, days, today, streak, want in cases:
         ui.open(now=at(today), tz=TZ, store={"v": 1, "days": {str(k): rec(v) for k, v in days.items()}, "cur": None})
@@ -471,7 +471,7 @@ def run(ui):
     ui.open(now=at(9), tz=TZ, store={"v": 1, "cur": None, "days": {
         "1": rec("s", 30), "2": rec("s", 90), "3": rec("s", 120), "4": rec("g"), "6": rec("s", 200), "7": rec("s", 10)}})
     ui.check("統計: 最長は途切れても残る。平均時間は出さない（D0.31）", stats(),
-             ["解いた日数=5日", "連続日数=0日", "最長=3日"])
+             ["正解日数=5日", "連続日数=0日", "最長=3日"])
     # 統計の画面の開け閉め
     ui.ev("dstats.click()")
     ui.check("統計: 見出しと、盤の上に重なるカード（幕は画面いっぱい。カードは幕の中に収まる。D0.26）",

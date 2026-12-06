@@ -26,7 +26,7 @@ def run(ui):
 
     # ── 挑戦: 正解 → 「つぎへ」を押さずホーム ───────────────
     ui.ev("start('chal')")
-    ui.check("挑戦の 1 問目を解く（d>=17 でも「正解」。6.6）", ui.solve(), "10|正解")
+    ui.check("挑戦の 1 問目を解く（d>=17 でも「正解」。6.6）", ui.solve(), "10|")
     s = ui.ev(SNAP)
     ui.check("1問目: クリア数が増える", s["chalDone"], 1)
     ui.check("1問目: seen が増える", s["seen"], 1)
@@ -41,7 +41,7 @@ def run(ui):
              "1 / %d" % ui.ev("CHAL.length"))
 
     ui.ev("start('chal')")
-    ui.check("挑戦の 2 問目を解く", ui.solve(1.4), "10|正解")
+    ui.check("挑戦の 2 問目を解く", ui.solve(1.4), "10|")
     s = ui.ev(SNAP)
     ui.check("2問目: クリア数 2", s["chalDone"], 2)
     ui.check("2問目: 2 問ごとの報酬でヒントが 1 個増える", s["hint"], 11)
@@ -52,7 +52,7 @@ def run(ui):
 
     # ── 「つぎへ」を押しても二重に数えない ────────────────
     ui.ev("start('chal')")
-    ui.check("挑戦の 3 問目を解く", ui.solve(), "10|正解")
+    ui.check("挑戦の 3 問目を解く", ui.solve(), "10|")
     before = ui.ev(SNAP)
     ui.check("3問目: 正解した時点でクリア数 3", before["chalDone"], 3)
     ui.click("wnext")
@@ -72,7 +72,7 @@ def run(ui):
     # ── 本編: 位置（ci）は「つぎへ」でだけ進む ──────────────
     ui.open({"ci": 0, "cleared": 0, "hintStock": 10})
     ui.ev("start('course')")
-    ui.check("本編の 1 問目を解く", ui.solve(), "10|正解")
+    ui.check("本編の 1 問目を解く", ui.solve(), "10|")
     s = ui.ev(SNAP)
     ui.check("本編: 正解でクリア数が増える", s["cleared"], 1)
     ui.check("本編: seen も増える", s["seen"], 1)
@@ -82,7 +82,7 @@ def run(ui):
     ui.check("ホームの位置は 0 のまま", ui.text("cnum"), "0 / 1000 問")
     ui.ev("start('course')")
     ui.check("同じ問題が出る", ui.ev("codeOf(cur)===codeOf(COURSE[0])"), True)
-    ui.check("解き直す", ui.solve(), "10|正解")
+    ui.check("解き直す", ui.solve(), "10|")
     s = ui.ev(SNAP)
     ui.check("解き直しても二重に数えない", [s["cleared"], s["seen"]], [1, 1])
     ui.click("wnext")
@@ -107,7 +107,7 @@ def run(ui):
     ui.ev("$('codein').value=%r" % code)
     ui.click("codego")
     ui.check("共有コードで開く", ui.ev("SCR"), "play")
-    ui.check("共有の問題を解く", ui.solve(), "10|正解")   # CHAL[7] は d>=17
+    ui.check("共有の問題を解く", ui.solve(), "10|")   # CHAL[7] は d>=17
     s = ui.ev(SNAP)
     ui.check("共有: クリアとして数える（5.4 の変更）", s["cleared"], 1)
     ui.check("共有: 挑戦のクリア数には入らない", s["chalDone"], 0)
@@ -282,17 +282,17 @@ def win_display(ui):
     size0 = ui.ev(EXPR_SIZE)
     # 「10」は正解した瞬間から拡大後の大きさ（動きは付けない。6.5）。解いた同じ処理の中で測る
     got = ui.ev("(()=>{const r=__solve();return [r,%s]})()" % TEN_SCALE)
-    ui.check("オフ: 本編 1 問目（d=3）を解くと「正解」", got[0], "10|正解")
-    ui.check("10: 正解した直後（同じフレーム）から倍率どおり 1.8", got[1], 1.8)
+    ui.check("オフ: 本編 1 問目（d=3）を解くと「正解」", got[0], "10|")
+    ui.check("10: 正解した直後（同じフレーム）から倍率どおり 3.5", got[1], 3.5)
     ui.check("10: 大きさに遷移を付けていない",
              ui.ev("getComputedStyle($('eq')).transitionProperty"), "color")
     time.sleep(0.1)
-    ui.check("10: 0.1 秒後も 1.8（途中の大きさを経ない）", ui.ev(TEN_SCALE), 1.8)
+    ui.check("10: 0.1 秒後も 3.5（途中の大きさを経ない）", ui.ev(TEN_SCALE), 3.5)
     size1 = ui.ev(EXPR_SIZE)
     time.sleep(1.0)                          # win() と正解カード（520ms）・跳ねの終わりを待つ
     ui.check("式の大きさ: 正解の直後も正解の前と同じ（文字・縮小率・高さ）", size1, size0)
     ui.check("式の大きさ: 正解カードが出たあとも正解の前と同じ", ui.ev(EXPR_SIZE), size0)
-    ui.check("オフ: 「正解」は画面に 1 つだけ・「お見事」は無い", ui.ev(WORDS), [1, 0])
+    ui.check("オフ: 「正解」も「お見事」も画面に無い（11.17）", ui.ev(WORDS), [0, 0])
     ui.check("オフ: 「つぎへ」が見えている", ui.visible("wnext"), True)
     ui.check("オフ: 点数のカードの要素が無い（#win・#wpts・#wmeta。8.7）",
              ui.ev("['win','wpts','wmeta'].map(i=>$(i)===null)"), [True, True, True])
@@ -317,16 +317,14 @@ def win_display(ui):
     ui.check("既定のテーマ（ai。8.6 から黒と白）の文字の色（--paper）", ui.ev("getComputedStyle($('wnext')).color"), "rgb(255, 255, 255)")
     # ── 正解の 10 の大きさ ───────────────────────────────
     scale = TEN_SCALE
-    ui.check("10: 既定の倍率は 1.8（devVars.tenScale・実機で決めた値）", ui.ev("DEV_DEFAULT.tenScale"), 1.8)
-    ui.check("10: 見えている大きさが倍率どおり", ui.ev(scale), 1.8)
-    ui.check("10: 下端は動かず「正解」に重ならない",
-             ui.ev("$('eq').getBoundingClientRect().bottom<=$('sub').getBoundingClientRect().top"),
-             True)
+    ui.check("10: 既定の倍率は 3.5（devVars.tenScale・11.10 で 1.8 → 2.8、11.21 で 3.5 に上げた）", ui.ev("DEV_DEFAULT.tenScale"), 3.5)
+    ui.check("10: 見えている大きさが倍率どおり", ui.ev(scale), 3.5)
+    # 11.10 から 10 と「正解」は上の段と式の真ん中へ動く。字が重ならないことは、ケース ten_y が画面の画素で見る
     ui.check("10: 上のヘッダ（.top）に重ならない",
              ui.ev("$('eq').getBoundingClientRect().top>="
                    "document.querySelector('#play .top').getBoundingClientRect().bottom"), True)
     ui.ev("G.dev=true; devPanelShow(true)")
-    ui.check("10: 開発者パネルに倍率のスライダー", ui.text("dv-tenScale-v"), "1.8倍")
+    ui.check("10: 開発者パネルに倍率のスライダー", ui.text("dv-tenScale-v"), "3.5倍")
     ui.check("つぎへ: 幅のスライダーは外した（固定値 NEXT_BTN.w）",
              ui.ev("[!!$('dv-nextW'),'nextW' in DEV_DEFAULT,NEXT_BTN.w]"), [False, False, 200])
     ui.ev("(()=>{const r=$('dv-tenScale');r.value='2.2';r.dispatchEvent(new Event('input'))})()")
@@ -336,7 +334,7 @@ def win_display(ui):
     ui.check("10: 読み出し行・式・トレイは倍率を変えても動かない", ui.ev(RECTS), before)
     ui.click("dv-reset")
     time.sleep(0.6)
-    ui.check("10: 既定値に戻すと 1.8", ui.ev(scale), 1.8)
+    ui.check("10: 既定値に戻すと 3.5", ui.ev(scale), 3.5)
     ui.ev("devPanelShow(false); G.dev=false")
     ui.check("10: 崩すと一瞬で元の大きさ（遷移を付けない）",
              ui.ev("(()=>{S.toks=S.toks.filter(t=>t.t==='num');render();"
@@ -348,8 +346,8 @@ def win_display(ui):
     ui.open({"ci": 0, "cleared": 0, "hintStock": 10, "scoreOn": True})
     ui.ev("start('course')")
     before = ui.ev(RECTS)
-    ui.check("古い scoreOn: 解くと「正解」", ui.solve(), "10|正解")
-    ui.check("古い scoreOn: 「正解」は画面に 1 つだけ・「お見事」は無い", ui.ev(WORDS), [1, 0])
+    ui.check("古い scoreOn: 解くと「正解」", ui.solve(), "10|")
+    ui.check("古い scoreOn: 「正解」も「お見事」も画面に無い（11.17）", ui.ev(WORDS), [0, 0])
     ui.check("古い scoreOn: 点数も詳細行も出ない・「つぎへ」が見えている",
              [ui.ev(r"/\d+ 点|難易度 \d|自己ベスト|[★☆]/.test($('play').innerText)"), ui.visible("wnext")],
              [False, True])
@@ -365,7 +363,7 @@ def win_display(ui):
              [ui.ev("$('t-score')===null"), ui.ev("/スコア/.test($('settings').innerText)")], [True, False])
     ui.click("navback")
     ui.check("設定から戻っても「つぎへ」だけ", [ui.ev("$('win')===null"), ui.visible("wnext")], [True, True])
-    ui.check("戻っても「正解」は 1 つだけ", ui.ev(WORDS), [1, 0])
+    ui.check("戻っても「正解」は画面に無い（11.17）", ui.ev(WORDS), [0, 0])
 
     win_levels(ui)
 
@@ -378,15 +376,15 @@ LEVEL_FX = ("(()=>{const t=document.querySelectorAll('#expr .tok.op,#expr .tok.f
 
 
 def win_levels(ui):
-    """段階（winLevel()）は表示から外したが、光り方と振動の強さには残っている（6.6）。
+    """段階（winLevel()）は表示から外したが、振動の強さには残っている（6.6）。光り方は 11.14 から段階によらず段階 3 と同じ（ケース win_fx）。
     読み出し行はどの段階でも「正解」。段階の区切りは仕様の値（d>=9 / d>=14、60 秒で 1 段）を直に書く"""
     ui.open({"ci": 0, "cleared": 0, "hintStock": 10})
     ui.ev("window.__VIB=[];Object.defineProperty(navigator,'vibrate',"
           "{value:x=>{__VIB.push(x);return true},configurable:true})")
     # 記号を置く・ボタンの振動は数えない（解いた直後に空にし、win() の 1 回だけを見る）
     cases = [
-        ("d=8（段階 1）", "loadPuzzle(ALL().find(p=>p.d===8))", 1, False, False, [16]),
-        ("d=13（段階 2）", "loadPuzzle(ALL().find(p=>p.d===13))", 2, True, False, [[16, 36, 18]]),
+        ("d=8（段階 1）", "loadPuzzle(ALL().find(p=>p.d===8))", 1, True, True, [16]),          # 11.14 から光り方は段階によらず段階 3 と同じ
+        ("d=13（段階 2）", "loadPuzzle(ALL().find(p=>p.d===13))", 2, True, True, [[16, 36, 18]]),
         ("d=14（段階 3）", "loadPuzzle(ALL().find(p=>p.d===14))", 3, True, True, [[18, 40, 26]]),
         ("d=13 で 60 秒（段階 3）", "loadPuzzle(ALL().find(p=>p.d===13)); t0-=61000",
          3, True, True, [[18, 40, 26]]),
@@ -400,16 +398,16 @@ def win_levels(ui):
         b0 = ui.ev(BG)
         ui.check(label + ": 解く前は背景の模様が見えない（単色の地）", [b0[0], b0[3], b0[4]], ["0", True, "none"])
         got = ui.ev("(()=>{const r=__solve();__VIB.length=0;return r})()")
-        ui.check(label + ": 読み出し行は「正解」", got, "10|正解")
+        ui.check(label + ": 読み出し行は「正解」", got, "10|")
         time.sleep(1.0)
-        ui.check(label + ": 「正解」は画面に 1 つだけ・「お見事」は無い", ui.ev(WORDS), [1, 0])
+        ui.check(label + ": 「正解」も「お見事」も画面に無い（11.17。6.6〜11.16 は「正解」が 1 つ）", ui.ev(WORDS), [0, 0])
         ui.check(label + ": 画面に星も「お見事」も無く、点数のカードも無い",
                  ui.ev("[/[★☆]|お見事/.test($('play').innerText),$('win')===null]"), [False, True])
         fx = ui.ev(LEVEL_FX)
         ui.check(label + ": 段階", fx[0], lv)
-        ui.check(label + ": 演算子・階乗が光る（段階 2 以上）",
+        ui.check(label + ": 演算子・階乗が光る（11.14 から段階によらない）",
                  fx[1] if shine else fx[2], True if shine else 0)
-        ui.check(label + ": 背景のフラッシュ（段階 3）", fx[3], flash)
+        ui.check(label + ": 背景のフラッシュ（11.14 から段階によらない）", fx[3], flash)
         ui.check(label + ": 振動の型", fx[4], vib)
         # ここは win()（解いて 260ms 後）から約 0.75 秒後。演出は 0.85 秒なので、段階 3 ではまだ消えかけ
         bg = ui.ev(BG)

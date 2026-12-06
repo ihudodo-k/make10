@@ -30,8 +30,8 @@ EXCLUDE_JS_CTX = ["STR_CORE", "STR_APP",          # 辞書そのもの
                   # 開発者パネル
                   "THEMES", "applyDevPos", "renderDevPanel", "fillDigitInk", "ago",
                   "renderDevMeasured", "devVarInput", "#dv-min.onclick", "#dv-copy.onclick",
-                  "renderSizes", "#dv-sizecopy.onclick",
-                  "SFX_NAME", "renderSfxDev", "#dv-sfxcopy.onclick"]          # 寸法のスライダー（11.1）
+                  "renderSizes", "#dv-sizecopy.onclick",          # 寸法のスライダー（11.1）
+                  "SFX_NAME", "renderSfxDev", "#dv-sfxcopy.onclick"]          # 効果音の節（11.11 で常設）
 EXCLUDE_JS_LINE = "console."                      # console の文
 # 英語の文を空にしてよいキー（8.9。本編の中のデイリー）。Web のデイリーと同じキー・同じ文で持つ（DAILY-SPEC 21-5）
 EN_EMPTY_OK = {"daily.unit_times": "英語は単位を出さない（列の名前が Hints なので数字だけ。Web のデイリーと同じ）"}
@@ -309,4 +309,11 @@ def run(ui):
     ui.ev('go("stats");__look("stats2")')
     ui.check("画面を巡っても、置き換えの印やキーが文字のまま出ない", ui.ev("__LEFT"), [])
     ui.check("画面を巡っても、辞書に無いキーを引いた警告が出ない", ui.ev("__WARN"), [])
+    # 11.19: 設定の 2 行を Web のデイリーの文（daily.set_easy・daily.set_tap）にそろえ、括弧の注意を短くして下の文（read.paren_extra）を消した
+    ui.check("11.19 の文: 設定「途中の値を表示」「タップで配置」（Web と同じ）・括弧の注意「括弧が不対応」（英語は今のまま）・read.paren_extra は辞書に無い",
+             ui.ev("[STR_APP.ja['settings.easy'],STR_APP.ja['settings.tap'],STR_APP.en['settings.easy'],STR_APP.en['settings.tap'],"
+                   "STR_CORE.ja['read.paren_mismatch'],STR_CORE.en['read.paren_mismatch'],'read.paren_extra' in STR_CORE.ja||'read.paren_extra' in STR_CORE.en]"),
+             ["途中の値を表示", "タップで配置", "Show intermediate values", "Tap to place", "括弧が不対応", "Parentheses don't match", False])
+    ui.ev("go('settings')")
+    ui.check("11.19 の文: 設定の画面の行も同じ文", ui.ev("[$('t-easy').textContent,$('t-tap').textContent]"), ["途中の値を表示", "タップで配置"])
     ui.check_no_errors()

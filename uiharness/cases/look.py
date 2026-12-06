@@ -50,16 +50,13 @@ def run(ui):
     ui.ev("loadPuzzle(COURSE[0]);put('+',1);put('+',3);put('+',5);render()")     # 8 + 8 + 4 + 2 = 22
     ui.check("10 でない値（22）: 金にならない", [ui.text("eq"), uses(ui, "--gold")], ["22", gold_idle])
     ui.ev("clearAll()")
-    ui.check("解くと「正解」", ui.solve(), "10|正解")
+    ui.check("解くと「10」だけ（下の「正解」は 11.17 から出さない）", ui.solve(), "10|")
     ui.check("正解: 金は「10」・進捗の線・「つぎへ」の下線の 3 か所だけ",
              uses(ui, "--gold"), ["#cbar:地", "#eq:文字", "#wnext:枠Bottom"])
     ui.check("正解: 「10」と「つぎへ」が見えていて、点数のカードは無い（8.7）",
              [ui.visible("eq"), ui.visible("wnext"), ui.ev("$('win')===null")], [True, True, True])
-    ui.check("正解: 「正解」の字は字間 24%・中央のまま",
-             ui.ev("(()=>{const s=$('sub'),c=getComputedStyle(s),r=document.createRange();r.selectNodeContents(s);"
-                   "const b=r.getBoundingClientRect(),q=$('eq').getBoundingClientRect(),f=parseFloat(c.fontSize);"
-                   "return [Math.round(parseFloat(c.letterSpacing)/f*100),"
-                   "Math.abs((b.left+b.right-f*0.24)/2-(q.left+q.right)/2)<1]})()"), [24, True])
+    ui.check("正解: 10 の下の「正解」は出ない（11.17。6.6〜11.16 は字間 24% で出していた）・#sub は空でも高さを取る",
+             ui.ev("[$('sub').textContent,$('sub').className,$('sub').getBoundingClientRect().height>=18]"), ["", "sub", True])
     ui.ev("go('stats')")
     ui.check("統計: 金は増えない（棒は --paper のまま）",
              [uses(ui, "--gold"), ui.ev("[...document.querySelectorAll('#statbars .bar i')].every(e=>getComputedStyle(e).backgroundColor===%s('--paper'))" % V)],
@@ -76,9 +73,9 @@ def run(ui):
     ui.check("外す合図の文（.trashmsg）は無い（10.5）",
              ui.ev("document.querySelector('.trashmsg')===null"), True)
     ui.ev("put('+',1);put('-',3);put('-',5);put('lp',0);render()")
-    ui.check("括弧が合わない: 赤は注意の文と赤い括弧だけ",
+    ui.check("括弧が合わない: 文は 1 行だけ（11.19。下の「赤い括弧が余っています」は出さない）・赤は赤い括弧だけ",
              [ui.text("eq"), ui.text("sub"), uses(ui, "--coral")],
-             ["括弧が対応していません", "赤い括弧が余っています", ["#sub:文字", "div.tok.lp.lone:文字"]])
+             ["括弧が不対応", "", ["div.tok.lp.lone:文字"]])
     ui.ev("$('help').classList.remove('hide')")
     ui.check("括弧が合わない（遊び方を重ねて開く。10.7）: 遊び方の赤い括弧の見本（数えない）の外で赤は増えない。"
              "見本の赤い括弧は、盤の赤い括弧と同じ色と太さ",
@@ -86,7 +83,7 @@ def run(ui):
               ui.ev("(()=>{const a=getComputedStyle(document.querySelector('#expr .tok.lp.lone')),"
                     "b=getComputedStyle(document.querySelector('#help .hdpar .dlone'));"
                     "return [b.color===%s('--coral'),a.color===b.color,a.fontWeight===b.fontWeight]})()" % V)],
-             [["#sub:文字", "div.tok.lp.lone:文字"], [True, True, True]])
+             [["div.tok.lp.lone:文字"], [True, True, True]])
     ui.ev("$('help').classList.add('hide')")
     ui.check("括弧が合わない: メッセージの本文は赤ではなく副次色",
              ui.ev("getComputedStyle($('eq')).color===%s('--dim')" % V), True)
