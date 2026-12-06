@@ -10,6 +10,8 @@
 - ほかの要素（上の段・読み出し行・式の場所・トレイ・下の段）は、解く前と 1px も変わらない
 - 正解していないとき（注意の文）は動かない・結果の画面ではずれ 0
 - 古い保存データ（devVars の tenYN / tenYC・前の既定の倍率 1.8）で壊れない。開発者パネルに上下のスライダーが無い
+- 開発者パネルの倍率のスライダーは 1〜4（11.15。4 より上は 4 に止まる）。4 倍でも位置の決め方（上の段の字の下端と式の字の上端の真ん中）が
+  保たれ、重ならない（クラシックの 1 問目・いちばん長い解答例）
 """
 import base64
 import json
@@ -163,9 +165,9 @@ def run(ui):
              ui.ev("[G.devVars.tenYN,G.devVars.tenYC,G.devVars.tenScale]"), [None, None, 2.8])
     check_place(ui, "古い保存データ（開発者）")
     ui.ev("devPanelShow(true)")
-    ui.check("開発者パネル: 上下のスライダーは無く、倍率のスライダーは 1〜3（2.8 まで動かせる）・書き出しに tenY が無い",
-             [ui.ev("!!document.getElementById('dv-tenY')"), ui.ev("[$('dv-tenScale').min,$('dv-tenScale').max]"),
-              "tenY" in ui.ev("$('dv-copyline').value")], [False, ["1", "3"], False])
+    ui.check("開発者パネル: 上下のスライダーは無く、倍率のスライダーは 1〜4（11.15。0.05 刻み）・書き出しに tenY が無い",
+             [ui.ev("!!document.getElementById('dv-tenY')"), ui.ev("[$('dv-tenScale').min,$('dv-tenScale').max,$('dv-tenScale').step]"),
+              "tenY" in ui.ev("$('dv-copyline').value")], [False, ["1", "4", "0.05"], False])
     ui.ev("devPanelShow(false)")
     # 開発者が 1.8 以外の倍率を選んでいたら、それを使う（位置も合う）
     ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "tenScale": 2.2}})
@@ -175,6 +177,23 @@ def run(ui):
     time.sleep(0.3)
     ui.check("開発者が選んだ倍率 2.2 はそのまま", round(ui.ev("new DOMMatrix(getComputedStyle($('eq')).transform).a"), 3), 2.2)
     check_place(ui, "倍率 2.2")
+    # ── 倍率 4（11.15。スライダーの上限）: スライダーで動かし、位置の決め方が保たれる ──
+    for label, start in (("クラシックの 1 問目", "go('home');start('course')"), ("いちばん長い解答例", None)):
+        ui.open({"ci": 0, "cleared": 0, "dev": True})
+        if start:
+            ui.ev(start)
+        else:
+            longest_free(ui)
+        time.sleep(0.3)
+        ui.solve(wait=0.9)
+        ui.ev("hideWin();devPanelShow(true)")
+        ui.ev("(e=>{e.value=4.2;e.dispatchEvent(new Event('input',{bubbles:true}))})($('dv-tenScale'))")
+        ui.check("倍率 4（%s）: スライダーは 4 まで動き（4.2 を入れても 4）、表示と devVars に 4" % label,
+                 [ui.ev("$('dv-tenScale').value"), ui.ev("$('dv-tenScale-v').textContent"), ui.ev("G.devVars.tenScale")], ["4", "4倍", 4])
+        ui.ev("devPanelShow(false)")
+        time.sleep(0.6)
+        ui.check("倍率 4（%s）: 正解した 10 は 4 倍（transform の拡大）" % label, round(ui.ev("new DOMMatrix(getComputedStyle($('eq')).transform).a"), 3), 4)
+        check_place(ui, "倍率 4・%s" % label)
     # ── 本編の中のデイリー: 解いた直後と結果の画面 ──
     ui.open(PROG, now=NOW)
     ui.click("m-daily")

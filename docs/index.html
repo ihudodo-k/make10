@@ -1128,7 +1128,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <input type="range" id="dv-vibBtn" min="0" max="80" step="1">
       <h3 class="sec" data-sec="ten"><span class="mk"></span>正解の表示</h3>
       <div class="dv"><span>正解したときの 10 の倍率（決定 2.8）</span><b id="dv-tenScale-v"></b></div>
-      <input type="range" id="dv-tenScale" min="1" max="3" step="0.05">
+      <input type="range" id="dv-tenScale" min="1" max="4" step="0.05">
       <h3 class="sec" data-sec="ring"><span class="mk"></span>丸ボタンの輪（仮・実機で決める）</h3>
       <div class="dv"><span>「全部消す」「ヒント」の薄い輪</span><button id="dv-btnRing" style="padding:3px 9px;font-size:11px"></button></div>
       <!-- 効果音（11.5 で試作・11.11 で常設）。場面ごとに案を選ぶボタンと、鳴らすボタン。全体の音量。今の案の 1 行 -->
@@ -1185,7 +1185,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.14";
+const APP_VERSION="11.15";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
