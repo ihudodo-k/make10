@@ -60,13 +60,13 @@ def run(ui):
                "人や端末を見分ける番号も付けません", "Cloudflare", "IP アドレス", "クッキーは使いません",
                "localStorage", "サイトデータ", "期限を決めずに保存", "GitHub", "Google", "最終更新",
                # D0.37（別の端末へ移す。10-1）: 設定も端末に保存・移すときだけ預ける・10 分で受け取れなくなる（総点検の M3）・IP は回数を数えるだけ
-               "設定（途中の値の表示・タップで配置・ダークモード・言語）", "別の端末へ移すとき", "10 分を過ぎると誰も受け取れなくなり", "サーバーの処理の中で消えます",
+               "設定（途中の値の表示・タップで配置・ダークモード・言語・効果音・正解の演出）", "別の端末へ移すとき", "10 分を過ぎると誰も受け取れなくなり", "サーバーの処理の中で消えます",
                # 点検の H2（WAF。17-3）: IP はデータ移行のときと結果を送るときに、Cloudflare の側で回数を数えるだけ
                "データ移行のときと、結果を送るとき", "IP アドレスを、Cloudflare の側で回数を数えるためにだけ使い、保存はしません"]
     need_en = ["Puzzle number", "Result (solved / gave up)", "Time taken (seconds)", "Number of hints used",
                "only running totals", "No identifier for you or your device", "Cloudflare", "IP address",
                "does not use cookies", "localStorage", "site data", "no set time limit", "GitHub", "Google", "Last updated",
-               "your settings (intermediate values, tap to place, dark mode, and language)", "when you move to another device",
+               "your settings (intermediate values, tap to place, dark mode, language, sound effects, and solve animation)", "when you move to another device",
                "no one can receive them after 10 minutes", "deleted later during the server's processing",
                "When you transfer data and when you send a result", "used only to count requests on Cloudflare's side",
                "It is not stored."]
