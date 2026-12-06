@@ -134,9 +134,9 @@ def run(ui):
     # 正解していないとき: 注意の文は動かない
     ui.ev("put('lp',0);render()")
     time.sleep(0.2)
-    ui.check("正解していない（括弧が合わない）: 注意の文で、ずれは 0（10 も「正解」の場所も動かない）",
-             [ui.ev("$('sub').className"), ui.ev("getComputedStyle($('sub')).transform"),
-              ui.ev("document.documentElement.style.getPropertyValue('--tenY')")], ["sub warn", "none", "0.00px"])
+    ui.check("正解していない（括弧が合わない）: 注意の文「括弧が不対応」の 1 行だけ（11.19。下の段は空）で、ずれは 0（読み出し行も下の段も動かない）",
+             [ui.ev("$('eq').textContent"), ui.ev("$('sub').className"), ui.ev("$('sub').textContent"), ui.ev("getComputedStyle($('sub')).transform"),
+              ui.ev("document.documentElement.style.getPropertyValue('--tenY')")], ["括弧が不対応", "sub", "", "none", "0.00px"])
 
     # ── いちばん長い解答例（式が縮む）──
     ui.open({"ci": 0, "cleared": 0})
