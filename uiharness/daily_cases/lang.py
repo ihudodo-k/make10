@@ -214,9 +214,9 @@ def run(ui):
     ui.open(now=at(con3["no"]), tz=TZ, lang=None, nav="ja-JP")
     ui.solve(con3["sol"], wait=0.9)
     ui.ev("dset.click();document.getElementById('t-lang').click();document.getElementById('t-lang').click()")
-    ui.check("解いた後に英語へ切り替えると、制約の 1 行・「正解」・結果の単位も英語になる",
+    ui.check("解いた後に英語へ切り替えると、制約の 1 行・結果の単位も英語になる（10 の下の文は D1.17 から空）",
              [ui.text("banline") == ui.ev("STR_CORE.en['read.banned'].replace('{op}',GLYPH[conOf(PUZZLE).op])"),
-              ui.text("sub") == ui.ev("STR_CORE.en['read.solved']"), ui.text("eq"),
+              ui.text("sub") == "", ui.text("eq"),
               [x for x in (ui.text("banline"), ui.text("sub"), ui.text("r-streak-u"), ui.text("dinfo")) if JP.search(x)]],
              [True, True, "10", []])
     ui.check_no_errors("言語の行で JS エラー 0")
@@ -333,11 +333,11 @@ def run(ui):
         ui.solve(two["sol"])
         audit(lang, "解いた後")
         if lang == "en":
-            ui.check("英語: 解いた後の 3 列（時間・ヒント・連続日数）と、共有ボタン・導線・全解答のラベル",
+            ui.check("英語: 解いた後の 3 列（時間・ヒント・連続日数）と、共有ボタン・導線・全解答のラベル・10 の下は空（D1.17）",
                      ui.ev("[...document.querySelectorAll('.rcol .rn')].map(e=>e.textContent)"
                            ".concat([rshare.textContent.trim(),document.querySelector('.applink').textContent.trim(),"
                            "document.querySelector('#solbox .hbin').firstChild.nodeValue,sub.textContent])"),
-                     ["Time", "Hints", "Streak", "Share result", "Want more puzzles? Play Make10", "Solution", "Solved"])
+                     ["Time", "Hints", "Streak", "Share result", "Want more puzzles? Play Make10", "Solution", ""])
             ui.check("英語: ヒントの回数は数字だけ（単位の箱は出さず、数字は列の中央）。日数は 1 day",
                      ui.ev("(function(){const u=document.getElementById('r-hints-u'),b=document.getElementById('r-hints')"
                            ".getBoundingClientRect(),c=u.closest('.rcol').getBoundingClientRect();"

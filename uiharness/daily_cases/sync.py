@@ -25,7 +25,7 @@ curExprScale MIN_SCALE applyScale scaleFor fit zoneCalc devSnap layoutZones clos
 captureCloseSet showZones hideZones DEV_CATCH DEV_SWAP buzz lastHot ghost gmove startDrag nearest nearZone
 nearSwap tgt onMove onUp clearAll GHOST_LIFT inkCtx dragBox measureDrag offRow DEV_DEFAULT btnOf btnOff HINT_ROW HINT_GLYPH HINT_TEXT hintExprW
 hintExprScale SHARE_BTN NEXT_BTN pretty ICON_HCLOSE ICON_SHARE toastT dropFacRun pressedBtn pressOff
-RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_BASE sfxKey SFX_TUNE SFX_BRIGHT_MAX sfxOut sfxTune sfxCtx winFx sfxInit sfxVis sfxVoice sfxPlay sfx useHint pressHint TEN_SUB_REF tenCtx tenInk tenPlace""".split()
+RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_BASE sfxKey SFX_TUNE SFX_BRIGHT_MAX sfxOut sfxTune sfxCtx winFx sfxInit sfxVis sfxVoice sfxPlay sfx useHint pressHint tenCtx tenInk tenPlace""".split()
 REQUIRED_JS_ANON = [
     '@document.body.appendChild(ghost);',
     '@$("tray").addEventListener("pointerdown",e=>{',
@@ -45,7 +45,7 @@ REQUIRED_JS_ANON = [
 MEDIA = "@media (max-height:700px) || "
 WIDE = "@media (min-width:720px) and (min-height:768px) || "      # パソコンの見出し（D0.17。デイリーだけ）
 # 本編（アプリ）の中のデイリー（8.9）が、Web のデイリーから 1 文字も変えずに写した規則（DAILY-SPEC 21 章）
-APP_DAILY_CSS = ["#dgiveup", "#play.dplay", "#play.done .bottom", "#play.done .readout", "#play.done .eq.hit", "#play.done .sub.ok",
+APP_DAILY_CSS = ["#dgiveup", "#play.dplay", "#play.done .bottom", "#play.done .readout", "#play.done .eq.hit",
                  "#play.done #expr,#play.locked #expr,#play.locked #tray", "#play.done #dgiveup",
                  ".eq.goal", ".eq.gaveup", "#result", ".rcols", ".rcol .rv", ".rcol .rv b", ".rcol .rv b.none",
                  ".rcol .rv .ru", ".rcol .rv .ru:empty", ".rcol .rn", "#solbox", "#solbox .hintrow",
@@ -66,7 +66,7 @@ APP_DAILY_CSS = ["#dgiveup", "#play.dplay", "#play.done .bottom", "#play.done .r
                  "#aggbox.tight .ac span,#aggbox.tight .bar span",
                  # 9.5（遊び方の見本の盤。.hd1 .dn3 は、止まっている形と動きの 2 つ）
                  ".hfig", ".hstep", ".hdemo", ".dexpr", ".dnum", ".dtok", ".dtok.op", ".dtok.par", ".dslot", ".dslot>*",
-                 ".dzone", ".dhot", ".dtray", ".dchip", ".dghost", ".deq", ".dsub",
+                 ".dzone", ".dhot", ".dtray", ".dchip", ".dghost", ".deq",
                  ".hd1 .dn0,.hd1 .dn1,.hd1 .ds1", ".hd1 .dn3", ".hd1 .dn0", ".hd1 .dn1", ".hd1 .dn2",
                  ".hd1 .ds1", ".hd1 .dzone", ".hd1 .dhot", ".hd1 .ds1 .dtok", ".hd1 .dghost", ".hd1 .dpick",
                  "@keyframes hd-n0", "@keyframes hd-n1", "@keyframes hd-n2", "@keyframes hd-n3", "@keyframes hd-s1",
@@ -75,7 +75,7 @@ REQUIRED_CSS = [
     ":root", 'body[data-theme="ai"]', "*", "html,body", "body", "#bg", "@keyframes sweep", "#bg.flash",
     "#app", ".bottom", "button", "button:active", ".hide", ".ic", ".top", ".iconbtn", ".iconbtn:active",
     ".top .info", ".readout", ".eq", ".eq.idle", ".eq.hit", ".eq.miss", ".eq.ban", ".eq.part",
-    ".sub", ".sub.warn", ".sub.ok", ".field",
+    ".sub", ".sub.warn", ".field",
     ".exprwrap", ".expr", ".num", ".ruleline", ".ruleline.on", "@keyframes ruledraw", "@keyframes rulefade", ".tok", ".tok.op", ".tok.fac",
     ".tok.lp,.tok.rp", ".tok.lone", ".tok.dead", ".tok.lift", ".tok.swap", "@keyframes glow", ".tok.shine",
     ".zone", ".zone.snap", ".zone.live", ".zone.hot", ".tray", ".chip", ".chip:active", ".chip.sel",
@@ -261,7 +261,7 @@ def run(ui):
                      "#dsetbody", "#dmid",
                      # D0.16（遊び方の見本の盤。.hd1 .dn3 は、止まっている形と動きの 2 つ）
                      ".hfig", ".hstep", "#dhelpbody .hfig .hcap", ".hdemo", ".dexpr", ".dnum", ".dtok", ".dtok.op",
-                     ".dtok.par", ".dslot", ".dslot>*", ".dzone", ".dhot", ".dtray", ".dchip", ".dghost", ".deq", ".dsub",
+                     ".dtok.par", ".dslot", ".dslot>*", ".dzone", ".dhot", ".dtray", ".dchip", ".dghost", ".deq",
                      ".hd1 .dn0,.hd1 .dn1,.hd1 .ds1", ".hd1 .dn3", ".hd1 .dn0", ".hd1 .dn1", ".hd1 .dn2", ".hd1 .dn3",
                      ".hd1 .ds1", ".hd1 .dzone", ".hd1 .dhot", ".hd1 .ds1 .dtok", ".hd1 .dghost", ".hd1 .dpick",
                      "@keyframes hd-n0", "@keyframes hd-n1", "@keyframes hd-n2", "@keyframes hd-n3", "@keyframes hd-s1",

@@ -142,7 +142,6 @@ HELP_LOOK = r"""(function(){
   ratio('トレイの記号',q('#tray .chip:not(.off)'),q('#help .hd1 .dchip'),['fontSize'],dk);
   same('トレイの線',q('#tray'),q('#help .hd1 .dtray'),['borderTopColor','borderTopStyle','borderTopWidth']);
   same('10',q('#eq.hit'),d.querySelector('.deq'),['color','fontWeight','fontVariantNumeric']);
-  same('正解',q('#sub.ok'),d.querySelector('.dsub'),['color']);
   same('運んでいる記号',q('#ghost'),q('#help .hd1 .dghost'),['color','fontWeight']);
   ratio('運んでいる記号',q('#ghost'),q('#help .hd1 .dghost'),['fontSize'],dk);
   return {bad,dk}})()"""
@@ -188,8 +187,9 @@ def sheet(ui):
                  ui.ev("(function(){const p=document.querySelector('#help .hd1').parentElement.querySelector('.hcap');"
                        "return [getComputedStyle(p).whiteSpace,Math.round(p.getBoundingClientRect().height/parseFloat(getComputedStyle(p).lineHeight))]})()"),
                  ["pre-line", 2])
-        ui.check("遊び方（%s）: 見本の「正解」は辞書の文" % lang, ui.ev("document.querySelector('#help .hd2 .dsub').textContent"),
-                 {"ja": "正解", "en": "Solved"}[lang])
+        ui.check("遊び方（%s）: 見本に「正解」の文字は無い（11.17。盤の実物に合わせた）" % lang,
+                 ui.ev("[!!document.querySelector('#help .hd2 .dsub'),document.querySelector('#help .hd2').textContent.includes(%s)]" % ('"正解"' if lang == "ja" else '"Solved"')),
+                 [False, False])
         # はみ出し: 今の画面と、compact のときは 360×640 も。いちばん下へ送った後も見る
         for size in ([None] if ui.viewport == "normal" else [None, (360, 640)]):
             if size:
@@ -228,13 +228,13 @@ def sheet(ui):
     ui.check("図の中身は読み上げから隠してある・見本は触れない（pointer-events:none）",
              ui.ev("[[...document.querySelectorAll('#help .hdemo')].every(d=>d.getAttribute('role')==='img'&&[...d.children].every(c=>c.getAttribute('aria-hidden')==='true')),"
                    "getComputedStyle(document.querySelector('#help .hdemo')).pointerEvents]"), [True, "none"])
-    ui.check("見本に見えている文字（置いた後の 8 − 7 5 2 とトレイの 8 つ／10・正解・( 8 − 7 ) × 5 × 2）",
+    ui.check("見本に見えている文字（置いた後の 8 − 7 5 2 とトレイの 8 つ／10・( 8 − 7 ) × 5 × 2。11.17 で「正解」を外した）",
              ui.ev("[[...document.querySelectorAll('#help .hd1 .dexpr .dnum,#help .hd1 .dexpr .dtok')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('#help .hd1 .dchip')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('#help .hd2 .deq,#help .hd2 .dsub')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('#help .hd2 .dexpr>*')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('#help .hdpar .dexpr>*')].map(e=>e.textContent).join(' ')]"),
-             ["8 − 7 5 2", "+ − × ÷ ^ ! ( )", "10 正解", "( 8 − 7 ) × 5 × 2", "( 8 − 7 × 5 × 2"])
+             ["8 − 7 5 2", "+ − × ÷ ^ ! ( )", "10", "( 8 − 7 ) × 5 × 2", "( 8 − 7 × 5 × 2"])
     ui.check("開いている間: 見本の動きは 12 個。どれも 5 秒で繰り返し、動かすのは transform と opacity だけ",
              ui.ev("(function(){const a=" + HD + ";const keys=new Set();"
                    "a.forEach(x=>x.effect.getKeyframes().forEach(k=>Object.keys(k).forEach(p=>keys.add(p))));"

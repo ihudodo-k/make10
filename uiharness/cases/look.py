@@ -50,16 +50,13 @@ def run(ui):
     ui.ev("loadPuzzle(COURSE[0]);put('+',1);put('+',3);put('+',5);render()")     # 8 + 8 + 4 + 2 = 22
     ui.check("10 でない値（22）: 金にならない", [ui.text("eq"), uses(ui, "--gold")], ["22", gold_idle])
     ui.ev("clearAll()")
-    ui.check("解くと「正解」", ui.solve(), "10|正解")
+    ui.check("解くと「10」だけ（下の「正解」は 11.17 から出さない）", ui.solve(), "10|")
     ui.check("正解: 金は「10」・進捗の線・「つぎへ」の下線の 3 か所だけ",
              uses(ui, "--gold"), ["#cbar:地", "#eq:文字", "#wnext:枠Bottom"])
     ui.check("正解: 「10」と「つぎへ」が見えていて、点数のカードは無い（8.7）",
              [ui.visible("eq"), ui.visible("wnext"), ui.ev("$('win')===null")], [True, True, True])
-    ui.check("正解: 「正解」の字は字間 24%・中央のまま",
-             ui.ev("(()=>{const s=$('sub'),c=getComputedStyle(s),r=document.createRange();r.selectNodeContents(s);"
-                   "const b=r.getBoundingClientRect(),q=$('eq').getBoundingClientRect(),f=parseFloat(c.fontSize);"
-                   "return [Math.round(parseFloat(c.letterSpacing)/f*100),"
-                   "Math.abs((b.left+b.right-f*0.24)/2-(q.left+q.right)/2)<1]})()"), [24, True])
+    ui.check("正解: 10 の下の「正解」は出ない（11.17。6.6〜11.16 は字間 24% で出していた）・#sub は空でも高さを取る",
+             ui.ev("[$('sub').textContent,$('sub').className,$('sub').getBoundingClientRect().height>=18]"), ["", "sub", True])
     ui.ev("go('stats')")
     ui.check("統計: 金は増えない（棒は --paper のまま）",
              [uses(ui, "--gold"), ui.ev("[...document.querySelectorAll('#statbars .bar i')].every(e=>getComputedStyle(e).backgroundColor===%s('--paper'))" % V)],

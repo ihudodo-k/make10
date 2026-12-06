@@ -80,10 +80,6 @@ LOOK = r"""(function(){
   ratio('トレイの記号',q('#tray .chip:not(.off)'),q('.hd1 .dchip'),['fontSize'],dk);
   same('トレイの線',q('#tray'),q('.hd1 .dtray'),['borderTopColor','borderTopStyle','borderTopWidth']);
   same('10',q('#eq.hit'),d.querySelector('.deq'),['color','fontWeight','fontVariantNumeric']);
-  same('正解',q('#sub.ok'),d.querySelector('.dsub'),['color']);
-  {const a=q('#sub.ok'),b=d.querySelector('.dsub');
-   if(a&&b&&Math.abs(parseFloat(cs(a).letterSpacing)/parseFloat(cs(a).fontSize)-parseFloat(cs(b).letterSpacing)/parseFloat(cs(b).fontSize))>0.005)
-     bad.push('正解.字間')}
   same('運んでいる記号',q('#ghost'),q('.hd1 .dghost'),['color','fontWeight']);
   ratio('運んでいる記号',q('#ghost'),q('.hd1 .dghost'),['fontSize'],dk);
   return {bad,dk,gold:cs(d.querySelector('.deq')).color}})()"""
@@ -144,12 +140,12 @@ def run(ui):
              [["1", "img", ALTS["ja"][0], LINES["ja"][1]], ["2", "img", ALTS["ja"][1], LINES["ja"][2]]])
     ui.check("図の中身は、読み上げから隠してある（図の名前の文だけが読まれる）",
              ui.ev("[...document.querySelectorAll('#dhelpbody .hdemo')].every(d=>[...d.children].every(c=>c.getAttribute('aria-hidden')==='true'))"), True)
-    ui.check("見本に見えている文字（置いた後の 8 − 7 5 2 とトレイの 8 つ／10・正解・( 8 − 7 ) × 5 × 2）",
+    ui.check("見本に見えている文字（置いた後の 8 − 7 5 2 とトレイの 8 つ／10・( 8 − 7 ) × 5 × 2。D1.17 で「正解」を外した）",
              ui.ev("[[...document.querySelectorAll('.hd1 .dexpr .dnum,.hd1 .dexpr .dtok')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('.hd1 .dchip')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('.hd2 .deq,.hd2 .dsub')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('.hd2 .dexpr>*')].map(e=>e.textContent).join(' ')]"),
-             ["8 − 7 5 2", "+ − × ÷ ^ ! ( )", "10 正解", "( 8 − 7 ) × 5 × 2"])
+             ["8 − 7 5 2", "+ − × ÷ ^ ! ( )", "10", "( 8 − 7 ) × 5 × 2"])
     ui.check("見本は触れない: 押す場所に見本の部品が当たらず、押しても盤は変わらない",
              ui.ev("(function(){const before=JSON.stringify(S.toks);let hit=0;"
                    "for(const e of document.querySelectorAll('#dhelpbody .dchip,#dhelpbody .dnum,#dhelpbody .dzone')){"
@@ -277,7 +273,7 @@ def run(ui):
     ui.open(now=at(no), tz=TZ, store="blocked")
     ui.check("保存できない環境: 何度開いても自動では出ない。時間は開いた時から数える",
              [first, ui.ev(SHOWN), ui.ev("startAt")], [False, False, at(no)])
-    ui.check("保存できない環境: そのまま遊べる", ui.solve(rows[no - 1]["sol"]), "10|正解")
+    ui.check("保存できない環境: そのまま遊べる", ui.solve(rows[no - 1]["sol"]), "10|")
     ui.check_no_errors("保存できない環境で JS エラー 0")
 
     # ══ 問題が無い日は出さない（「?」も無い）══
@@ -308,7 +304,7 @@ def run(ui):
     ui.check("英語: 見本の図の名前と、手順の番号",
              ui.ev("[...document.querySelectorAll('#dhelpbody .hfig')].map(f=>[f.querySelector('.hstep').textContent,"
                    "f.querySelector('.hdemo').getAttribute('aria-label')])"), [["1", ALTS["en"][0]], ["2", ALTS["en"][1]]])
-    ui.check("英語: 見本の「正解」は Solved（D1.5 で ! を外した）", ui.ev("document.querySelector('.hd2 .dsub').textContent"), "Solved")
+    ui.check("英語: 見本に「Solved」の文字は無い（D1.17。盤の実物に合わせた）", ui.ev("[!!document.querySelector('.hd2 .dsub'),document.querySelector('.hd2').textContent.includes('Solved')]"), [False, False])
     click("dhelp-close")
 
     # ══ 収まり: 日本語でも、縦にも横にも動かさずに収まる（文の所が中身より低くない）══

@@ -314,7 +314,7 @@ def run(ui):
     ui.check("タップ配置で最後まで解ける: 「10」と「正解」、結果の画面へ移る",
              [ui.text("eq"), ui.text("sub"), ui.ev("play.classList.contains('done')"), ui.visible("result"),
               ui.ev("hintbox.classList.contains('show')"), ui.ev("held"), ui.ev(LIVE)],
-             ["10", "正解", True, True, False, None, 0])
+             ["10", "", True, True, False, None, 0])
     rec = ui.saved(raw=True)
     ui.check("記録: 解いた式・時間・ヒントの回数・共有の回数だけ（設定は載らない）",
              {k: v for k, v in rec["days"][str(no)].items() if k != "sent"},

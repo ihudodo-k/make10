@@ -111,7 +111,7 @@ def measure(ui, width):
     # ── 読み出し行: どの文も 1 行で、行の幅に収まる
     bad = []
     for k, vars_ in [("read.paren_mismatch", "{}"), ("read.paren_extra", "{}"), ("read.no_calc", "{}"),
-                     ("read.no_calc_why", "{}"), ("read.solved", "{}"), ("read.banned", "{op:'×'}"),
+                     ("read.no_calc_why", "{}"), ("read.banned", "{op:'×'}"),
                      ("read.dead_paren", "{}"), ("read.no_hint", "{}")]:
         el = "eq" if k in ("read.paren_mismatch", "read.no_calc") else "sub"
         r = ui.ev("(()=>{const e=$(%s);e.className=%s;e.textContent=t(%s,%s);"

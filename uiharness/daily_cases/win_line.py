@@ -149,7 +149,7 @@ def run(ui):
     moved, not_none, lit, after = analyze(frames, n_num)
     ui.check("正解になり、結果の画面へ移る。式は縮めていない",
              [ui.text("eq") + "|" + ui.text("sub"), ui.ev("play.classList.contains('done')"), scale, len(after) >= 60, sol],
-             ["10|正解", True, 1, True, "( 8 - 7 ) * 5 * 2"])
+             ["10|", True, 1, True, "( 8 - 7 ) * 5 * 2"])
     ui.check("正解の後、数字の位置は上下にも左右にも動かない（transform も付かない。結果の並びが出ても同じ）。数字は 1 コマも光らない",
              [moved, not_none, lit, ui.ev("document.querySelectorAll('#expr .num.shine').length")], [[], 0, 0, 0])
     line_checks(ui, "", frames)
@@ -223,7 +223,7 @@ def run(ui):
         ys = sorted({f[7] for f in frames})
         ui.check("動きを減らす設定: 正解になる（金の「10」と「正解」は出る）",
                  [ui.text("eq") + "|" + ui.text("sub"), ui.ev("getComputedStyle(eq).color"), ui.ev("play.classList.contains('done')")],
-                 ["10|正解", "rgb(220, 189, 110)", True])
+                 ["10|", "rgb(220, 189, 110)", True])
         ui.check("動きを減らす設定: 数字は動かず、光らない。線は 1 コマも見えない。動いているアニメーションは 0",
                  [moved, not_none, lit, max(f[5] for f in frames), max(f[3] for f in after)], [[], 0, 0, 0, 0])
         ui.check("動きを減らす設定: 読み出し行は、途中のコマ無しで行き先に着く（寄る前か、寄った後のどちらかだけ）",

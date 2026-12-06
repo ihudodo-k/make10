@@ -247,7 +247,7 @@ def run(ui):
     ui.check("開き直してから押す: 2 回目を読み返せる", ui.ev(BOX), hint_text(two["sol"], 2))
     ui.tick(61000)
     got = ui.solve(two["sol"], wait=0.9)
-    ui.check("解くと、ヒントの箱は閉じる", [got, ui.ev(BOX)], ["10|正解", None])
+    ui.check("解くと、ヒントの箱は閉じる", [got, ui.ev(BOX)], ["10|", None])
     ui.check("結果の 3 列のヒントは 2 回", ui.ev("[document.getElementById('r-hints').textContent,"
                                                    "document.getElementById('r-hints-u').textContent]"), ["2", "回"])
     rec = ui.saved()["days"][str(no)]

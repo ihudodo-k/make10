@@ -53,8 +53,8 @@ def run(ui):
         pre = "オン・段階 %d: " % lv
         ui.check(pre + "段階は %d（読み出し行の段階）" % lv, ui.ev("lastWin.lv"), lv)
         ui.check(pre + "置いた演算子・階乗がみな光り（.shine）、背景の模様が浮かぶ（#bg.flash）。段階 3 と同じ", [s["ops"] > 0, s["shine"] == s["ops"], s["flash"]], [True, True, True])
-        ui.check(pre + "「10」は金で大きく（%s 倍）・「正解」・振動は段階ごとの型・正解の声（低いマリンバ）" % scale,
-                 [s["ten"], s["hit"], s["gold"], s["scale"], s["sub"], s["vib"], s["voices"]], ["10", True, True, scale, "正解", vib, WIN[3]])
+        ui.check(pre + "「10」は金で大きく（%s 倍）・下の「正解」は出ない（11.17）・振動は段階ごとの型・正解の声（低いマリンバ）" % scale,
+                 [s["ten"], s["hit"], s["gold"], s["scale"], s["sub"], s["vib"], s["voices"]], ["10", True, True, scale, "", vib, WIN[3]])
     # 背景の模様の動き（段階 1 でも sweep・0.85 秒。終わると見えない）
     ui.ev("go('home');start('free');" + LEVELS[0][1])
     time.sleep(0.2)
@@ -85,8 +85,8 @@ def run(ui):
         pre = "オフ・段階 %d: " % lv
         ui.check(pre + "演算子・階乗は光らず、背景の模様も出ない", [s["ops"] > 0, s["shine"], s["flash"], ui.ev("getComputedStyle($('bg')).opacity")],
                  [True, 0, False, "0"])
-        ui.check(pre + "「10」の金・大きさ・「正解」・振動・正解の声はオフでも出る",
-                 [s["ten"], s["hit"], s["gold"], s["scale"], s["sub"], s["vib"], s["voices"]], ["10", True, True, scale, "正解", vib, WIN[3]])
+        ui.check(pre + "「10」の金・大きさ・振動・正解の声はオフでも出る（下の「正解」は 11.17 から出ない）",
+                 [s["ten"], s["hit"], s["gold"], s["scale"], s["sub"], s["vib"], s["voices"]], ["10", True, True, scale, "", vib, WIN[3]])
     # 本編の中のデイリー（win() から dlySolved() へ）
     ui.open({"ci": 0, "cleared": 120, "hintStock": 10})
     prep(ui)

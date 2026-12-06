@@ -54,7 +54,7 @@ def run(ui):
              [s["ops"] > 0, s["shine"] == s["ops"], s["flash"]], [True, True, True])
     ui.check("オン: 模様は sweep・0.85 秒", ui.ev("(c=>[c.animationName,c.animationDuration])(getComputedStyle($('bg')))"), ["sweep", "0.85s"])
     ui.check("オン: 「10」は金で大きく（2.8 倍）・「正解」・振動 16ms・正解の声（低いマリンバ）",
-             [s["ten"], s["hit"], s["gold"], s["scale"], s["sub"], s["vib"], s["voices"]], ["10", True, True, 2.8, "正解", [16], WIN[3]])
+             [s["ten"], s["hit"], s["gold"], s["scale"], s["sub"], s["vib"], s["voices"]], ["10", True, True, 2.8, "", [16], WIN[3]])
     time.sleep(1.0)
     ui.check("オン: 演出が終わると模様は見えない", ui.ev("getComputedStyle($('bg')).opacity"), "0")
 
@@ -71,7 +71,7 @@ def run(ui):
     ui.check("オフ（%d 日目 %s）: 演算子・階乗は光らず、背景の模様も出ない" % (no, row["sol"]),
              [s["ops"] > 0, s["shine"], s["flash"], ui.ev("getComputedStyle($('bg')).opacity")], [True, 0, False, "0"])
     ui.check("オフ: 「10」の金・大きさ・「正解」・振動・正解の声は出る",
-             [s["ten"], s["hit"], s["gold"], s["scale"], s["sub"], s["vib"], s["voices"]], ["10", True, True, 2.8, "正解", [16], WIN[3]])
+             [s["ten"], s["hit"], s["gold"], s["scale"], s["sub"], s["vib"], s["voices"]], ["10", True, True, 2.8, "", [16], WIN[3]])
     ui.check_no_errors("正解の演出: JS エラー 0")
 
     # ══ 設定の行と保存（?date= を付けないと保存する） ══

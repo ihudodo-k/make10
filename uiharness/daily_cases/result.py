@@ -74,7 +74,7 @@ def run(ui):
              [ui.saved()["cur"]["start"], ui.ev("startAt")], [at(no), at(no)])
     ui.tick(37000)                       # 見ている 37 秒
     got = ui.solve(multi["sol"], wait=0.9)
-    ui.check("解いた: 「10」と「正解」", got, "10|正解")
+    ui.check("解いた: 「10」と「正解」", got, "10|")
     ui.check("時間は実際の経過時間（40 + 25 + 37 秒 = 1:42。隠れていた 25 秒も数える）",
              ui.text("r-time"), "1:42")
     ui.check("3 列: 時間・ヒント 0 回・連続 1 日", ui.ev(COLS), ["1:42", "0回", "1日"])
@@ -86,14 +86,14 @@ def run(ui):
     ui.check("トレイ・「全部消す」・ギブアップの入口が消える",
              [ui.ev(SEEN % "#tray"), ui.ev(SEEN % "#clear"), ui.ev(SEEN % "#dgiveup")], [False, False, False])
     ui.check("式は、解く前と同じ位置（画面を切り替えない）", ui.ev(RECT % "#exprwrap"), before[0])
-    # 読み出し行は式へ寄せる（D0.12）。「正解」の下端から式の上端まで、normal 40px・低い画面 32px
+    # 読み出し行は式へ寄せる（D0.12）。いちばん下の字の箱（D1.17 から「10」。D1.16 までは「正解」）の下端から式の上端まで、normal 40px・低い画面 32px
     want_gap = 40 if ui.viewport == "normal" else 32
     time.sleep(0.4)                                    # 寄せる動き（0.3 秒）が終わるのを待つ
     GAP = ("(()=>{const r=e=>e.getBoundingClientRect(),low=sub.textContent?sub:eq;"
-           "return [Math.abs(r(exprwrap).top-r(low).bottom-%d)<1,r(eq).bottom<=r(sub).top+0.5,"
+           "return [Math.abs(r(exprwrap).top-r(low).bottom-%d)<1.5,r(eq).bottom<=r(sub).top+0.5,"
            "r(eq).top>=r(document.querySelector('.top')).bottom,"
            "getComputedStyle(document.querySelector('.readout')).transitionProperty]})()")
-    ui.check("読み出し行は式へ寄る: 「正解」の下端から式まで %dpx。「10」は「正解」の上・上のバーの下。動かすのは transform" % want_gap,
+    ui.check("読み出し行は式へ寄る: 「10」の下端から式まで %dpx（D1.17。ページは整数の offset で測るので 1.5px まで）。「10」は #sub の上・上のバーの下。動かすのは transform" % want_gap,
              ui.ev(GAP % want_gap), [True, True, True, "transform"])       # 位置は整数に丸めて測るので、1px 未満の端数は許す
     ui.check("読み出し行の箱の大きさは変わらない（レイアウトを起こさない。下へずれただけ）",
              [ui.ev(RECT % ".readout")[0], ui.ev(RECT % ".readout")[2],
@@ -161,7 +161,7 @@ def run(ui):
              [True, False, False, False])
     ui.check("開き直す: 「10」と「正解」、盤に自分の式、時間は記録のまま",
              [ui.text("eq"), ui.text("sub"), ui.ev(BOARD), ui.ev(COLS)],
-             ["10", "正解", flat(multi["sol"]), ["1:42", "0回", "1日"]])
+             ["10", "", flat(multi["sol"]), ["1:42", "0回", "1日"]])
     ui.tick(50000)
     ui.visibility("hidden")
     ui.check("開き直した後は、時間も記録も動かない", ui.saved(),

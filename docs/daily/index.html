@@ -75,7 +75,6 @@ button.pressed,[role="button"].pressed{opacity:.5}
 .eq.part{font-size:34px;opacity:.75;letter-spacing:.01em}
 .sub{font-size:12.5px;color:var(--dim);min-height:18px;text-align:center}
 .sub.warn{color:var(--coral)}
-.sub.ok{color:color-mix(in srgb,var(--paper) 82%,transparent);letter-spacing:.24em;text-indent:.24em;transform:translateY(var(--subY,0px))}
 .field{flex:1 1 0;min-height:96px;display:flex;align-items:center;justify-content:center; background:none;border:1px solid transparent;border-radius:13px;padding:12px 8px; margin-bottom:10px;position:relative}
 /* touch-action:none（11.3・D1.7）: 式の行の上から始まったタッチを、ブラウザーの横スクロール・拡大に取られないようにする。
    .tok だけが none で、数字（.num）・枠・隙間は body の manipulation のままだったので、置いた ! のつまめる範囲（facPick。数字の上）から
@@ -215,15 +214,14 @@ body.gu #banline,body.gu .readout,body.gu #field{position:relative;z-index:61;po
    結果の並びは、式の下端から重ねて置く（top は layoutResult() が入れる）。左右は列の端まで */
 #play.dplay{position:relative}
 #play.done .bottom{visibility:hidden}
-/* 結果の画面では、読み出し行（「10」と「正解」／「ギブアップ」）を式のほうへ寄せる（D0.12）。
+/* 結果の画面では、読み出し行（「10」／「ギブアップ」。D1.16 までは「10」の下に「正解」もあった）を式のほうへ寄せる（D0.12）。
    読み出し行も式の箱も中央寄せなので、そのままだと間が 160〜200px 空く。寄せる量は layoutResult() が決める。
    寄る動きは、減速して止まる曲線（--zoneEase。行き過ぎない）。D0.17 までは、行き過ぎて戻る --ease だった ――
    本編 8.3 で --ease を消したのに合わせて揃えた（製品の動きの曲線は「減速して止まる」だけ。D0.18）*/
 #play.done .readout{transform:translateY(var(--roShift,0px));transition:transform .3s var(--zoneEase)}
-/* 結果の画面では 10 の位置を計算しない（tenPlace()。11.10・D1.11）。解いた直後は真ん中に置いた 10 と「正解」が、読み出し行と同じ動きで
+/* 結果の画面では 10 の位置を計算しない（tenPlace()。11.10・D1.11）。解いた直後は真ん中に置いた 10 が、読み出し行と同じ動きで
    ずれ 0 へ戻る（読み出し行の --roShift と合わせて、結果の画面の位置へ 1 本の動きで寄る。戻す動きが無いと、いったん上へ飛んでから下りた）*/
 #play.done .eq.hit{transition:color .18s,transform .3s var(--zoneEase)}
-#play.done .sub.ok{transition:transform .3s var(--zoneEase)}
 #play.done #expr,#play.locked #expr,#play.locked #tray{pointer-events:none}
 #play.done #dgiveup{display:none}
 /* ギブアップの後は、「10」の場所に副次色で「ギブアップ」（金は使わない）*/
@@ -436,7 +434,7 @@ body.pop #app{z-index:3}
 #dhelpbody p{margin:0 0 6px;font-size:13px;line-height:1.75;color:var(--paper);opacity:.85}
 #dhelpbody code{font-family:inherit;font-weight:700;white-space:nowrap}
 #dhelpbody code sup{font-size:.62em;line-height:0;position:relative;top:-.62em;vertical-align:baseline;margin-left:.04em}
-/* 遊び方の見本の盤（13-10。D0.16）。画像は使わず、盤と同じ部品（数字・記号・枠・「10」と「正解」）を小さく描く。
+/* 遊び方の見本の盤（13-10。D0.16）。画像は使わず、盤と同じ部品（数字・記号・枠・「10」。「正解」は D1.17 で消した）を小さく描く。
    大きさは、盤の寸法の変数（applyMetrics() が流す --numW・--numF・--opW・--opF・--parW・--parF・--tokH・--numMx・--chipF）に
    倍率 --dk を掛けて取る。色・太さは盤の部品と同じ変数と同じ指定（--paper・--gold・--edge、76%・58%・34% など）。
    盤の見た目を変えたら、ここも合わせる ―― 置いていかれたら、verify_daily.py のケース help が赤になる（盤の実物と比べている）。
@@ -474,8 +472,6 @@ body.pop #app{z-index:3}
 .dghost{position:absolute;left:50%;top:calc(var(--dH)*.5);font-size:calc(34px*var(--dk));font-weight:700;color:var(--paper);opacity:0;
  transform:translate(calc(-50% + var(--gx1)),-50%);text-shadow:0 2px 6px rgba(0,0,0,.5)}
 .deq{font-size:28px;font-weight:700;line-height:1.1;color:var(--gold);font-variant-numeric:tabular-nums}
-.dsub{margin:2px 0 2px;font-size:11px;line-height:15px;letter-spacing:.24em;text-indent:.24em;
- color:color-mix(in srgb,var(--paper) 82%,transparent)}
 /* 置き方の見本。動かないとき（動きを減らす設定など）は、置いた後の形（8 − 7 5 2）で止まっている。
    それがそのまま下の指定で、動きは @keyframes が上書きする。1 回は 5 秒（運んで置くのが約 2 秒、あとは見せて間を置く）。
    シートが閉じている間は表示されない（display:none）ので、動きも止まる */
@@ -637,7 +633,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
         <p class="hcap" data-i18n="daily.help_place"></p>
       </div>
       <div class="hfig"><span class="hstep">2</span>
-        <div class="hdemo hd2" role="img" data-i18n-label="daily.help_demo2_alt"><div class="deq" aria-hidden="true">10</div><div class="dsub" aria-hidden="true" data-i18n="read.solved"></div><div class="dexpr" aria-hidden="true"><span class="dtok par">(</span><span class="dnum">8</span><span class="dtok op">−</span><span class="dnum">7</span><span class="dtok par">)</span><span class="dtok op">×</span><span class="dnum">5</span><span class="dtok op">×</span><span class="dnum">2</span></div></div>
+        <div class="hdemo hd2" role="img" data-i18n-label="daily.help_demo2_alt"><div class="deq" aria-hidden="true">10</div><div class="dexpr" aria-hidden="true"><span class="dtok par">(</span><span class="dnum">8</span><span class="dtok op">−</span><span class="dnum">7</span><span class="dtok par">)</span><span class="dtok op">×</span><span class="dnum">5</span><span class="dtok op">×</span><span class="dnum">2</span></div></div>
         <p class="hcap" data-i18n="daily.help_solve"></p>
       </div>
       <p data-i18n-html="daily.help_pow_html"></p>
@@ -705,7 +701,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.16";
+const DAILY_VERSION="1.17";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -718,7 +714,6 @@ const STR_CORE={ja:{
   "read.paren_extra":"赤い括弧が余っています",
   "read.no_calc":"この式は計算できません",
   "read.no_calc_why":"0 で割る、階乗が大きすぎる、などの理由です",
-  "read.solved":"正解",
   "read.banned":"{op} は使えません",
   "read.dead_paren":"グレーの括弧は計算に効いていません",
   "read.no_hint":"ヒントの残りがありません",
@@ -744,7 +739,6 @@ en:{
   "read.paren_extra":"A red parenthesis has no partner",
   "read.no_calc":"This can't be calculated",
   "read.no_calc_why":"e.g. dividing by 0 or a factorial that's too big",
-  "read.solved":"Solved",
   "read.banned":"{op} isn't allowed",
   "read.dead_paren":"Gray parentheses have no effect",
   "read.no_hint":"No hints left",
@@ -2341,13 +2335,12 @@ function fit(){const w=$("exprwrap"),e=$("expr");
 }
 /* 正解の「10」の位置（11.10・D1.11。DESIGN.md 3-1-6。本編と Web のデイリーで同じ文）。
    10 の見えている字の縦の中心を、上の段の字の下端（本編 #pcode / #pday、Web #dinfo）と、式の字の上端（置いた数字・記号の字）の
-   ちょうど真ん中に置く。「正解」（.sub.ok）は、10 の字の下端が倍率 TEN_SUB_REF・ずれ 0 のときから動いたぶんだけ一緒に動く
-   （10 と「正解」の見た目の間が 11.9 までと同じ）。動かすのは transform（--tenY・--subY）だけで、ほかの要素は動かない。
+   ちょうど真ん中に置く。動かすのは transform（--tenY）だけで、ほかの要素は動かない。
+   11.16・D1.16 までは、10 の下の「正解」（.sub.ok）も --subY で一緒に動かしていた。11.17・D1.17 で「正解」を出さなくなったので、10 だけ。
    字の上端・下端は、Range の箱（字の content area）に、canvas で測った字の高さ（actualBoundingBox）を当てて出す。
    式は縮小の途中でも、置いた後の縮小率 curExprScale で測り直す（式の箱の中央が縮小の原点）。
    結果の画面（#play.done）では使わない（読み出し行を --roShift で式の上へ寄せる。DESIGN.md 3-1-6）。
    描き直し・画面の大きさ・倍率が変わったときに呼ぶ。ドラッグの最中は呼ばない */
-const TEN_SUB_REF=1.8;
 let tenCtx=null;
 function tenInk(el,f){
   let a=Infinity,b=-Infinity;
@@ -2367,7 +2360,7 @@ function tenInk(el,f){
   return [a,b];
 }
 function tenPlace(){
-  const eq=$("eq"),rs=document.documentElement.style;let y=0,sy=0;
+  const eq=$("eq"),rs=document.documentElement.style;let y=0;
   const top=[...document.querySelectorAll("#pcode,#pday,#dinfo")].filter(e=>e.offsetParent);
   if(eq.classList.contains("hit")&&top.length&&!$("play").classList.contains("done")&&$("exprwrap").clientWidth){
     const tb=Math.max(...top.map(e=>tenInk(e,v=>v)[1]));
@@ -2378,9 +2371,9 @@ function tenPlace(){
     const [t0,b0]=tenInk(eq,v=>v),eb=eq.getBoundingClientRect().bottom;
     eq.style.transform="";
     const s=+rs.getPropertyValue("--tenScale")||1,at=(v,k)=>eb+(v-eb)*k;   // 原点は下端（.eq.hit の transform-origin）
-    if(isFinite(tb+et+t0+b0)){y=(tb+et)/2-(at(t0,s)+at(b0,s))/2;sy=at(b0,s)+y-at(b0,TEN_SUB_REF)}
+    if(isFinite(tb+et+t0+b0))y=(tb+et)/2-(at(t0,s)+at(b0,s))/2;
   }
-  rs.setProperty("--tenY",y.toFixed(2)+"px");rs.setProperty("--subY",sy.toFixed(2)+"px");
+  rs.setProperty("--tenY",y.toFixed(2)+"px");
 }
 /* render は除外の一覧（DAILY-SPEC 18-3）。本編のものから、コード欄・難易度の言葉・制約の箱・
    トレイの見出しを外し、正解の後の処理をデイリーの dailySolved() にしてある。ほかは本編と同じ */
@@ -2443,7 +2436,7 @@ function render(closing){
       if(ten&&okC){eq.classList.add("hit");
         // 記録は最初の 1 回だけ。崩して組み直しても win() を予約し直さない
         if(!solved){solved=true;$("play").classList.add("locked");sfx("win");ruleLine();setTimeout(()=>dailySolved(),260)}   // 音はいつも段階 3（11.11・D1.12）
-        su.className="sub ok";su.textContent=t("read.solved")}
+        su.className="sub";su.textContent=""}   // 10 の下の「正解」は D1.17 で出さなくなった（本編 11.17 と同じ）
       else if(ten){eq.classList.add("ban");su.className="sub warn";   // 10 だが使えない記号（7.3。75%）
         su.textContent=t("read.banned",{op:GLYPH[c.op]})}
       else{eq.classList.add("miss");su.className="sub";
@@ -2676,7 +2669,7 @@ function sfxPlay(key,i){
 }
 /* 正解の演出（11.14・D1.15）。読み出し行の段階によらず、どの問題でも段階 3 の光り方 ―― 置いた演算子と階乗が順に光り（.shine）、
    背景の模様が浮かんで消える（#bg.flash）。設定の「正解の演出」（G.fx）がオフなら、どちらも出さない。
-   「10」が金になる・大きくなる・「正解」の文字・振動・効果音は、オフでも今のまま（ここでは扱わない）。動きを減らす設定では CSS が止める */
+   「10」が金になる・大きくなる・振動・効果音は、オフでも今のまま（ここでは扱わない）。動きを減らす設定では CSS が止める */
 function winFx(){
   if(!G.fx)return;
   document.querySelectorAll(".tok.op,.tok.fac").forEach((t,i)=>setTimeout(()=>t.classList.add("shine"),120+i*70));

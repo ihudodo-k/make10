@@ -40,7 +40,7 @@ def run(ui):
         ui.open(date=iso(r["no"]))
         got = ui.solve(r["sol"])
         st = ui.ev(STATE)
-        if got != "10|正解" or st[2:] != [True, False, False]:
+        if got != "10|" or st[2:] != [True, False, False]:
             bad.append((r["no"], r["sol"], got, st))
         # 制約がある日の 1 行と、トレイの使えない記号
         line = ui.text("banline")
@@ -68,7 +68,7 @@ def run(ui):
                                       "e=>!e.closest('#dhelpsheet')&&getComputedStyle(e).color===%r).length" % GOLD)],
              [["10", ""], 0])
     ui.solve(r["sol"], wait=0.9)
-    ui.check("正解: 「10」と「正解」", ui.ev(STATE), ["10", "正解", True, False, False])
+    ui.check("正解: 「10」だけ（下の「正解」は D1.17 から出さない）", ui.ev(STATE), ["10", "", True, False, False])
     ui.check("正解: 「10」は金", ui.ev("getComputedStyle(eq).color"), GOLD)
     ui.check("正解: 金を使っているのは「10」だけ",
              ui.ev("[...document.querySelectorAll('#app *')].filter("
@@ -82,7 +82,7 @@ def run(ui):
     for sol in r["sols"]:
         ui.open(date=iso(1))
         got = ui.solve(sol, wait=0.05)
-        if got != "10|正解":
+        if got != "10|":
             wrong.append((sol, got))
     ui.check("#1 の全解答（%d 本）は、どれを組んでも正解" % len(r["sols"]), wrong, [])
 

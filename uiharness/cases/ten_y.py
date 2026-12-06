@@ -2,11 +2,12 @@
 """正解の「10」の位置と大きさ（11.10。DESIGN.md 3-1-6。11.7・11.8 の上下にずらすスライダーは撤去した）。
 
 - 10 の見えている字の縦の中心を、上の段の字の下端（#pcode / #pday）と、式の字の上端のちょうど真ん中に置く（tenPlace()）
-- 倍率は 2.8（DEV_DEFAULT.tenScale）。「正解」は 10 に付いて動き、10 との間は倍率 1.8・ずれ 0 のとき（11.9 まで）と同じ
-- 結果の画面（本編の中のデイリー）では計算しない（--roShift で読み出し行を式の上へ寄せる）
+- 倍率は 2.8（DEV_DEFAULT.tenScale）。10 の下の「正解」は 11.17 で出さなくなった（11.16 までは 10 に付いて --subY で動いた）
+- 結果の画面（本編の中のデイリー）では計算しない（--roShift で読み出し行を式の上へ寄せる。11.17 から、10 の箱の下端が式の上端から
+  normal 40px・compact 32px（RESULT_READ_GAP。ギブアップの後の「ギブアップ」と同じ決め方））
 ここで見ること（字の上端・下端は、ゲームのコードを通さず、画面の写真の画素から出す。地の色から 40 より離れた画素のある行）:
 - 10 の字の中心と、上の段の字の下端と式の字の上端の真ん中との差が 1px 以内（クラシックの 1 問目・いちばん長い解答例の問題（式が縮む））
-- 10 と「正解」の間が、倍率 1.8・ずれ 0 のときと 1px 以内で同じ・10 は上の段にも、「正解」は式にも重ならない
+- 10 の下に字が無い（#sub は空で、#sub の箱に字の画素が無い）・10 は上の段にも式にも重ならない
 - ほかの要素（上の段・読み出し行・式の場所・トレイ・下の段）は、解く前と 1px も変わらない
 - 正解していないとき（注意の文）は動かない・結果の画面ではずれ 0
 - 古い保存データ（devVars の tenYN / tenYC・前の既定の倍率 1.8）で壊れない。開発者パネルに上下のスライダーが無い
@@ -63,7 +64,7 @@ def ink_rows(ui, r):
 
 
 def measure(ui):
-    """[上の段の字の下端, 式の字の上端, 10 の字の上端・下端, 「正解」の字の上端・下端]（画面の y。下端は最後の行の次）"""
+    """[上の段の字の下端, 式の字の上端, 10 の字の上端・下端, #sub の箱の中の字の行の数]（画面の y。下端は最後の行の次）"""
     others = ["#devpanel", "#result", "#ruleline"]
     hide(ui, ["#eq", "#sub"] + others, True)
     tb = max(max(ink_rows(ui, rect(ui, s))) + 1 for s in ui.ev(TOPS))
@@ -77,31 +78,20 @@ def measure(ui):
     hide(ui, ["#eq"] + others, True)
     s = ink_rows(ui, rect(ui, "#sub"))
     hide(ui, ["#eq"] + others, False)
-    return {"tb": tb, "et": et, "ten": [min(g), max(g) + 1], "sub": [min(s), max(s) + 1]}
-
-
-def ref_gap(ui):
-    """倍率 1.8・ずれ 0 のとき（11.9 まで）の、10 の字の下端から「正解」の字の上端まで"""
-    ui.ev("(()=>{const s=document.documentElement.style;window.__ref=[s.getPropertyValue('--tenScale'),s.getPropertyValue('--tenY'),s.getPropertyValue('--subY')];"
-          "s.setProperty('--tenScale','1.8');s.setProperty('--tenY','0px');s.setProperty('--subY','0px')})()")
-    time.sleep(0.1)
-    m = measure(ui)
-    ui.ev("(()=>{const s=document.documentElement.style;s.setProperty('--tenScale',__ref[0]);s.setProperty('--tenY',__ref[1]);s.setProperty('--subY',__ref[2])})()")
-    time.sleep(0.1)
-    return m["sub"][0] - m["ten"][1]
+    return {"tb": tb, "et": et, "ten": [min(g), max(g) + 1], "sub": len(s)}
 
 
 def check_place(ui, label):
-    """正解した画面で、2 の位置に置かれていること・10 と「正解」の間・重ならないこと"""
+    """正解した画面で、真ん中に置かれていること・10 の下に字が無いこと・重ならないこと"""
     m = measure(ui)
     mid = (m["tb"] + m["et"]) / 2
     c = (m["ten"][0] + m["ten"][1]) / 2
     ui.check("%s: 10 の字の中心（%.1f）が、上の段の字の下端（%d）と式の字の上端（%d）の真ん中（%.1f）から 1px 以内"
              % (label, c, m["tb"], m["et"], mid), abs(c - mid) <= 1, True)
-    gap, ref = m["sub"][0] - m["ten"][1], ref_gap(ui)
-    ui.check("%s: 10 と「正解」の間（%dpx）が、倍率 1.8・ずれ 0 のとき（%dpx）と 1px 以内で同じ" % (label, gap, ref), abs(gap - ref) <= 1, True)
-    ui.check("%s: 10 は上の段に、「正解」は式に重ならない（余白 %dpx・%dpx）" % (label, m["ten"][0] - m["tb"], m["et"] - m["sub"][1]),
-             [m["ten"][0] > m["tb"], m["sub"][1] < m["et"]], [True, True])
+    ui.check("%s: 10 の下に「正解」の文字は無い（11.17。#sub は空・#sub の箱に字の画素が無い）" % label,
+             [ui.ev("$('sub').textContent"), ui.ev("$('sub').className"), m["sub"]], ["", "sub", 0])
+    ui.check("%s: 10 は上の段にも式にも重ならない（余白 %dpx・%dpx）" % (label, m["ten"][0] - m["tb"], m["et"] - m["ten"][1]),
+             [m["ten"][0] > m["tb"], m["ten"][1] < m["et"]], [True, True])
     return m
 
 
@@ -114,9 +104,13 @@ def longest_free(ui):
 def check_result(ui, label):
     """解いた直後は真ん中、結果の画面ではずれ 0。その間は下へだけ動く（上へ飛ばない）・結果の画面の位置で止まる"""
     ys = [round(r[1], 1) for r in ui.ev("__ty") if r[2]]
-    ui.check("%s: 結果の画面ではずれ 0（--tenY・--subY）" % label,
-             [ui.ev("document.documentElement.style.getPropertyValue('--tenY')"), ui.ev("document.documentElement.style.getPropertyValue('--subY')"),
-              ui.ev("$('play').classList.contains('done')")], ["0.00px", "0.00px", True])
+    ui.check("%s: 結果の画面ではずれ 0（--tenY）・10 の下は空" % label,
+             [ui.ev("document.documentElement.style.getPropertyValue('--tenY')"), ui.ev("$('sub').textContent"),
+              ui.ev("$('play').classList.contains('done')")], ["0.00px", "", True])
+    want = 32 if ui.ev("matchMedia(COMPACT_MQ).matches") else 40
+    gap = ui.ev("$('exprwrap').getBoundingClientRect().top-$('eq').getBoundingClientRect().bottom")
+    ui.check("%s: 結果の画面では、10 の箱の下端から式の箱の上端まで %dpx（--roShift。11.17 から「正解」の代わりに 10 の下端で測る。1.5px まで）・%s"
+             % (label, want, round(gap, 1)), abs(gap - want) <= 1.5, True)   # ページは整数の offset で測るので 1.5px まで
     ups = [round(b - a, 1) for a, b in zip(ys, ys[1:]) if b < a - 0.5]
     ui.check("%s: 解いてから結果の画面の位置まで、10 は下へだけ動く（上へ動いた所 %s）・最後は結果の画面の位置（%s → %s）"
              % (label, ups, ys[0] if ys else None, ys[-1] if ys else None),
