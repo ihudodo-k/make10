@@ -339,7 +339,7 @@ def stats_grid(ui):
              [x[:3] for x in it],
              [["解いた問題", "1", "問"], ["クラシック", "137 / 1000", "問"],
               ["平均時間", "40", "秒"],
-              ["挑戦モード", chal, "問"], ["使ったヒント", "5", "回"]])
+              ["挑戦モード", chal, "問"], ["ヒント使用回数", "5", "回"]])
     ui.check("統計: 2 列 × 3 段（左の列・右の列の左端がそれぞれ揃い、段の間隔が一定。最後の段は左だけ）",
              [len(it), it[0][3] == it[2][3] == it[4][3], it[1][3] == it[3][3], it[1][3] > it[0][3],
               it[0][4] == it[1][4], it[2][4] == it[3][4],
@@ -366,7 +366,7 @@ def stats_grid(ui):
     # いちばん長い値（本編 1000 / 1000・挑戦 全問・ヒント 4 桁）でも収まる
     ui.ev("G.ci=1000;G.chalDone=CHAL.map(codeOf);G.hints=Object.fromEntries(Array.from({length:3333},(_,i)=>['k'+i,3]));"
           "G.seen=[...INDEX.values()].map(codeOf);renderStats()")
-    ui.check("統計: いちばん長い値（1000 / 1000・挑戦の全問・5 桁の問題数・使ったヒント 9999）でもはみ出し・折り返しが無い",
+    ui.check("統計: いちばん長い値（1000 / 1000・挑戦の全問・5 桁の問題数・ヒント使用回数 9999）でもはみ出し・折り返しが無い",
              [ui.ev(FIT), ui.ev("$('statlist').querySelector('.sv b').textContent.length")], [[True, True, True, True], 5])
     # 記録が無いとき
     ui.open({"ci": 0, "cleared": 0})
@@ -376,7 +376,7 @@ def stats_grid(ui):
              [x[:3] for x in it0],
              [["解いた問題", "0", "問"], ["クラシック", "0 / 1000", "問"],
               ["平均時間", "—", ""],
-              ["挑戦モード", chal, "問"], ["使ったヒント", "0", "回"]])
+              ["挑戦モード", chal, "問"], ["ヒント使用回数", "0", "回"]])
     ui.check("統計（記録なし）: 「—」は副次色・数字と同じ大きさ・位置は記録があるときと同じ",
              [ui.ev("(()=>{const n=[...$('statlist').querySelectorAll('.none')];return [n.length,"
                     "n.every(e=>getComputedStyle(e).color===%s('--dim')),getComputedStyle(n[0]).fontSize]})()" % V),
@@ -384,7 +384,7 @@ def stats_grid(ui):
              [[1, True, "%dpx" % num_px], True])
     ui.check("統計（記録なし）: 文言は足していない（上の節の文字は名前・数字・単位・「—」だけ）",
              ui.ev(r"$('statlist').innerText.replace(/\s+/g,'')"),
-             "0問解いた問題0/1000問クラシック—平均時間%s問挑戦モード0回使ったヒント"
+             "0問解いた問題0/1000問クラシック—平均時間%s問挑戦モード0回ヒント使用回数"
              % chal.replace(" ", ""))
     ui.check_no_errors("統計の 2 列で JS エラー 0")
     stats_recent(ui)
@@ -463,7 +463,7 @@ def stats_recent(ui):
 def stats_labels(ui):
     """統計の画面の名前に括弧が無い（9.9。「解いた問題（ユニーク）」「平均時間（直近 30 問）」から括弧を外した）。
     節の見出しは「難易度別クリア数」。履歴の行（禁止の印つきの問題を含む）も含めて、画面のどこにも括弧が無い"""
-    want = {"ja": [["解いた問題", "クラシック", "平均時間", "挑戦モード", "使ったヒント"], ["難易度別クリア数", "最近解いた問題"]],
+    want = {"ja": [["解いた問題", "クラシック", "平均時間", "挑戦モード", "ヒント使用回数"], ["難易度別クリア数", "最近解いた問題"]],
             "en": [["Puzzles solved", "Classic", "Avg. time", "Challenge", "Hints used"],
                    ["Clears by difficulty", "Recently solved"]]}
     for lang in ("ja", "en"):
