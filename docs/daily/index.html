@@ -660,6 +660,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
       <button class="toggle" id="t-tap"><span data-i18n="daily.set_tap"></span><span class="sw"></span></button>
       <button class="toggle" id="t-dark"><span data-i18n="daily.set_dark"></span><span class="sw"></span></button>
       <button class="toggle" id="t-sfx"><span data-i18n="daily.set_sfx"></span><span class="sw"></span></button>
+      <button class="toggle" id="t-fx"><span data-i18n="daily.set_fx"></span><span class="sw"></span></button>
       <button class="toggle" id="t-lang"><span data-i18n="daily.set_lang"></span><span class="tv" id="t-lang-v"></span></button>
     </div><div class="group" id="t-move-g">
       <button class="toggle" id="t-move"><span data-i18n="daily.set_move"></span><span class="tv" aria-hidden="true">›</span></button>
@@ -704,7 +705,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.14";
+const DAILY_VERSION="1.15";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -839,6 +840,7 @@ const STR_DAILY={ja:{
   "daily.set_tap":"タップで配置",
   "daily.set_dark":"ダークモード",
   "daily.set_sfx":"効果音",
+  "daily.set_fx":"正解の演出",
   // 言語の行（D0.36。本編 7.6 の設定の言語の行と同じ文。見出しはどちらの言語でも両方の言葉で出す ―― 読めない言語になっていても見つけられるように）
   "daily.set_lang":"言語 / Language",
   "daily.lang_auto":"自動",
@@ -943,6 +945,7 @@ en:{
   "daily.set_tap":"Tap to place",
   "daily.set_dark":"Dark mode",
   "daily.set_sfx":"Sound effects",
+  "daily.set_fx":"Solve animation",
   "daily.set_lang":"言語 / Language",
   "daily.lang_auto":"Auto",
   "daily.lang_auto_now":"{auto} ({lang})",
@@ -999,7 +1002,7 @@ function applyI18n(){
 /* 本編の関数が読む項目だけを持つ、同じ名前の小さい G（DAILY-SPEC 2 章）。記録はここに入れない。
    lang は固定で "auto"（切り替えを持たない。16-1）。devVars は持たない ―― 複製した関数は
    G.devVars||DEV_DEFAULT と書いてあり、既定値を使う */
-const G={lang:"auto",vib:true,sfx:true,easy:false,dev:false};
+const G={lang:"auto",vib:true,sfx:true,fx:true,easy:false,dev:false};
 
 /* ═══ 問題の列 ═══
    起点日（#1 の日。月曜）と列は、python make10.py daily が下の 2 つの印の間を書き換える（DAILY-SPEC 6 章）。
@@ -2547,7 +2550,7 @@ const buzz=key=>{if(G.vib)navigator.vibrate?.((G.devVars||DEV_DEFAULT)[key])};
    （DEV_DEFAULT の sfx…）。本編の開発者パネルで選び直せる（**常設**。11.11）。開発者でない人と Web のデイリーは DEV_DEFAULT の既定で鳴る。
    既定は今の音（11.13・D1.14 でユーザーが開発者パネルで決め直した）。枠に吸着は既定で「なし」（鳴らさない）。
    差し替えるの案「置くと同じ」（文字列 "drop"）は、そのとき「置く」で選んでいる案を鳴らす（「置く」を変えるとついてくる）。
-   正解（win）は、読み出し行の段階によらず、いつも段階 3 の声（11.5 の案の段階 3。いちばん長い）を鳴らす（11.11。振動と光り方は段階のまま）。
+   正解（win）は、読み出し行の段階によらず、いつも段階 3 の声（11.5 の案の段階 3。いちばん長い）を鳴らす（11.11。振動は段階のまま。光り方は 11.14・D1.15 から段階によらない）。
    声（1 つの音）の形: w = 波形（sine / triangle / noise）、f = 高さ（Hz。noise はフィルターの周波数）、e = 終わりの高さ（滑らせる）、
    ft = noise のフィルター（既定 bandpass）、q = フィルターの Q、t = 鳴り始め（秒）、a = 立ち上がり（秒。既定 0.003）、d = 消えるまで（秒）、g = 大きさ */
 const SFX={
@@ -2670,6 +2673,14 @@ function sfxPlay(key,i){
     }
   }catch(e){return false}
   return voices.length>0;                 // 「なし」の案は何も作らない
+}
+/* 正解の演出（11.14・D1.15）。読み出し行の段階によらず、どの問題でも段階 3 の光り方 ―― 置いた演算子と階乗が順に光り（.shine）、
+   背景の模様が浮かんで消える（#bg.flash）。設定の「正解の演出」（G.fx）がオフなら、どちらも出さない。
+   「10」が金になる・大きくなる・「正解」の文字・振動・効果音は、オフでも今のまま（ここでは扱わない）。動きを減らす設定では CSS が止める */
+function winFx(){
+  if(!G.fx)return;
+  document.querySelectorAll(".tok.op,.tok.fac").forEach((t,i)=>setTimeout(()=>t.classList.add("shine"),120+i*70));
+  const b=$("bg");b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash");
 }
 /* 場面の音を鳴らす。設定（G.sfx）がオフ・まだ触っていない・続けて鳴らした直後・つまんだ直後の吸着なら何もしない。振動（G.vib）とは別 */
 function sfx(key){
@@ -3010,7 +3021,7 @@ function applyLang(){
 const DAILY_KEY="make10.daily.v1";
 const DAILY_KEY_TRY="make10.daily.v1.try";
 const DAY_KEY_RE=/^[1-9][0-9]{0,5}$/;      // 記録の日の番号（1〜999999）
-let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,sfx:1,lang:"auto"}};
+let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,sfx:1,fx:1,lang:"auto"}};
 function loadDaily(){
   if(TEST_MODE&&!TRY_MODE)return;
   try{
@@ -3018,7 +3029,7 @@ function loadDaily(){
     // 読んだ記録と途中の分は、データ移行で受け取るときと同じ確かめに通す（形の違う日・null・__proto__ は捨てる。D0.46）
     if(x&&typeof x==="object"&&x.days&&typeof x.days==="object")
       DATA={v:1,days:keptDays(x.days),cur:keptCur(x.cur),
-        set:{easy:x.set&&x.set.easy?1:0,tap:x.set&&x.set.tap?1:0,dark:x.set&&x.set.dark?1:0,sfx:x.set&&x.set.sfx===0?0:1,
+        set:{easy:x.set&&x.set.easy?1:0,tap:x.set&&x.set.tap?1:0,dark:x.set&&x.set.dark?1:0,sfx:x.set&&x.set.sfx===0?0:1,fx:x.set&&x.set.fx===0?0:1,
           lang:x.set&&LANGS.includes(x.set.lang)?x.set.lang:"auto"}};
   }catch(e){}
 }
@@ -3167,6 +3178,7 @@ function dailySolved(){
   DATA.days[PUZZLE.no]={r:"s",t:elapsedSec(),h:hintUsed,sh:shareCount,e:exprOf()};
   DATA.cur=null;saveDaily();
   aggSend(PUZZLE.no);
+  winFx();                                   // 正解の演出（D1.15。本編 11.14 と同じ光り方）
   if(G.vib)navigator.vibrate?.(16);
   setTimeout(showResult,260);
 }
@@ -3689,11 +3701,11 @@ const ICON_SET=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="
 $("dset").innerHTML=ICON_SET;
 $("dset-close").innerHTML=ICON_HCLOSE;
 /* 保存してある設定を、盤が読む 2 つの値に当てる */
-function applySet(){G.easy=!!DATA.set.easy;tapMode=!!DATA.set.tap;G.sfx=DATA.set.sfx!==0;G.lang=DATA.set.lang}   // 効果音（D1.9）は、無ければオン
+function applySet(){G.easy=!!DATA.set.easy;tapMode=!!DATA.set.tap;G.sfx=DATA.set.sfx!==0;G.fx=DATA.set.fx!==0;G.lang=DATA.set.lang}   // 効果音（D1.9）・正解の演出（D1.15）は、無ければオン
 /* 色（15 章。D0.31）。白が既定で、ダークモードのときだけ html に dark。読み込んだ時と、ダークモードを切り替えた時にだけ当てる */
 function applyDark(){document.documentElement.classList.toggle("dark",!!DATA.set.dark)}
 function drawSet(){
-  for(const k of ["easy","tap","dark","sfx"]){
+  for(const k of ["easy","tap","dark","sfx","fx"]){
     $("t-"+k).classList.toggle("on",!!DATA.set[k]);$("t-"+k).setAttribute("aria-pressed",DATA.set[k]?"true":"false");
   }
   // 言語の名前は、どの言語のときも自分の言葉（日本語 / English）。自動は、今どちらになっているかを括弧で出す（本編 7.7 と同じ）
@@ -3707,7 +3719,7 @@ function toggleSet(key){
   DATA.set[key]=DATA.set[key]?0:1;
   saveDaily();applySet();drawSet();
   if(key==="dark"){applyDark();return}      // 色だけ。盤は描き直さない
-  if(key==="sfx")return;                     // 効果音（D1.9）だけ。盤は描き直さない
+  if(key==="sfx"||key==="fx")return;         // 効果音（D1.9）・正解の演出（D1.15）だけ。盤は描き直さない
   if(!playing())return;                      // 解いた後・ギブアップの後の盤は動かさない（結果の画面はそのまま）
   if(key==="tap"&&!tapMode&&held){held=null;hideZones()}
   render();
@@ -3716,6 +3728,7 @@ $("t-easy").onclick=()=>toggleSet("easy");
 $("t-tap").onclick=()=>toggleSet("tap");
 $("t-dark").onclick=()=>toggleSet("dark");
 $("t-sfx").onclick=()=>toggleSet("sfx");
+$("t-fx").onclick=()=>toggleSet("fx");
 /* 言語を回す（D0.36）。辞書を当て直し、JS が後から書いた文（上のバー・読み出し行・ヒントの箱・丸ボタンの読み上げ・
    結果の並び・みんなの結果・設定の行）も引き直す。統計・カレンダーは開くたびに描くので、ここでは描かない */
 function cycleLang(){            // 本編の $("t-lang").onclick=()=>{ と 1 行目が同じ文にならないよう、名前を付けた関数にする
@@ -3812,7 +3825,7 @@ function moveMerge(x){
   }
   const s=x&&x.set;
   if(s&&typeof s==="object")
-    DATA.set={easy:s.easy?1:0,tap:s.tap?1:0,dark:s.dark?1:0,sfx:s.sfx===0?0:1,lang:LANGS.includes(s.lang)?s.lang:"auto"};
+    DATA.set={easy:s.easy?1:0,tap:s.tap?1:0,dark:s.dark?1:0,sfx:s.sfx===0?0:1,fx:s.fx===0?0:1,lang:LANGS.includes(s.lang)?s.lang:"auto"};
   if(DATA.cur&&DATA.days[DATA.cur.no])DATA.cur=null;
   saveDaily();
   return n;

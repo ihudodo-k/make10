@@ -376,15 +376,15 @@ LEVEL_FX = ("(()=>{const t=document.querySelectorAll('#expr .tok.op,#expr .tok.f
 
 
 def win_levels(ui):
-    """段階（winLevel()）は表示から外したが、光り方と振動の強さには残っている（6.6）。
+    """段階（winLevel()）は表示から外したが、振動の強さには残っている（6.6）。光り方は 11.14 から段階によらず段階 3 と同じ（ケース win_fx）。
     読み出し行はどの段階でも「正解」。段階の区切りは仕様の値（d>=9 / d>=14、60 秒で 1 段）を直に書く"""
     ui.open({"ci": 0, "cleared": 0, "hintStock": 10})
     ui.ev("window.__VIB=[];Object.defineProperty(navigator,'vibrate',"
           "{value:x=>{__VIB.push(x);return true},configurable:true})")
     # 記号を置く・ボタンの振動は数えない（解いた直後に空にし、win() の 1 回だけを見る）
     cases = [
-        ("d=8（段階 1）", "loadPuzzle(ALL().find(p=>p.d===8))", 1, False, False, [16]),
-        ("d=13（段階 2）", "loadPuzzle(ALL().find(p=>p.d===13))", 2, True, False, [[16, 36, 18]]),
+        ("d=8（段階 1）", "loadPuzzle(ALL().find(p=>p.d===8))", 1, True, True, [16]),          # 11.14 から光り方は段階によらず段階 3 と同じ
+        ("d=13（段階 2）", "loadPuzzle(ALL().find(p=>p.d===13))", 2, True, True, [[16, 36, 18]]),
         ("d=14（段階 3）", "loadPuzzle(ALL().find(p=>p.d===14))", 3, True, True, [[18, 40, 26]]),
         ("d=13 で 60 秒（段階 3）", "loadPuzzle(ALL().find(p=>p.d===13)); t0-=61000",
          3, True, True, [[18, 40, 26]]),
@@ -405,9 +405,9 @@ def win_levels(ui):
                  ui.ev("[/[★☆]|お見事/.test($('play').innerText),$('win')===null]"), [False, True])
         fx = ui.ev(LEVEL_FX)
         ui.check(label + ": 段階", fx[0], lv)
-        ui.check(label + ": 演算子・階乗が光る（段階 2 以上）",
+        ui.check(label + ": 演算子・階乗が光る（11.14 から段階によらない）",
                  fx[1] if shine else fx[2], True if shine else 0)
-        ui.check(label + ": 背景のフラッシュ（段階 3）", fx[3], flash)
+        ui.check(label + ": 背景のフラッシュ（11.14 から段階によらない）", fx[3], flash)
         ui.check(label + ": 振動の型", fx[4], vib)
         # ここは win()（解いて 260ms 後）から約 0.75 秒後。演出は 0.85 秒なので、段階 3 ではまだ消えかけ
         bg = ui.ev(BG)

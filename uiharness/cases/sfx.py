@@ -294,9 +294,9 @@ def run(ui):
     ui.check("振動と効果音の両方がオンなら、両方とも出る（運んで置く）", [ui.ev("__vib") > 0, ui.ev("__au.nodes") > 0], [True, True])
     # 設定の行・保存・リセット
     ui.ev("go('settings')")
-    ui.check("設定: 「効果音」の行は振動のすぐ後・オンの見た目",
-             [ui.ev("[...$('settings').querySelectorAll('.toggle')].map(b=>b.id).slice(0,4)"), ui.ev("$('t-sfx').textContent"),
-              ui.ev("$('t-sfx').classList.contains('on')")], [["t-easy", "t-vib", "t-sfx", "t-tap"], "効果音", True])
+    ui.check("設定: 「効果音」の行は振動のすぐ後（次は正解の演出。11.14）・オンの見た目",
+             [ui.ev("[...$('settings').querySelectorAll('.toggle')].map(b=>b.id).slice(0,5)"), ui.ev("$('t-sfx').textContent"),
+              ui.ev("$('t-sfx').classList.contains('on')")], [["t-easy", "t-vib", "t-sfx", "t-fx", "t-tap"], "効果音", True])
     ui.click("t-sfx")
     time.sleep(0.4)
     ui.check("設定: オフにすると保存に sfx:false", ui.ev("JSON.parse(localStorage.getItem('make10.progress.v4')).sfx"), False)

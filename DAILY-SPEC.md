@@ -1030,6 +1030,8 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
   - 2 回目で、解答例の演算が 1 種類だけのとき: 「ほかの演算は使わない　括弧：使う」
 
 ### 13-5. 解いた後
+- **正解の演出（D1.15）**: 正解が決まると（`dailySolved()`。解いて 0.26 秒後）、本編の段階 3 と同じ光り方 ―― 置いた演算子・階乗が順に光り、背景の三角の模様が 0.85 秒浮かんで消える（`winFx()`。本編 11.14 と同じ文。GAME-SPEC 8 章）。
+  D1.14 までは光らなかった。設定の「正解の演出」（13-11）がオフなら出さない。結果の並びはその間に出る（盤は描き直さないので、光は途中で消えない）
 - 画面を切り替えない。自分の式を盤の位置に残し、その下に結果を並べる
 - トレイと「全部消す」の丸ボタンを消す（下の段ごと無くなるので、ヒントの丸ボタンも出ない）
 - 並び（上から）
@@ -1243,16 +1245,20 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
 ### 13-11. 設定（D0.13）
 - **出し方**: 統計・遊び方と同じ、盤の上に重ねるカード（ポップアップ。`#dsetsheet`。様式は `.dsheet`・`.dcard`。見出し 17px・太字、
   × はカードの右上。13-12。D0.26）。外側を押す・右上の ×・Esc で閉じる。見出しは「設定」/「Settings」。
-  カードは小さく、画面の中央に出る（D0.30 までの 2 行で高さ 174〜182px。D0.31 で 1 行足して 53px 高くなった）
+  カードは小さく、画面の中央に出る（D0.30 までの 2 行で高さ 174〜182px。D0.31 で 1 行足して 53px 高くなった。
+  D1.15 で「正解の演出」の行を足し、高さ 386px（360 幅）・394px（430 幅）。360×640 で上端 127px・下端 513px で画面に収まり、× は上端 134px で押せる。日本語・英語とも同じ）
 - **入口**: 上のバーの歯車（`#dset`。13-2）。解く前・解いた後・ギブアップの後のいつでも開ける
   （「問題がありません」の画面には上のバーが無いので、開けない）
-- **中身は 3 つのスイッチと、言語の行と、別の端末へ移す行**（`#t-easy`・`#t-tap`・`#t-lang` は本編の設定と同じ id、`#t-dark`・`#t-move` はデイリーだけ。D0.31・D0.36・D0.37）。**スイッチの見た目は本編の設定のもの**
+- **中身はスイッチ（D1.15 で 5 つ）と、言語の行と、別の端末へ移す行**（`#t-easy`・`#t-tap`・`#t-lang` は本編の設定と同じ id、`#t-dark`・`#t-move` はデイリーだけ。D0.31・D0.36・D0.37）。**スイッチの見た目は本編の設定のもの**
   - 「途中の値を表示」/「Show intermediate values」
   - 「タップで配置」/「Tap to place」
   - 「ダークモード」/「Dark mode」（D0.31。15 章）。切り替えたら、その場で色だけが替わる（盤は描き直さない）
   - 「効果音」/「Sound effects」（D1.9。`#t-sfx`。`daily.set_sfx`。ダークモードの次）。保存はデイリーの保存の `set.sfx`（1 / 0。無ければ 1 ＝ オン。本編の保存のキー `make10.progress.v4` は使わない）。
     盤の `G.sfx` に当てる（`applySet()`）。切り替えても盤は描き直さない。音そのものは本編と同じ（GAME-SPEC 5-7。盤の音の文は本編と同じ・正解は段階 3・ヒントは `pressHint`。D1.10 で音を決めた）。
     D1.12 から、外す・差し替えるも鳴らす関数を呼ぶ（D1.12・D1.13 の既定は「なし」で鳴らない。D1.14 から既定で鳴る）。音の表 `SFX` と既定の案（`DEV_DEFAULT` の `sfx…`）は本編と同じ文で、Web には開発者パネルが無いので、いつも既定の音（本編の開発者パネルで選んだ案は Web には効かない）。D1.13 から全体の調整（高さ・明るさ・長さ・低音の厚み。`SFX_TUNE`・`sfxTune`）の仕組みも本編と同じ文で持つが、Web ではいつも既定（D1.13 では D1.12 と同じ声）。**D1.14 で既定をユーザーが決めた値にした**（本編 11.13 と同じ。音量 100%・高さ 0.82 倍・長さ 0.95 倍・低音の厚み 100%。正解の音には 4 本を掛けない。GAME-SPEC 5-7）。
+  - 「正解の演出」/「Solve animation」（D1.15。`#t-fx`。`daily.set_fx`。効果音の次。文は本編の `settings.fx` と同じ）。保存はデイリーの保存の `set.fx`（1 / 0。無ければ 1 ＝ オン。形の違う値も 1）。
+    盤の `G.fx` に当てる（`applySet()`）。切り替えても盤は描き直さない。オフなら、正解したときの光（置いた演算子・階乗が順に光る `.shine`）と背景の模様（`#bg.flash`）を出さない。
+    「10」の金と大きさ・「正解」・式の下の線・振動・効果音はオフでも出る。データ移行（10-1）で受け取る設定にも入る（`fx`）。光らせる `winFx()` は本編と同じ文（13-5・18-3）
     **置き場所を選んだ理由**: 案は (1) この設定のカードに行を足す（採った）・(2) 上のバーに小さなスピーカーのボタンを置く・(3) 本編の保存と共有する。
     (1) は、ダークモードやタップ配置と同じ「その端末の好み」の置き場所で、探す所が増えない。(2) は上のバーのボタンが増えて詰まり（13-2）、押し間違いも増える。
     (3) は、Web のデイリーだけを使う人は本編を開かないので、切り替えられない（本編の Web 版は、アプリの公開後に非公開にする）
@@ -2094,7 +2100,7 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
 | 盤 | `GLYPH`・`NEST`・`TRAY`・`S`・`$`・`T`・`canPut`・`insSeq`・`livePositions`・`put`・`dropTok`・`clearAll` |
 | 寸法と縮小 | `TOKEN_METRICS`・`COMPACT_MQ`・`ZONE_BASE`・`ZONE_MIN`・`MET`・`applyMetrics`・`tokensWidth`・`curExprScale`・`MIN_SCALE`・`applyScale`・`scaleFor`・`fit` |
 | 枠 | `zoneCalc`・`devSnap`・`layoutZones`・`closeSet`・`afterInsert`・`afterRemove`・`captureCloseSet`・`showZones`・`hideZones`・`DEV_CATCH`・`DEV_SWAP`・`DEV_DEFAULT`・`buzz`・`lastHot` |
-| ドラッグ | `ghost`・`GHOST_LIFT`・`gmove`・`inkCtx`・`dragBox`・`measureDrag`・`offRow`・`startDrag`・`nearest`・`nearZone`・`nearSwap`・`tgt`・`onMove`・`onUp`・`facRe`・`facPick`・`endDrag`・`onCancel`・`dragLive`・`PICK_SLOP`（`GHOST_LIFT`・`inkCtx`・`dragBox`・`measureDrag`・`offRow` は D1.3 で、置いた階乗のつまめる範囲 `facRe`・`facPick` は D1.6 で、効果音の `SFX`・`SFX_GAP`・`SFX_BASE`（D1.10 で `SFX_GAIN` に替え、つまんだ直後の吸着を鳴らさない `SFX_PICK_QUIET` を足した。D1.12 で `SFX_BASE` に戻し、案のキーの名前 `sfxKey` を足した。D1.13 で全体の調整の `SFX_TUNE`・`SFX_BRIGHT_MAX`・`SFX_WIN_CAP`・`sfxOut`・`sfxTune` を足し、D1.14 で `SFX_WIN_CAP` を消した）・`sfxCtx`・`sfxInit`・`sfxVis`・`sfxVoice`・`sfxPlay`・`sfx` は D1.9 で（`useHint`・`pressHint`・`DATA` も D1.9 で直し、本編と同じ文のまま。名前の無い文に `document.addEventListener("pointerdown",sfxInit,true);`・`document.addEventListener("visibilitychange",sfxVis);` を足した）、タッチの取り消しで戻す `endDrag`・`onCancel` は D1.7 で、つまむと元の位置にも枠が開く `dragLive`・`PICK_SLOP` は D1.8 で足した（`tokensWidth`・`showZones`・`startDrag`・`onMove`・`onUp` と CSS の `.tok.lift` も D1.8 で直し、本編と同じ文のまま）。CSS の `.exprwrap` も D1.7 で `touch-action:none` を足し、本編と同じ規則のまま） |
+| ドラッグ | `ghost`・`GHOST_LIFT`・`gmove`・`inkCtx`・`dragBox`・`measureDrag`・`offRow`・`startDrag`・`nearest`・`nearZone`・`nearSwap`・`tgt`・`onMove`・`onUp`・`facRe`・`facPick`・`endDrag`・`onCancel`・`dragLive`・`PICK_SLOP`（`GHOST_LIFT`・`inkCtx`・`dragBox`・`measureDrag`・`offRow` は D1.3 で、置いた階乗のつまめる範囲 `facRe`・`facPick` は D1.6 で、効果音の `SFX`・`SFX_GAP`・`SFX_BASE`（D1.10 で `SFX_GAIN` に替え、つまんだ直後の吸着を鳴らさない `SFX_PICK_QUIET` を足した。D1.12 で `SFX_BASE` に戻し、案のキーの名前 `sfxKey` を足した。D1.13 で全体の調整の `SFX_TUNE`・`SFX_BRIGHT_MAX`・`SFX_WIN_CAP`・`sfxOut`・`sfxTune` を足し、D1.14 で `SFX_WIN_CAP` を消した。D1.15 で正解の演出の `winFx` を足した）・`sfxCtx`・`sfxInit`・`sfxVis`・`sfxVoice`・`sfxPlay`・`sfx` は D1.9 で（`useHint`・`pressHint`・`DATA` も D1.9 で直し、本編と同じ文のまま。名前の無い文に `document.addEventListener("pointerdown",sfxInit,true);`・`document.addEventListener("visibilitychange",sfxVis);` を足した）、タッチの取り消しで戻す `endDrag`・`onCancel` は D1.7 で、つまむと元の位置にも枠が開く `dragLive`・`PICK_SLOP` は D1.8 で足した（`tokensWidth`・`showZones`・`startDrag`・`onMove`・`onUp` と CSS の `.tok.lift` も D1.8 で直し、本編と同じ文のまま）。CSS の `.exprwrap` も D1.7 で `touch-action:none` を足し、本編と同じ規則のまま） |
 | ボタンの振動 | `btnOf`・`btnOff` |
 | 全解答の箱 | `HINT_ROW`・`HINT_GLYPH`・`HINT_TEXT`・`hintExprW`・`hintExprScale`・`SHARE_BTN`・`NEXT_BTN`・`pretty`・`ICON_HCLOSE`（`pretty` と `ICON_HCLOSE` は D0.3 で足した。`hintExprScale` は使っていないが、1 文字も変えずに残してある） |
 | 名前の無い文 | `document.body.appendChild(ghost);`・トレイと式の `pointerdown` の 2 つ・`$("expr").addEventListener("pointerdown",facPick,true);`（D1.6）・ボタンの振動の `click` の 2 つ・`$("clear").onclick=()=>clearAll();` |

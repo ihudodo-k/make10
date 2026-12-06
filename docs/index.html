@@ -58,10 +58,10 @@ body{background:var(--ink);
  /* 数字・記号・日本語すべて Zen Kaku Gothic New。縦に細い直線的な書体 */
  font-family:"Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif;
  font-weight:500;display:flex;justify-content:center;overscroll-behavior:none;touch-action:manipulation}
-/* 三角の模様。普段は見えない（opacity:0）。段階 3 の正解の演出（win() が .flash を付ける）の
+/* 三角の模様。普段は見えない（opacity:0）。正解の演出（winFx() が .flash を付ける。11.14 から段階によらず、設定の「正解の演出」がオンなら）の
    0.85 秒だけ、浮かんで消える（7.3）。7.2 までは常に薄く見えていて、演出のときに明るさを
    4.2 倍にしていた ―― 線の濃さはその「いちばん明るい瞬間」（.05 × 4.2 ≒ .21）に合わせてある。
-   きっかけ（段階 3）・時間（.85s）・山の位置（35%）は 7.2 と同じ */
+   時間（.85s）・山の位置（35%）は 7.2 と同じ（きっかけは 11.13 まで段階 3 だけ） */
 #bg{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;
  background-image:
   repeating-linear-gradient(60deg,rgba(var(--line),.21) 0 1px,transparent 1px 36px),
@@ -949,6 +949,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <button class="toggle" id="t-easy"><span data-i18n="settings.easy"></span><span class="sw"></span></button>
       <button class="toggle" id="t-vib"><span data-i18n="settings.vib"></span><span class="sw"></span></button>
       <button class="toggle" id="t-sfx"><span data-i18n="settings.sfx"></span><span class="sw"></span></button>
+      <button class="toggle" id="t-fx"><span data-i18n="settings.fx"></span><span class="sw"></span></button>
       <button class="toggle" id="t-tap"><span data-i18n="settings.tap"></span><span class="sw"></span></button>
     </div>
     <h3 data-i18n="settings.sec_other"></h3>
@@ -1184,7 +1185,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.13";
+const APP_VERSION="11.14";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1364,6 +1365,7 @@ const STR_APP={ja:{
   "settings.easy":"途中の値を表示する",
   "settings.vib":"振動",
   "settings.sfx":"効果音",
+  "settings.fx":"正解の演出",
   "settings.tap":"タップで配置する",
   "settings.sec_other":"その他",
   "settings.help":"遊び方",
@@ -1535,6 +1537,7 @@ en:{
   "settings.easy":"Show intermediate values",
   "settings.vib":"Vibration",
   "settings.sfx":"Sound effects",
+  "settings.fx":"Solve animation",
   "settings.tap":"Tap to place",
   "settings.sec_other":"Other",
   "settings.help":"How to play",
@@ -41536,7 +41539,7 @@ const HINT_START=100, HINT_K=1000;
 /* 挑戦モードの報酬（5.0）。この問題数をクリアするごとにヒントを 1 個配る。
    上限は無い。配るのはクリア時だけで、出題（chalShown）では配らない */
 const CHAL_REWARD_N=2;
-/* 難易度の 3 段階（6.4）。正解時の段階（winLevel()。光り方と振動の強さ）と問題画面の言葉（#pdiff）が
+/* 難易度の 3 段階（6.4）。正解時の段階（winLevel()。振動の強さ。光り方は 11.14 から段階によらない）と問題画面の言葉（#pdiff）が
    同じ区切りを使う。区切りを書くのはここ 1 箇所だけ ―― 片方だけ直してずれないように。
    TIER_AT は [段階 2 の下限, 段階 3 の下限]（d>=9 / d>=14）。
    FREE9（フリープレイの出題の重み）の 9 は別の用途なのでここには寄せない */
@@ -41550,7 +41553,7 @@ const shareText=p=>t("share.text",{code:codeOf(p)});
 
 /* ═══ 進捗（端末に保存） ═══ */
 const SAVE_KEY="make10.progress.v4";
-const G={ci:0,cleared:0,tap:false,fact:false,vib:true,sfx:true,easy:false,theme:'ai',
+const G={ci:0,cleared:0,tap:false,fact:false,vib:true,sfx:true,fx:true,easy:false,theme:'ai',
   stats:{n:0,sec:0,band:{}},hist:[],seen:[],swap:{},chalDone:[],
   // 挑戦モードで「出題した」問題のコード。クリアしたかは問わない。chalDone（クリア済み）
   // と同じ形の配列。抽選はこちらを除外するので、解かずに送った問題も二度は出ない
@@ -41584,7 +41587,7 @@ function load(){
     if(s&&typeof s.ci==="number"){
       G.ci=s.ci|0; G.cleared=s.cleared|0; G.tap=!!s.tap; G.fact=!!s.fact;
       // 効果音（11.5）が無い保存データはオン
-      G.vib=s.vib!==false; G.sfx=s.sfx!==false; G.easy=!!s.easy; G.dev=!!s.dev; if(s.theme)G.theme=s.theme;
+      G.vib=s.vib!==false; G.sfx=s.sfx!==false; G.fx=s.fx!==false; G.easy=!!s.easy; G.dev=!!s.dev; if(s.theme)G.theme=s.theme;
       // 9.8 で「いちばん速かった」を消した。統計の best は読み捨てる（次の save() で JSON からも消える）
       if(s.stats&&typeof s.stats==='object'){const {best,...r}=s.stats;Object.assign(G.stats,r)}
       // 8.7 で点数を消した。履歴の行の点数 p と星 st は読み捨てる。最高点 best と
@@ -41672,7 +41675,7 @@ let MODE="course", cur=null, t0=0, moves=0, hintMax=0, lastScore=null;
    moves（手数）・hintMax・lastScore は 8.7 で点数を消してから本編では読まない。宣言の文と、
    手数を数える盤の処理（onUp など）はデイリーに 1 文字も変えずに複製してある（DAILY-SPEC 18-3）
    ので、照合をそろえるために残している。
-   hitLv = 正解した瞬間に決めた演出の段階（1〜3）。win() の光り方と振動の強さがこれを読む
+   hitLv = 正解した瞬間に決めた演出の段階（1〜3）。win() の振動の強さがこれを読む（光り方は 11.14 から段階によらない）
    （6.5 では読み出し行の「正解／お見事」も読んでいたが、6.6 で常に「正解」にした）。
    win() は 260ms 後に走るので、そこで測り直すと
    苦戦の加算（60 秒）の境目で 2 つが食い違いうる ―― 1 度だけ決めて共有する */
@@ -42056,10 +42059,10 @@ function render(closing){
       const okC=!c||used===0;                 // 制約は使用禁止のみ。使っていたら不正解
       if(ten&&okC){eq.classList.add("hit");
         // 記録は最初の 1 回だけ。崩して組み直しても win() を予約し直さない
-        if(!solved){solved=true;hitLv=winLevel();sfx("win");ruleLine();setTimeout(()=>win(),260)}   // 音はいつも段階 3（11.11。振動と光り方は段階のまま）
+        if(!solved){solved=true;hitLv=winLevel();sfx("win");ruleLine();setTimeout(()=>win(),260)}   // 音はいつも段階 3（11.11。振動は段階のまま。光り方は 11.14 から段階によらない）
         // 「正解」を出すのはここだけ（6.5。正解カードには出さない）。6.6 で
         // 「お見事」をやめ、段階によらず「正解」の 1 語にした（表示を減らすため）。
-        // 段階 hitLv 自体は win() の光り方と振動の強さが使うので残す
+        // 段階 hitLv 自体は win() の振動の強さが使うので残す
         su.className="sub ok";su.textContent=t("read.solved")}
       else if(ten){eq.classList.add("ban");su.className="sub warn";   // 10 だが使えない記号（7.3。75%）
         su.textContent=t("read.banned",{op:GLYPH[c.op]})}
@@ -42197,7 +42200,7 @@ const buzz=key=>{if(G.vib)navigator.vibrate?.((G.devVars||DEV_DEFAULT)[key])};
    （DEV_DEFAULT の sfx…）。本編の開発者パネルで選び直せる（**常設**。11.11）。開発者でない人と Web のデイリーは DEV_DEFAULT の既定で鳴る。
    既定は今の音（11.13・D1.14 でユーザーが開発者パネルで決め直した）。枠に吸着は既定で「なし」（鳴らさない）。
    差し替えるの案「置くと同じ」（文字列 "drop"）は、そのとき「置く」で選んでいる案を鳴らす（「置く」を変えるとついてくる）。
-   正解（win）は、読み出し行の段階によらず、いつも段階 3 の声（11.5 の案の段階 3。いちばん長い）を鳴らす（11.11。振動と光り方は段階のまま）。
+   正解（win）は、読み出し行の段階によらず、いつも段階 3 の声（11.5 の案の段階 3。いちばん長い）を鳴らす（11.11。振動は段階のまま。光り方は 11.14・D1.15 から段階によらない）。
    声（1 つの音）の形: w = 波形（sine / triangle / noise）、f = 高さ（Hz。noise はフィルターの周波数）、e = 終わりの高さ（滑らせる）、
    ft = noise のフィルター（既定 bandpass）、q = フィルターの Q、t = 鳴り始め（秒）、a = 立ち上がり（秒。既定 0.003）、d = 消えるまで（秒）、g = 大きさ */
 const SFX={
@@ -42320,6 +42323,14 @@ function sfxPlay(key,i){
     }
   }catch(e){return false}
   return voices.length>0;                 // 「なし」の案は何も作らない
+}
+/* 正解の演出（11.14・D1.15）。読み出し行の段階によらず、どの問題でも段階 3 の光り方 ―― 置いた演算子と階乗が順に光り（.shine）、
+   背景の模様が浮かんで消える（#bg.flash）。設定の「正解の演出」（G.fx）がオフなら、どちらも出さない。
+   「10」が金になる・大きくなる・「正解」の文字・振動・効果音は、オフでも今のまま（ここでは扱わない）。動きを減らす設定では CSS が止める */
+function winFx(){
+  if(!G.fx)return;
+  document.querySelectorAll(".tok.op,.tok.fac").forEach((t,i)=>setTimeout(()=>t.classList.add("shine"),120+i*70));
+  const b=$("bg");b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash");
 }
 /* 場面の音を鳴らす。設定（G.sfx）がオフ・まだ触っていない・続けて鳴らした直後・つまんだ直後の吸着なら何もしない。振動（G.vib）とは別 */
 function sfx(key){
@@ -42533,6 +42544,7 @@ $("expr").addEventListener("pointerdown",facPick,true);
 /* ═══ 正解演出 ═══ */
 function win(){
   if(!solved)return;              // 別の問題へ移った後に発火した予約は無効
+  winFx();                         // 光り方（11.14。段階によらず同じ。本編の中のデイリーも）
   // デイリー（8.9）は本編の記録に数えない ―― 進み・累計・挑戦の解放・ヒントの残数・統計は動かさない（DAILY-SPEC 21-2）
   if(MODE==="daily"){dlySolved();return}
   // ヒントの箱を開いたまま正解したら閉じる（6.4）。win() の始め（正解が決まって 0.26 秒後）に、× と同じく
@@ -42566,9 +42578,6 @@ function win(){
   // フリープレイで解いた挑戦の問題（10.2）。挑戦の進み（chalDone）・報酬には数えない
   if(MODE==="free"&&CHAL.includes(cur)&&!G.freeChal.includes(code))G.freeChal.push(code);
   record(); save();               // 記録はここで 1 回だけ確定する（GAME-SPEC 3）
-  document.querySelectorAll(".tok.op,.tok.fac").forEach((t,i)=>{
-    if(lv>=2)setTimeout(()=>t.classList.add("shine"),120+i*70)});
-  if(lv>=3){$("bg").classList.remove("flash");void $("bg").offsetWidth;$("bg").classList.add("flash")}
   if(G.vib)navigator.vibrate?.(lv>=3?[18,40,26]:lv>=2?[16,36,18]:16);
   setTimeout(showWinCard,520);
   // 「つぎへ」が出てから知らせる（520ms の「つぎへ」と重ならないように後ろへ置く）。
@@ -42875,6 +42884,7 @@ function renderSettings(){
   $("t-easy").classList.toggle("on",G.easy);
   $("t-vib").classList.toggle("on",G.vib);
   $("t-sfx").classList.toggle("on",G.sfx);
+  $("t-fx").classList.toggle("on",G.fx);
   $("t-tap").classList.toggle("on",G.tap);
   // 言語の名前は、どの言語のときも自分の言葉（日本語 / English）。自動は、今どちらになっているかを括弧で出す（7.7）
   const names={ja:t("settings.lang_ja"),en:t("settings.lang_en")};
@@ -42913,6 +42923,7 @@ $("t-easy").onclick=()=>{G.easy=!G.easy;save();renderSettings();playDirty=true};
 // オンにしたときだけ振動し、オフにしたときは振動しない）
 $("t-vib").onclick=()=>{G.vib=!G.vib;save();renderSettings()};
 $("t-sfx").onclick=()=>{G.sfx=!G.sfx;save();renderSettings()};   // 効果音（11.5）。振動とは別
+$("t-fx").onclick=()=>{G.fx=!G.fx;save();renderSettings()};      // 正解の演出（11.14）。光り方だけ。振動・効果音とは別
 // タップ配置を切ったら、選んでいた記号を放す（8.2）。切った後はドラッグの操作なので、選んだままの記号は
 // 外せなくなる（同じ記号を押してもドラッグが始まるだけ）。盤は、戻ったときに playDirty で描き直す
 // （選ばれた見た目と、置き場所の枠が消える）。オンにするときは何も変えない
@@ -43694,7 +43705,7 @@ const DAILY_DAYS=DAILY?DAILY.split("\n").map(ln=>{
 const DATE_FMT={ja:{month:"long",day:"numeric"},en:{month:"short",day:"numeric"}};
 const DAILY_KEY="make10.daily.v1";
 const DAY_KEY_RE=/^[1-9][0-9]{0,5}$/;      // 記録の日の番号（1〜999999）
-let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,sfx:1,lang:"auto"}};
+let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,sfx:1,fx:1,lang:"auto"}};
 function keptDays(src){
   const out={};
   if(!src||typeof src!=="object"||Array.isArray(src))return out;

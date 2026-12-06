@@ -146,7 +146,7 @@ def run(ui):
         ops = [f[2] for f in after]
         n_ops = len(ops[-1])
         lit_ops = [any(f[i] for f in ops if len(f) == n_ops) for i in range(n_ops)]
-        ui.check(pre + "演算子が光るのは段階 2 から（今までどおり）", lit_ops, [lv >= 2] * n_ops)
+        ui.check(pre + "演算子は段階によらず光る（11.14。設定の「正解の演出」が既定のオン）", lit_ops, [True] * n_ops)
     ui.check_no_errors("JS エラー 0")
 
     # ══ 縮めた長い式でも、線は式の幅・式のすぐ下 ══
