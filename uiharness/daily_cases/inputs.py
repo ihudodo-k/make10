@@ -52,7 +52,7 @@ def run(ui):
     ui.check("プロトタイプは汚れない", ui.ev("[({}).r,({}).t,({}).h]"), [None, None, None])
     ui.ev("dstats.click()")
     time.sleep(0.2)
-    ui.check("統計が開き、解いた日数は 1（#1 だけ）", ui.ev("[popNow,$('statlist').querySelector('.stat b').textContent]"),
+    ui.check("統計が開き、正解日数は 1（#1 だけ）", ui.ev("[popNow,$('statlist').querySelector('.stat b').textContent]"),
              ["dstatsheet", "1"])
     ui.ev("const b=document.querySelector('#dcal-grid button.s');if(b)b.click()")
     time.sleep(0.1)

@@ -177,9 +177,9 @@ def run(ui):
     ui.check("カレンダーに、金も赤も使っていない",
              ui.ev("[dcal,...dcal.querySelectorAll('*')].filter(e=>{const s=getComputedStyle(e),a=getComputedStyle(e,'::after');"
                    "return [s.color,s.backgroundColor,s.borderTopColor,a.backgroundColor].some(c=>c===%r||c===%r)}).length" % (GOLD, CORAL)), 0)
-    ui.check("凡例: 解いた・ギブアップ・遊ばなかった（印は日と同じ形）",
+    ui.check("凡例: 正解・ギブアップ・未達成（印は日と同じ形。D1.16 で「解いた」「遊ばなかった」から）",
              ui.ev("[...document.querySelectorAll('#dcal-legend>span')].map(e=>[e.textContent,e.querySelector('i').className])"),
-             [["解いた", "s"], ["ギブアップ", "g"], ["遊ばなかった", "n"]])
+             [["正解", "s"], ["ギブアップ", "g"], ["未達成", "n"]])
 
     # ══ 日付を押すと、下にその日の結果を 1 行 ══
     ui.check("開いたときは今日を選んでいる（まだ遊んでいない）",

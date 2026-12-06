@@ -145,9 +145,9 @@ def run(ui):
     ui.click("dstats")
     ui.check("統計の画面（シート）が開く", ui.ev("SCR"), "dailystats")
     ui.check("見出し", ui.ev("document.querySelector('#dailystats h2').textContent"), "デイリーの統計")
-    ui.check("3 つの数字（解いた日数・連続日数・最長）",
+    ui.check("3 つの数字（正解日数・連続日数・最長）",
              ui.ev("[...document.querySelectorAll('#dstatlist .stat')].map(e=>e.querySelector('.sv').textContent+'|'+e.querySelector('.sk').textContent)"),
-             ["2日|解いた日数", "2日|連続日数", "2日|最長"])
+             ["2日|正解日数", "2日|連続日数", "2日|最長"])
     ui.check("カレンダーは今月", ui.text("dcal-title"), "2026年11月")
     ui.check("今日（25 日）は解いた印・今日の枠・選んでいる",
              ui.ev("document.querySelector('#dcal-grid .dc[data-no=\"31\"]').className"), "dc s today sel")
@@ -204,7 +204,7 @@ def run(ui):
     ui.check("盤は解答例", ui.ev("exprOf()"), pz["sol"])
     ui.check("時間は「—」・連続日数は 0", [ui.text("r-time"), ui.text("r-streak")], ["—", "0"])
     n_sols = len(pz["sols"])
-    ui.check("全解答の箱（ほかの解き方：）は 2 本目から（無ければ出さない）",
+    ui.check("全解答の箱（別解：）は 2 本目から（無ければ出さない）",
              ui.ev("$('solbox').classList.contains('show')"), n_sols > 1)
     ui.check("ギブアップでも本編の記録は変わらない", ui.ev(G_SNAP), g0)
     ui.click("back")

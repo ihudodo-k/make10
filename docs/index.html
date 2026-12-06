@@ -1185,7 +1185,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.15";
+const APP_VERSION="11.16";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1281,18 +1281,18 @@ const STR_APP={ja:{
   "daily.result_time":"時間",
   "daily.result_hints":"ヒント",
   "daily.result_streak":"連続日数",
-  "daily.sols_other":"ほかの解き方：",
+  "daily.sols_other":"別解：",
   "daily.unit_day":{other:"日"},
   "daily.unit_times":{other:"回"},
   "daily.btn_stats":"統計",
-  "daily.stats_solved":"解いた日数",
+  "daily.stats_solved":"正解日数",
   "daily.stats_streak":"連続日数",
   "daily.stats_max":"最長",
   "daily.hint_sep":"　",
   "daily.cal_prev":"前の月",
   "daily.cal_next":"次の月",
-  "daily.cal_legend_solved":"解いた",
-  "daily.cal_legend_none":"遊ばなかった",
+  "daily.cal_legend_solved":"正解",
+  "daily.cal_legend_none":"未達成",
   "daily.cal_solved":{other:"{time}　ヒント {n} 回"},
   "daily.cal_none":"遊んでいません",
   "daily.share_result":"結果を共有",
@@ -43786,7 +43786,7 @@ function recOk(r,no){
   else if(r.r!=="g")return null;
   return o;
 }
-const SOL_LABEL_EM={example:HINT_TEXT.labelEm,other:{ja:7,en:6.73}};   // ラベルの幅（em）。英語は実測（Other solutions は 84.11px）
+const SOL_LABEL_EM={example:HINT_TEXT.labelEm,other:{ja:3,en:6.73}};   // ラベルの幅（em）。日本語は「別解：」の 3 字（11.16・D1.16。前は「ほかの解き方：」の 7）。英語は実測（Other solutions は 84.11px）
 function dailySolScale(ex,other){
   const boxW=$("solbox").offsetWidth;
   if(!boxW)return 1;
@@ -43981,7 +43981,7 @@ function dlyShowResult(redraw){
   drawAgg();
   dlyLayout();
 }
-/* 全解答の箱（Web の drawSols()）。解いた後は「解答例：」で全部、ギブアップの後は「ほかの解き方：」で 2 本目から */
+/* 全解答の箱（Web の drawSols()）。解いた後は「解答例：」で全部、ギブアップの後は「別解：」で 2 本目から */
 let dlySolAt=0;
 function dlyDrawSols(){
   const rec=dayRecord(), box=$("solbox");

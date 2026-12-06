@@ -320,7 +320,7 @@ def run(ui):
         # 縮小の計算が持つラベルの幅（SOL_LABEL_EM）が、実際の幅を下回らないこと（下回ると、縮め足りずにはみ出す）。
         # 今の列には、この箱で縮める日が無いので、画面のはみ出しでは拾えない。幅を直に比べる
         ui.check("%s: 全解答のラベル「%s」の見積もりの幅は、実際の幅以上（+10px まで）" % (
-                     lang, "ほかの解き方：" if lang == "ja" else "Other solutions"),
+                     lang, "別解：" if lang == "ja" else "Other solutions"),
                  ui.ev("(function(){const n=document.querySelector('#solbox .hbin').firstChild,r=document.createRange();"
                        "r.selectNodeContents(n);const w=r.getBoundingClientRect().width,"
                        "e=SOL_LABEL_EM.other[LANG]*HINT_ROW.font;return e>=w-0.1&&e<=w+10})()"), True)

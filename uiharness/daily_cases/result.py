@@ -355,10 +355,10 @@ def run(ui):
     ui.check("ギブアップの後: 時間は「—」（副次色）・ヒント 0 回・連続 0 日",
              [ui.ev(COLS), ui.ev("getComputedStyle(document.getElementById('r-time')).color")],
              [["—", "0回", "0日"], DIM])
-    ui.check("ギブアップの後: 全解答は「ほかの解き方：」で 2 本目から",
+    ui.check("ギブアップの後: 全解答は「別解：」で 2 本目から",
              [ui.ev("document.querySelector('#solbox .hbin').textContent"),
               ui.ev("document.querySelector('#solbox .hsub').textContent")],
-             ["ほかの解き方：" + pretty(multi["sols"][1]), "1/%d" % (n - 1)])
+             ["別解：" + pretty(multi["sols"][1]), "1/%d" % (n - 1)])
     ui.check("ギブアップの後: トレイ・「全部消す」・入口・確認が消える",
              [ui.ev(SEEN % "#tray"), ui.ev(SEEN % "#clear"), ui.ev(SEEN % "#dgiveup"), ui.ev(SEEN % "#dgusheet")],
              [False, False, False, False])
@@ -449,15 +449,15 @@ def run(ui):
 
     cases = [
         ("3 日続けて解いて、4 日目はまだ", {1: "s", 2: "s", 3: "s"}, 4, 3,
-         ["解いた日数=3日", "連続日数=3日", "最長=3日"]),
+         ["正解日数=3日", "連続日数=3日", "最長=3日"]),
         ("2 日目がギブアップ", {1: "s", 2: "g", 3: "s"}, 4, 1,
-         ["解いた日数=2日", "連続日数=1日", "最長=1日"]),
+         ["正解日数=2日", "連続日数=1日", "最長=1日"]),
         ("3 日目は遊ばなかった", {1: "s", 2: "s"}, 4, 0,
-         ["解いた日数=2日", "連続日数=0日", "最長=2日"]),
+         ["正解日数=2日", "連続日数=0日", "最長=2日"]),
         ("昨日がギブアップ", {1: "s", 2: "s", 3: "g"}, 4, 0,
-         ["解いた日数=2日", "連続日数=0日", "最長=2日"]),
+         ["正解日数=2日", "連続日数=0日", "最長=2日"]),
         ("何も遊んでいない", {}, 4, 0,
-         ["解いた日数=0日", "連続日数=0日", "最長=0日"]),
+         ["正解日数=0日", "連続日数=0日", "最長=0日"]),
     ]
     for name, days, today, streak, want in cases:
         ui.open(now=at(today), tz=TZ, store={"v": 1, "days": {str(k): rec(v) for k, v in days.items()}, "cur": None})
@@ -471,7 +471,7 @@ def run(ui):
     ui.open(now=at(9), tz=TZ, store={"v": 1, "cur": None, "days": {
         "1": rec("s", 30), "2": rec("s", 90), "3": rec("s", 120), "4": rec("g"), "6": rec("s", 200), "7": rec("s", 10)}})
     ui.check("統計: 最長は途切れても残る。平均時間は出さない（D0.31）", stats(),
-             ["解いた日数=5日", "連続日数=0日", "最長=3日"])
+             ["正解日数=5日", "連続日数=0日", "最長=3日"])
     # 統計の画面の開け閉め
     ui.ev("dstats.click()")
     ui.check("統計: 見出しと、盤の上に重なるカード（幕は画面いっぱい。カードは幕の中に収まる。D0.26）",

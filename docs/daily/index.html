@@ -705,7 +705,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.15";
+const DAILY_VERSION="1.16";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -783,10 +783,10 @@ const STR_DAILY={ja:{
   "daily.result_time":"時間",
   "daily.result_hints":"ヒント",
   "daily.result_streak":"連続日数",
-  "daily.sols_other":"ほかの解き方：",
+  "daily.sols_other":"別解：",
   "daily.app_link":"もっと解きたい人はアプリで",
   "daily.stats_title":"統計",
-  "daily.stats_solved":"解いた日数",
+  "daily.stats_solved":"正解日数",
   "daily.stats_streak":"連続日数",
   "daily.stats_max":"最長",
   "daily.unit_day":{other:"日"},
@@ -830,8 +830,8 @@ const STR_DAILY={ja:{
   "daily.agg_you":"あなた",
   "daily.cal_prev":"前の月",
   "daily.cal_next":"次の月",
-  "daily.cal_legend_solved":"解いた",
-  "daily.cal_legend_none":"遊ばなかった",
+  "daily.cal_legend_solved":"正解",
+  "daily.cal_legend_none":"未達成",
   "daily.cal_solved":{other:"{time}　ヒント {n} 回"},
   "daily.cal_none":"遊んでいません",
   // 設定（D0.13）。D0.31 で「〜する」を取った（本編の設定の文とは別になった）
@@ -3213,9 +3213,9 @@ function showResult(redraw){
   layoutResult();
 }
 /* 全解答の箱（本編 7.1 と同じ見せ方: 1 本ずつ・下に k/N・押すと次へ）。
-   解いた後は「解答例：」で全部、ギブアップの後は「ほかの解き方：」で 2 本目から（無ければ箱を出さない）*/
+   解いた後は「解答例：」で全部、ギブアップの後は「別解：」で 2 本目から（無ければ箱を出さない）*/
 let solAt=0;
-const SOL_LABEL_EM={example:HINT_TEXT.labelEm,other:{ja:7,en:6.73}};   // ラベルの幅（em）。英語は実測（Other solutions は 84.11px）
+const SOL_LABEL_EM={example:HINT_TEXT.labelEm,other:{ja:3,en:6.73}};   // ラベルの幅（em）。日本語は「別解：」の 3 字（11.16・D1.16。前は「ほかの解き方：」の 7）。英語は実測（Other solutions は 84.11px）
 /* 箱の式の縮小率。本編の hintExprScale() と同じ決め方だが、使える幅はデイリーの箱で数える
    （デイリーの箱には ‹ › × と段階表示が無い）。式の幅は本編の hintExprW()（文字ごとの幅の表）*/
 function dailySolScale(ex,other){
