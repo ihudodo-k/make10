@@ -1182,6 +1182,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <div class="dv"><span>数字の描画幅 compact（<span id="dv-dwC-px"></span>）最大／片側余白</span><b id="dv-dwC-v"></b></div>
       <div id="dv-dwC-all" style="font-size:10px;opacity:.7;font-variant-numeric:tabular-nums;word-break:break-all;margin:-2px 0 5px"></div>
       <div class="dv"><span>幅の整合（tokensWidth() ／ .expr 実測 offsetWidth）</span><b id="dv-wchk-v"></b></div>
+      <div class="dv"><span>壊れた保存の退避（make10.progress.v4.broken。11.24）</span><b id="dv-broken-v"></b></div>
       <h3 class="sec" data-sec="copy"><span class="mk"></span>現在値（コードの初期値に反映するときの受け渡し用）</h3>
       <div style="display:flex;gap:6px;align-items:center">
         <input type="text" id="dv-copyline" readonly
@@ -1200,7 +1201,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.23";
+const APP_VERSION="11.24";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -41531,6 +41532,8 @@ function codeOf(p){
   return s;
 }
 function decode(s){
+  // 文字でない値（壊れた保存の数・配列など）は null。例外を出さない（11.24。最終テスト S-2）
+  if(s!=null&&typeof s!=="string")return null;
   // 文字セットに無い 0 O 1 I は打ち間違い。L は正規の文字なので触らない
   s=(s||"").toUpperCase().replace(/[^0-9A-Z]/g,"");
   if(s.length!==5)return null;
@@ -41616,86 +41619,120 @@ const G={ci:0,cleared:0,tap:false,fact:false,vib:true,sfx:true,fx:true,hconf:tru
   // 言語（7.6）。"auto"（端末の言語に合わせる）/ "ja" / "en"。設定のスイッチと同じ扱いで、
   // 「進捗をリセット」では戻さない
   lang:"auto"};
+/* 壊れた保存の退避（11.24。最終テスト S-2）。読めなかった保存（JSON が途中で切れた・オブジェクトでない）と、
+   項目を 1 つでも既定に戻した保存は、元の文字列をそのままここに残してから、次の save() で上書きする。最後の 1 つだけ。
+   画面には何も出さない（開発者パネルに、あるかと大きさだけ）*/
+const SAVE_BROKEN_KEY=SAVE_KEY+".broken";
+/* 項目ごとに確かめて読む（11.24）。11.23 までは全体が try 1 つで、入口（ci が数）が外れると何も読まず、途中の例外（壊れたコードの decode）で
+   そこから後の項目を読まなかった。それを次の save() が既定の G で上書きして、記録が消えていた。
+   - 項目が無い … 古い版の保存。今までどおり既定で始める（壊れたとはみなさない）
+   - 項目があって形が違う（型が違う・null・配列の中の変な値）… その項目（配列なら変な要素）だけを既定に戻し、壊れた印を付ける
+   - 知らない値（lang の知らない言語・BLOB に無いコード）は壊れたとはみなさない（今までどおり黙って既定・捨てる）
+   読み込みで保存 JSON は書き換えない（9-1）。退避だけを書く */
+const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
+const isCnt=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0;
 function load(){
-  try{
-    const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
-    if(s&&typeof s.ci==="number"){
-      G.ci=s.ci|0; G.cleared=s.cleared|0; G.tap=!!s.tap; G.fact=!!s.fact;
-      // 効果音（11.5）が無い保存データはオン
-      G.vib=s.vib!==false; G.sfx=s.sfx!==false; G.fx=s.fx!==false; G.hconf=s.hconf!==false; G.easy=!!s.easy; G.dev=!!s.dev; if(s.theme)G.theme=s.theme;
-      // 9.8 で「いちばん速かった」を消した。統計の best は読み捨てる（次の save() で JSON からも消える）
-      if(s.stats&&typeof s.stats==='object'){const {best,...r}=s.stats;Object.assign(G.stats,r)}
-      // 8.7 で点数を消した。履歴の行の点数 p と星 st は読み捨てる。最高点 best と
-      // 「スコアを表示する」scoreOn は読まない（load() はキーごとに明示代入するので、
-      // 次の save() で JSON からも消える）
-      if(Array.isArray(s.hist))G.hist=s.hist.slice(0,100).map(h=>{
-        if(!h||typeof h!=="object")return h;
-        const {p,st,...r}=h;return r});
-      // 7.6 で追加。項目が無い（か、知らない値の）保存データは "auto" で始める
-      G.lang=LANGS.includes(s.lang)?s.lang:"auto";
-      if(Array.isArray(s.seen))G.seen=s.seen;
-      // 10.2 で追加。項目が無い（か、配列でない）保存データは空から始める。seen と同じ「解いた事実」なので捨てない（9-1）
-      if(Array.isArray(s.freeChal))G.freeChal=s.freeChal;
-      if(s.hints&&typeof s.hints==='object')G.hints=s.hints;
-      // 4.7 で追加。項目が無い保存データは初期値で始める（0 にはしない）
-      G.hintStock=typeof s.hintStock==="number"&&isFinite(s.hintStock)
-        ?Math.max(0,Math.floor(s.hintStock)):HINT_START;
-      // 既定値とマージする。新しいスライダーを増やしたときに、古い保存データに
-      // 無いキーが undefined のまま残って NaN 化する（--zoneW/--zoneHotW が壊れる）
-      // のを防ぐ。今後キーを増やしてもこの形のままでよい
-      if(s.devVars){
-        // 4.3 で SIZE-TRIAL を撤去した。3.3〜4.2 の保存データには寸法の値が残っている
-        // （〜4.0 は devVars の直下にフラット、4.1〜4.2 は sizeN / sizeC の入れ子）。
-        // 寸法は TOKEN_METRICS だけが持つ形に戻ったので、DEV_DEFAULT に無いキーは捨てる。
-        // 拾ってしまうと #dv-copyline に死んだ値が並び、どれが生きているか分からなくなる
-        const d=Object.fromEntries(
-          Object.entries(s.devVars).filter(([k])=>k in DEV_DEFAULT));
-        G.devVars={...DEV_DEFAULT,...d};
-        // 寸法のスライダー（11.1）の値。DEV_DEFAULT には入れない（Web のデイリーと同じ文のため）ので、
-        // 上で捨てた sizeN / sizeC を、寸法の名前と数だけに絞って拾い直す。壊れた値・無い組は持たない
-        for(const m of ["sizeN","sizeC"]){const o=sizeClean(s.devVars[m]);if(Object.keys(o).length)G.devVars[m]=o}
-        // 10 の上下のスライダー（11.7・11.8）は 11.10 で撤去した。tenYN / tenYC は DEV_DEFAULT に無いので上で捨てている。
-        // 10 の倍率は 11.10 で既定を 1.8 → 2.8、11.21 で 2.8 → 3.5 にした。前の既定（1.8・2.8）のまま保存されていたら（パネルを触ると全部のキーが保存される）、新しい既定にする
-        if(G.devVars.tenScale===1.8||G.devVars.tenScale===2.8)G.devVars.tenScale=DEV_DEFAULT.tenScale;
-        // 効果音（11.11 で常設）の案と音量は数のときだけ拾う（壊れた値は既定）。範囲の外の番号は鳴らすときに端の案に寄せる
-        for(const k in DEV_DEFAULT)if(k.startsWith("sfx")&&!Number.isFinite(G.devVars[k]))G.devVars[k]=DEV_DEFAULT[k];
-      }
-      // 節の開閉。撤去した節（tok / tray / btn）のキーが残っていても拾わない
-      if(s.devSecs)G.devSecs={...DEV_SEC_DEFAULT,
-        ...Object.fromEntries(
-          Object.entries(s.devSecs).filter(([k])=>k in DEV_SEC_DEFAULT))};
-      /* 今の BLOB に無いコードは捨てる（5.3）。BLOB を組み替えると保存データに
-         存在しない問題のコードが残る（5.2 で 2,511 問が消えた）。
-         - swap … その位置に遊べない問題が固定で出て、本編がそこで詰む。
-           #alt は非表示なので逃げ道が無い。捨てれば COURSE の既定の問題に
-           戻るだけで、失うものは無い
-         - chalDone / chalShown … 分母が CHAL.length の「N / 1929」の分子なので、
-           分母に無いものを数えると分数の意味が壊れる。捨てても失うのは
-           「もう出題しない」という抑制だけで、その問題自体がもう存在しない
-         **seen / hist / hints は捨てない**（問題データの組み替えに対して。「進捗をリセット」では消す。10.3）。「解いた事実」は
-         記録そのもので、BLOB の組み替えで消してよいものではない（消えた問題が
-         後の版で戻ってくることもある）
-         捨てるのは **読み込んだ G の中だけ**で、保存 JSON は書き換えない。
-         試作中は BLOB を何度も組み替えるので、次の版で問題が戻れば
-         chalDone / swap もそのまま生き返る。ここで save() すると戻せなくなる */
-      if(s.swap&&typeof s.swap==='object')
-        G.swap=Object.fromEntries(
-          Object.entries(s.swap).filter(([,c])=>byCode(c)));
-      if(Array.isArray(s.chalDone))G.chalDone=s.chalDone.filter(c=>byCode(c));
-      // 4.5 で追加。項目が無い保存データは chalDone（クリア済み）で埋める。
-      // 空のまま始めると、既にクリアした問題が「未出題」として再び出てしまう
-      G.chalShown=Array.isArray(s.chalShown)
-        ?s.chalShown.filter(c=>byCode(c)):G.chalDone.slice();
-      // 5.0 で追加。項目が無い保存データは 0 で始める ―― これが「導入時点」の基準を
-      // 兼ねる。既にクリア済みの分はここに入らないので、いきなり配られることがない。
-      // 5.0 で廃止した保留（held / heldC / heldT / heldF）は、この load() が
-      // キーごとに明示代入する作りなので、保存データに残っていても G には入らない。
-      // 次の save() で JSON からも消える（列挙して捨てる処理は要らない）
-      G.chalRem=(s.chalRem===1)?1:0;
-      // 10.8 で追加。項目が無い（か、数でない）保存データは null で始め、最初の dlyReward() が今の達成を入れる
-      G.dRew=Number.isInteger(s.dRew)&&s.dRew>=0?s.dRew:null;
-    }
-  }catch(e){}
+  let raw=null;
+  try{raw=localStorage.getItem(SAVE_KEY)}catch(e){return}
+  if(raw===null)return;
+  let s, bad=false;
+  try{s=JSON.parse(raw)}catch(e){bad=true}
+  if(!bad&&s!==null){
+    if(!isObj(s))bad=true;
+    else{try{bad=loadFields(s)}catch(e){bad=true}}
+  }
+  if(bad)try{localStorage.setItem(SAVE_BROKEN_KEY,raw)}catch(e){}
+}
+/* 項目を G に入れる。既定に戻した項目があれば true */
+function loadFields(s){
+  let bad=false;
+  const has=k=>Object.prototype.hasOwnProperty.call(s,k)&&s[k]!==undefined;
+  // k があれば ok(v) で確かめて set(v)。形が違えば既定のまま（壊れた印）。set の中の例外も、その項目だけの壊れとして扱う
+  const take=(k,ok,set)=>{if(!has(k))return;const v=s[k];
+    try{if(ok(v)){set(v);return}}catch(e){}
+    bad=true};
+  // 配列の要素を確かめる。変な要素だけを捨てて、捨てたら壊れた印
+  const keep=(arr,ok)=>{const o=arr.filter(x=>{try{return ok(x)}catch(e){return false}});if(o.length!==arr.length)bad=true;return o};
+  const isStr=x=>typeof x==="string";
+  take("ci",isCnt,v=>{G.ci=v|0});
+  take("cleared",isCnt,v=>{G.cleared=v|0});
+  // スイッチ。効果音（11.5）などが無い保存データはオン（既定のまま）
+  for(const k of ["tap","fact","vib","sfx","fx","hconf","easy","dev"])take(k,v=>typeof v==="boolean",v=>{G[k]=v});
+  take("theme",v=>typeof v==="string"&&v!=="",v=>{G.theme=v});
+  // 9.8 で「いちばん速かった」を消した。統計の best は読み捨てる（次の save() で JSON からも消える）。n・sec・band は 1 つずつ確かめる
+  take("stats",isObj,v=>{const {best,n,sec,band,...r}=v;Object.assign(G.stats,r);
+    if(n!==undefined){if(isCnt(n))G.stats.n=n;else bad=true}
+    if(sec!==undefined){if(isCnt(sec))G.stats.sec=sec;else bad=true}
+    if(band!==undefined){if(isObj(band)){const o={};for(const [k,x] of Object.entries(band)){if(isCnt(x))o[k]=x;else bad=true}G.stats.band=o}else bad=true}});
+  // 8.7 で点数を消した。履歴の行の点数 p と星 st は読み捨てる。最高点 best と「スコアを表示する」scoreOn は読まない
+  // （load() はキーごとに明示代入するので、次の save() で JSON からも消える）。
+  // 11.24: オブジェクトでない行・コード c が文字でない行・難易度 d と秒 s が数でない行は捨てる（B-1。統計の画面が null の行で止まっていた）
+  take("hist",Array.isArray,v=>{G.hist=keep(v.slice(0,100),h=>isObj(h)&&isStr(h.c)
+      &&(h.d===undefined||Number.isFinite(h.d))&&(h.s===undefined||Number.isFinite(h.s)))
+    .map(h=>{const {p,st,...r}=h;return r})});
+  // 7.6 で追加。項目が無い（か、知らない言語の）保存データは "auto" で始める
+  take("lang",isStr,v=>{G.lang=LANGS.includes(v)?v:"auto"});
+  take("seen",Array.isArray,v=>{G.seen=keep(v,isStr)});
+  // 10.2 で追加。項目が無い（か、配列でない）保存データは空から始める。seen と同じ「解いた事実」なので捨てない（9-1）
+  take("freeChal",Array.isArray,v=>{G.freeChal=keep(v,isStr)});
+  // 問題ごとの見たヒントの段階（1〜3）。数でない値だけを捨てる。範囲の外の数（7・-2）は今までどおり残し、数えるとき（hintsUsed()）に 0〜3 に収める（10.7）
+  take("hints",isObj,v=>{const o={};for(const [k,x] of Object.entries(v)){if(typeof x==="number"&&Number.isFinite(x))o[k]=x;else bad=true}G.hints=o});
+  // 4.7 で追加。項目が無い保存データは初期値で始める（0 にはしない）
+  take("hintStock",v=>typeof v==="number"&&Number.isFinite(v),v=>{G.hintStock=Math.max(0,Math.floor(v))});
+  // 既定値とマージする。新しいスライダーを増やしたときに、古い保存データに
+  // 無いキーが undefined のまま残って NaN 化する（--zoneW/--zoneHotW が壊れる）
+  // のを防ぐ。今後キーを増やしてもこの形のままでよい
+  take("devVars",isObj,dvs=>{
+    // 4.3 で SIZE-TRIAL を撤去した。3.3〜4.2 の保存データには寸法の値が残っている
+    // （〜4.0 は devVars の直下にフラット、4.1〜4.2 は sizeN / sizeC の入れ子）。
+    // 寸法は TOKEN_METRICS だけが持つ形に戻ったので、DEV_DEFAULT に無いキーは捨てる。
+    // 拾ってしまうと #dv-copyline に死んだ値が並び、どれが生きているか分からなくなる
+    const d=Object.fromEntries(
+      Object.entries(dvs).filter(([k])=>k in DEV_DEFAULT));
+    G.devVars={...DEV_DEFAULT,...d};
+    // 寸法のスライダー（11.1）の値。DEV_DEFAULT には入れない（Web のデイリーと同じ文のため）ので、
+    // 上で捨てた sizeN / sizeC を、寸法の名前と数だけに絞って拾い直す。壊れた値・無い組は持たない
+    for(const m of ["sizeN","sizeC"]){const o=sizeClean(dvs[m]);if(Object.keys(o).length)G.devVars[m]=o}
+    // 10 の上下のスライダー（11.7・11.8）は 11.10 で撤去した。tenYN / tenYC は DEV_DEFAULT に無いので上で捨てている。
+    // 10 の倍率は 11.10 で既定を 1.8 → 2.8、11.21 で 2.8 → 3.5 にした。前の既定（1.8・2.8）のまま保存されていたら（パネルを触ると全部のキーが保存される）、新しい既定にする
+    if(G.devVars.tenScale===1.8||G.devVars.tenScale===2.8)G.devVars.tenScale=DEV_DEFAULT.tenScale;
+    // 11.24: 数の値は数のときだけ拾う（壊れた値は既定）。効果音（11.11 で常設）の案の番号も同じ。範囲の外の番号は鳴らすときに端の案に寄せる
+    for(const k in DEV_DEFAULT)if(typeof DEV_DEFAULT[k]==="number"&&!Number.isFinite(G.devVars[k])){G.devVars[k]=DEV_DEFAULT[k];bad=true}
+  });
+  // 節の開閉。撤去した節（tok / tray / btn）のキーが残っていても拾わない
+  take("devSecs",isObj,v=>{G.devSecs={...DEV_SEC_DEFAULT,
+    ...Object.fromEntries(
+      Object.entries(v).filter(([k])=>k in DEV_SEC_DEFAULT))}});
+  /* 今の BLOB に無いコードは捨てる（5.3）。BLOB を組み替えると保存データに
+     存在しない問題のコードが残る（5.2 で 2,511 問が消えた）。
+     - swap … その位置に遊べない問題が固定で出て、本編がそこで詰む。
+       #alt は非表示なので逃げ道が無い。捨てれば COURSE の既定の問題に
+       戻るだけで、失うものは無い
+     - chalDone / chalShown … 分母が CHAL.length の「N / 1929」の分子なので、
+       分母に無いものを数えると分数の意味が壊れる。捨てても失うのは
+       「もう出題しない」という抑制だけで、その問題自体がもう存在しない
+     **seen / hist / hints は捨てない**（問題データの組み替えに対して。「進捗をリセット」では消す。10.3）。「解いた事実」は
+     記録そのもので、BLOB の組み替えで消してよいものではない（消えた問題が
+     後の版で戻ってくることもある）
+     捨てるのは **読み込んだ G の中だけ**で、保存 JSON は書き換えない。
+     試作中は BLOB を何度も組み替えるので、次の版で問題が戻れば
+     chalDone / swap もそのまま生き返る。ここで save() すると戻せなくなる。
+     11.24: 文字でないコードは「壊れた」として捨てる（BLOB に無いだけのコードは、今までどおり黙って捨てる） */
+  take("swap",isObj,v=>{const o={};for(const [k,c] of Object.entries(v)){if(!isStr(c)){bad=true;continue}if(byCode(c))o[k]=c}G.swap=o});
+  take("chalDone",Array.isArray,v=>{G.chalDone=keep(v,isStr).filter(c=>byCode(c))});
+  // 4.5 で追加。項目が無い保存データは chalDone（クリア済み）で埋める。
+  // 空のまま始めると、既にクリアした問題が「未出題」として再び出てしまう
+  G.chalShown=G.chalDone.slice();
+  take("chalShown",Array.isArray,v=>{G.chalShown=keep(v,isStr).filter(c=>byCode(c))});
+  // 5.0 で追加。項目が無い保存データは 0 で始める ―― これが「導入時点」の基準を
+  // 兼ねる。既にクリア済みの分はここに入らないので、いきなり配られることがない。
+  // 5.0 で廃止した保留（held / heldC / heldT / heldF）は、この load() が
+  // キーごとに明示代入する作りなので、保存データに残っていても G には入らない。
+  // 次の save() で JSON からも消える（列挙して捨てる処理は要らない）
+  take("chalRem",v=>v===0||v===1,v=>{G.chalRem=v});
+  // 10.8 で追加。項目が無い（か、null の）保存データは null で始め、最初の dlyReward() が今の達成を入れる
+  take("dRew",v=>v===null||Number.isInteger(v)&&v>=0,v=>{G.dRew=v});
+  return bad;
 }
 let saveT=0;
 function save(){
@@ -42889,7 +42926,9 @@ function renderHome(){
 }
 $("reset").onclick=()=>{
   const b=$("reset"),s=b.querySelector("span");
-  if(b.dataset.armed){localStorage.removeItem(SAVE_KEY);
+  if(b.dataset.armed){
+    // 11.24: localStorage が使えない環境（触ると例外）でも、画面の上ではリセットを済ませる（最終テスト B-2。11.23 まではここで止まっていた）
+    try{localStorage.removeItem(SAVE_KEY)}catch(e){}
     // 10.3 で seen（解いた問題）も空にした。10.2 までは残していたので、累計 cleared（seen に無い問題を解いたときだけ増える）が
     // リセットの後に解き直しても 0 のまま増えず、挑戦が解放されなかった。統計の「解いた問題」も前の数のままだった。
     // デイリーの記録（make10.daily.v1）は別のキーなので消さない（GAME-SPEC 9 章）。
@@ -43291,6 +43330,9 @@ function renderDevMeasured(){
       +ago(xp.when);
   // 受け渡し用の文字列。DEV_DEFAULT のキーから自動で拾うので、
   // 今後スライダーを足しても書き換えは要らない
+  // 壊れた保存の退避（11.24）。あれば大きさ（字数）
+  let br=null;try{br=localStorage.getItem(SAVE_BROKEN_KEY)}catch(e){}
+  $("dv-broken-v").textContent=br===null?"なし":`あり（${br.length.toLocaleString()} 字）`;
   const dvAll=G.devVars||DEV_DEFAULT;
   $("dv-copyline").value=Object.keys(DEV_DEFAULT).map(k=>`${k}:${dvAll[k]}`).join(" ");
 }

@@ -27,14 +27,14 @@ window.fetch=function(){return Promise.reject(new TypeError('offline (qa)'))};
 
 
 def seed_js(main_raw, daily_raw, extra=""):
-    """ページの最初に走らせる文。main_raw / daily_raw は保存にそのまま入れる文字列（None なら消す）。
-    一度だけ入れる（読み直しで上書きしない）ために sessionStorage に印を付ける"""
+    """ページの最初に走らせる文。main_raw / daily_raw は保存にそのまま入れる文字列（None なら消す）。読み込みのたびに入れ直す"""
     s = PRE + "try{if(1){"
     for k, v in ((SAVE_KEY, main_raw), (DKEY, daily_raw)):
         if v is None:
             s += "localStorage.removeItem(%s);" % json.dumps(k)
         else:
             s += "localStorage.setItem(%s,%s);" % (json.dumps(k), json.dumps(v))
+    s += "localStorage.removeItem(%s);" % json.dumps(SAVE_KEY + ".broken")    # 壊れた保存の退避（11.24）も、開くたびに消す
     s += "}}catch(e){}\n" + extra
     return s
 
@@ -105,6 +105,28 @@ KEEP = ["ci", "cleared", "seen", "chalDone", "chalShown", "chalRem", "hints", "h
 SNAP = "JSON.stringify({ci:G.ci,cleared:G.cleared,seen:G.seen,chalDone:G.chalDone,chalShown:G.chalShown,chalRem:G.chalRem,hints:G.hints,hintStock:G.hintStock,dRew:G.dRew,hist:G.hist,stats:G.stats})"
 
 
+PERSIST = ["hints", "hintStock", "chalDone", "chalShown", "chalRem", "dRew"]
+
+
+def after_lost(p, want, f):
+    """遊んだ後（クラシックを 1 問解いた）の保存に、壊していない項目が残っているか。解くと増える項目は「減っていない」を見る"""
+    try:
+        st = json.loads(p.stored(SAVE_KEY))
+    except Exception:                                       # noqa: BLE001
+        return ["保存が読めない"]
+    out = [k for k in PERSIST if k != f and st.get(k) != want.get(k)]
+    for k in ("ci", "cleared"):
+        if k != f and not (isinstance(st.get(k), int) and st[k] >= want[k]):
+            out.append(k)
+    if f != "seen" and not set(want["seen"]) <= set(st.get("seen") or []):
+        out.append("seen")
+    if f != "hist" and len(st.get("hist") or []) < min(100, len(want["hist"])):
+        out.append("hist")
+    if f != "stats" and not ((st.get("stats") or {}).get("n", -1) >= want["stats"]["n"]):
+        out.append("stats")
+    return out
+
+
 def run_main(rep, chrome, murl):
     p = Page(chrome, murl)
     base, codes = main_base(p)
@@ -126,6 +148,8 @@ def run_main(rep, chrome, murl):
             errs = p.errs()
             play = p.ev(PLAY_MAIN)
             errs2 = p.errs()
+            time.sleep(0.3)
+            miss += ["保存の後の " + k for k in after_lost(p, want, f)]
             if miss:
                 lost.setdefault(f, []).append((json.dumps(v), miss))
             if errs or play or errs2:
@@ -155,18 +179,21 @@ def run_main(rep, chrome, murl):
         rep.bug("S", "本編: 保存全体が壊れていると、開けない・JS エラー", bad[:4])
     else:
         rep.ok("本編: 保存全体の壊れ方 %d 通り（途中で切れた JSON・配列・数・2MB など）で、開いて遊べる" % len(whole), len(whole))
-    # 途中で切れた JSON: 読めなかった保存は、最初の保存で上書きされる（元に戻せない）かを記録として見る
-    p.open(json.dumps(base)[:200])
+    # 途中で切れた JSON: 読めなかった保存は、上書きする前に退避のキー（11.24）に元の文字のまま残るか
+    raw = json.dumps(base)[:200]
+    p.open(raw)
     p.ev(PLAY_MAIN)
     time.sleep(0.4)
-    st = p.stored(SAVE_KEY)
-    try:
-        after = json.loads(st)
-        if after.get("ci") != base["ci"]:
-            rep.bug("S", "本編: 保存が途中で切れて読めないと、最初の保存で既定の G に上書きされ、残っていた記録（ci %d・seen %d 件など）が元に戻せなくなる"
-                    % (base["ci"], len(base["seen"])), "書かれた後の ci=%s seen=%d" % (after.get("ci"), len(after.get("seen", []))))
-    except Exception:                                       # noqa: BLE001
-        pass
+    br = p.stored(SAVE_KEY + ".broken")
+    if br != raw:
+        rep.bug("S", "本編: 保存が途中で切れて読めないと、最初の保存で既定の G に上書きされ、元の文字がどこにも残らない",
+                "退避のキー: %r" % (br[:60] if br else br))
+    else:
+        rep.ok("本編: 途中で切れた保存は、上書きの前に %s.broken へ元の文字のまま退避される" % SAVE_KEY)
+    # 正しい保存では退避しない
+    p.open(json.dumps(base))
+    if p.stored(SAVE_KEY + ".broken") is not None:
+        rep.bug("C", "本編: 正しい保存なのに退避のキーが書かれる")
 
 
 # ── デイリーの保存 ──────────────────────────────────────────────
