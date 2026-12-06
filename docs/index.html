@@ -1201,7 +1201,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.24";
+const APP_VERSION="11.25";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -41734,11 +41734,63 @@ function loadFields(s){
   take("dRew",v=>v===null||Number.isInteger(v)&&v>=0,v=>{G.dRew=v});
   return bad;
 }
-let saveT=0;
+let saveT=0;            // 待っている保存（150ms 後に書く）。書いたら 0（11.25。待っているかを syncFromStore() が見る）
+let lastSavedRaw=null;  // このタブが最後に書いた（か読み合わせた）保存の文字。同じなら読み直さない（11.25）
+function saveNow(){
+  clearTimeout(saveT);saveT=0;
+  try{const r=JSON.stringify(G);localStorage.setItem(SAVE_KEY,r);lastSavedRaw=r}catch(e){}
+}
 function save(){
   clearTimeout(saveT);
-  saveT=setTimeout(()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(G))}catch(e){}},150);
+  saveT=setTimeout(saveNow,150);
 }
+/* ═══ ほかのタブとの読み合わせ（11.25。最終テスト S-1。GAME-SPEC 9-1-3）═══
+   本編を 2 つのタブで開くと、11.24 までは、後から書いたタブの G で保存が丸ごと上書きされ、もう片方で進めた分が消えていた。
+   足し合わせる形にはしない（ヒントの残数を両方のタブから増やせる抜け道になるため）。代わりに、
+   - ほかのタブが保存した（storage イベント。キーが SAVE_KEY）
+   - このタブが見える状態に戻った（visibilitychange で visible）
+   ときに保存を読み直して G を合わせ、今の画面を描き直す。隠れるとき（hidden）は、待っている保存をすぐ書く。
+   - 自分の書きかけ（saveT が待っている）があるときは、読み直さずに先に書く（書きかけを捨てない）。ほかのタブはその書き込みで読み直す
+   - 解いている途中の問題（cur・置いた記号 S・経過時間 t0・手数）は G の外なので、そのまま保つ。クラシックで、ほかのタブが先へ
+     進めていた（今の問題がもう G.ci の位置の問題でない）ときは、解いても「つぎへ」で ci を進めず、G.ci の位置の問題を出す（advance()）
+   - デイリーの記録（make10.daily.v1）は今までどおり書くときに読み直して足す（saveDaily()）。本編の中のデイリーを遊んでいる間に、
+     ほかのタブがその日の記録を書いていたら、読み合わせで結果の画面にする */
+function syncFromStore(){
+  dlyCatchUp();
+  if(saveT){saveNow();return}
+  let raw=null;
+  try{raw=localStorage.getItem(SAVE_KEY)}catch(e){return}
+  // 無い（ほかのタブのリセットの直後。続けて書かれる保存で読み直す）・自分が書いたものと同じなら何もしない
+  if(raw===null||raw===lastSavedRaw)return;
+  const was={lang:G.lang,theme:G.theme,tap:G.tap,easy:G.easy};
+  load();lastSavedRaw=raw;
+  tapMode=G.tap;if(!tapMode&&held){held=null;hideZones()}
+  if(G.tap!==was.tap||G.easy!==was.easy)playDirty=true;     // 盤は、問題の画面に戻ったときに描き直す（設定のスイッチと同じ）
+  if(G.theme!==was.theme)applyTheme();
+  applyDevSizes();applyDevVars();
+  if(G.lang!==was.lang)applyLang(true);
+  if(SCR==="home")renderHome();
+  else if(SCR==="settings")renderSettings();
+  else if(SCR==="stats")renderStats();
+  if(cur&&MODE!=="daily")renderHintStock();
+}
+/* 本編の中のデイリーを遊んでいる間に、ほかのタブ（Web のデイリー・本編）がその日の記録を書いていたら、saveDaily() で足して結果の画面にする。
+   記録が無ければ何も書かない（2 つのタブがどちらも遊んでいるときに、書き合いが往復しないように）*/
+function dlyCatchUp(){
+  if(!dlyOn()||!playing())return;
+  let x=null;
+  try{x=JSON.parse(localStorage.getItem(DAILY_KEY)||"null")}catch(e){return}
+  const r=x&&isObj(x.days)?x.days[PUZZLE.no]:null;
+  if(r&&recOk(r,PUZZLE.no))saveDaily();
+}
+addEventListener("storage",e=>{
+  if(e.key===SAVE_KEY||e.key===null)syncFromStore();
+  else if(e.key===DAILY_KEY)dlyCatchUp();
+});
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible")syncFromStore();
+  else if(saveT)saveNow();
+});
 let MODE="course", cur=null, t0=0, moves=0, hintMax=0, lastScore=null;
 /* solved = この問題の記録が確定済みか。正解した瞬間に立て、loadPuzzle() で降ろす。
    立っている間は win() を予約し直さないので、崩して組み直しても記録は動かない。
@@ -42643,7 +42695,8 @@ function win(){
   // solved のガードにより 1 回の正解につき 1 度しか通らない。advance()（つぎへ）では
   // なく win() に置くのは、ホームへ戻って「つぎへ」を押さなくてもクリアだからである。
   // 挑戦の問題は chalShown により二度と出題されないので、同じ問題で稼ぐことはできない
-  const gained = (MODE==="chal") && chalReward();
+  // 11.25: ほかのタブで解いた（chalDone に入っている）挑戦の問題では配らない（2 つのタブで同じ問題を解いて二度もらわない）
+  const gained = (MODE==="chal") && !G.chalDone.includes(code) && chalReward();
   /* クリアの確定（5.4）。5.3 まで chalDone / seen / cleared は advance()（つぎへ）が
      担っていた。報酬だけが win() にあったので、**正解して「つぎへ」を押さずホームへ
      戻ると、ヒントは配られるのにクリア数が増えない**という食い違いがあった。
@@ -42781,7 +42834,8 @@ function record(){
 function advance(){
   // 記録もクリアの確定（chalDone / seen / cleared）も win() で済んでいる
   // （GAME-SPEC 3-1）。ここは進行だけ ―― 本編の位置を進めて次の問題を読む
-  if(MODE==="course")G.ci++;
+  // 11.25: ほかのタブが先へ進めていた（今の問題がもう G.ci の位置の問題でない）ときは進めず、G.ci の位置の問題を出す（syncFromStore()）
+  if(MODE==="course"&&cur&&codeOf(nextOf("course"))===codeOf(cur))G.ci++;
   save();
   const n=nextOf(MODE);
   if(!n){chalEnd();go("home");return}
@@ -44411,7 +44465,7 @@ function dlyAggResend(){
 }
 window.addEventListener("resize",()=>{if(SCR==="play"&&dlyOn()&&dayRecord())dlyLayout()});
 
-load();applyLang();applyTheme();applyDevSizes();applyDevVars();tapMode=G.tap;
+load();try{lastSavedRaw=localStorage.getItem(SAVE_KEY)}catch(e){}applyLang();applyTheme();applyDevSizes();applyDevVars();tapMode=G.tap;
 // 絵柄は 1 定義から流し込む（4.5）。役割が固定になったので差し替えは起きない（5.1）
 $("menu").innerHTML=ICON_MENU; $("gear").innerHTML=ICON_MENU;
 $("share").innerHTML=ICON_SHARE;
