@@ -514,15 +514,20 @@ body.rings #hint::before{border-color:var(--ring)}
 #help code sup{font-size:.62em;line-height:0;position:relative;top:-.62em;vertical-align:baseline;margin-left:.04em}
 /* 遊び方（9.5。Web のデイリーの遊び方 DAILY-SPEC 13-10 を手本に作り直した）。文の段落は詰めて並べる（Web の #dhelpbody p と同じ 6px）*/
 #help p{margin:0 0 6px}
-/* 「^ とは」「! とは」（11.18・D1.18。本編と Web で同じ文）。囲まない文字のボタン（13px・太字・--paper）と、開くと下を向く ›（--dim）。
-   押せる高さは 44px。開いた説明は、左の細い線 1 本で本文と分ける（面と枠では囲まない。DESIGN.md 6-2）*/
-.hmrow{display:flex;flex-wrap:wrap;column-gap:22px;margin:-4px 0 2px}
-.hmbtn{display:inline-flex;align-items:center;gap:3px;min-height:44px;min-width:44px;padding:0 6px 0 0;background:none;border:0;border-radius:0;
- color:var(--paper);font-size:13px;font-weight:700;-webkit-tap-highlight-color:transparent}
-.hmbtn:active{opacity:.5}
-.hmbtn .chev{width:14px;height:14px;transition:transform .2s var(--zoneEase)}
+/* 「^ とは」「! とは」（11.18・D1.18。本編と Web で同じ文）。11.19・D1.19 で、押せると分かる大きめのボタンにした ――
+   形は設定の行と同じ（面 --panel・線 --edge・角丸 13px・高さ 48px・13.5px の太字）で、右の ›（--dim）が開くと下を向く。
+   2 つを横に並べる（1 つで 1 行の 2 段にすると、Web の 360×640 で遊び方のカードが 30px あふれるため）。
+   説明はボタンの段の下に開き（^ が先）、左の細い線 1 本で本文と分ける（DESIGN.md 6-2）*/
+.hmore{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;margin:2px 0 12px}
+.hmbtn{display:flex;align-items:center;justify-content:space-between;min-width:0;min-height:48px;padding:0 12px 0 14px;
+ background:var(--panel);border:1px solid var(--edge);border-radius:13px;color:var(--paper);font-size:13.5px;font-weight:700;text-align:left;
+ -webkit-tap-highlight-color:transparent}
+#hm-pow{grid-area:1/1}
+#hm-fac{grid-area:1/2}
+.hmbtn:active{background:color-mix(in srgb,var(--paper) 10%,var(--panel))}
+.hmbtn .chev{flex:0 0 auto;width:16px;height:16px;transition:transform .2s var(--zoneEase)}
 .hmbtn[aria-expanded="true"] .chev{transform:rotate(90deg)}
-.hmpanel{margin:0 0 12px 2px;padding:2px 0 2px 12px;border-left:1px solid var(--edge)}
+.hmpanel{grid-column:1/-1;margin:12px 0 0 2px;padding:2px 0 2px 12px;border-left:1px solid var(--edge)}
 .hmpanel[hidden]{display:none}
 .hmpanel p:last-child{margin-bottom:0}
 /* ── 見本の盤（9.5）。ここから @keyframes hd-pick までは、Web のデイリーの遊び方から 1 文字も変えずに写した
@@ -991,10 +996,8 @@ button.pressed,[role="button"].pressed{opacity:.5}
       </div>
     <!-- 10.6 で文を短い言い切りに替え、行を減らした（ユーザーの指示。GAME-SPEC 7-4）。^ は右から の行は ^ は累乗 の次 -->
     <h3 data-i18n="help.sec_rules"></h3>
-    <!-- 「^ とは」「! とは」（11.18・D1.18）。押すとその場で下に説明が開き、もう一度押すと閉じる。両方を同時に開いてよい。本編と Web で同じ部品 -->
-    <div class="hmrow"><button class="hmbtn" id="hm-pow" aria-expanded="false" aria-controls="hmp-pow"><span data-i18n="daily.help_pow_btn"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="hmbtn" id="hm-fac" aria-expanded="false" aria-controls="hmp-fac"><span data-i18n="daily.help_fac_btn"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
-    <div class="hmpanel" id="hmp-pow" hidden><p data-i18n-html="daily.help_pow_d1_html"></p><p data-i18n-html="daily.help_pow_d2_html"></p><p data-i18n-html="daily.help_pow_d3_html"></p><p data-i18n-html="daily.help_pow_d4_html"></p><p data-i18n-html="daily.help_pow_d5_html"></p></div>
-    <div class="hmpanel" id="hmp-fac" hidden><p data-i18n-html="daily.help_fac_d1_html"></p><p data-i18n-html="daily.help_fac_d2_html"></p><p data-i18n-html="daily.help_fac_d3_html"></p><p data-i18n-html="daily.help_fac_d4_html"></p><p data-i18n-html="daily.help_fac_d5_html"></p></div>
+    <!-- 「^ とは」「! とは」（11.18・D1.18。11.19・D1.19 で大きめのボタンに）。押すとボタンの段の下に説明が開き、もう一度押すと閉じる。両方を同時に開いてよい。本編と Web で同じ部品 -->
+    <div class="hmore"><button class="hmbtn" id="hm-pow" aria-expanded="false" aria-controls="hmp-pow"><span data-i18n="daily.help_pow_btn"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="hmpanel" id="hmp-pow" hidden><p data-i18n-html="daily.help_pow_d1_html"></p><p data-i18n-html="daily.help_pow_d2_html"></p><p data-i18n-html="daily.help_pow_d3_html"></p><p data-i18n-html="daily.help_pow_d4_html"></p><p data-i18n-html="daily.help_pow_d5_html"></p></div><button class="hmbtn" id="hm-fac" aria-expanded="false" aria-controls="hmp-fac"><span data-i18n="daily.help_fac_btn"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="hmpanel" id="hmp-fac" hidden><p data-i18n-html="daily.help_fac_d1_html"></p><p data-i18n-html="daily.help_fac_d2_html"></p><p data-i18n-html="daily.help_fac_d3_html"></p><p data-i18n-html="daily.help_fac_d4_html"></p></div></div>
     <p data-i18n-html="help.r1_html"></p>
     <p data-i18n-html="daily.help_zero_pow_html"></p>
     <p data-i18n-html="daily.help_zero_fac_html"></p>
@@ -1193,7 +1196,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.18";
+const APP_VERSION="11.19";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1208,8 +1211,7 @@ const APP_VERSION="11.18";
    STR_APP  = 本編だけの文。
    開発者パネルの文・広告バナーの仮の文・console の文は辞書に入れない */
 const STR_CORE={ja:{
-  "read.paren_mismatch":"括弧が対応していません",
-  "read.paren_extra":"赤い括弧が余っています",
+  "read.paren_mismatch":"括弧が不対応",
   "read.no_calc":"この式は計算できません",
   "read.no_calc_why":"0 で割る、階乗が大きすぎる、などの理由です",
   "read.banned":"{op} は使えません",
@@ -1234,7 +1236,6 @@ const STR_CORE={ja:{
 },
 en:{
   "read.paren_mismatch":"Parentheses don't match",
-  "read.paren_extra":"A red parenthesis has no partner",
   "read.no_calc":"This can't be calculated",
   "read.no_calc_why":"e.g. dividing by 0 or a factorial that's too big",
   "read.banned":"{op} isn't allowed",
@@ -1368,11 +1369,11 @@ const STR_APP={ja:{
   "unit.times":{other:"回"},
   "settings.title":"設定",
   "settings.sec_controls":"操作",
-  "settings.easy":"途中の値を表示する",
+  "settings.easy":"途中の値を表示",
   "settings.vib":"振動",
   "settings.sfx":"効果音",
   "settings.fx":"正解の演出",
-  "settings.tap":"タップで配置する",
+  "settings.tap":"タップで配置",
   "settings.sec_other":"その他",
   "settings.help":"遊び方",
   "settings.stats":"統計",
@@ -1408,7 +1409,7 @@ const STR_APP={ja:{
   "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
   "daily.help_zero_fac_html":"<code>0! = 1</code>",
   "daily.help_pow_btn":"^ とは",
-  "daily.help_pow_d1_html":"<b>累乗</b>：同じ数を何回もかける計算。^ の右の数が、かける回数",
+  "daily.help_pow_d1_html":"<b>累乗</b>：同じ数を複数回かける計算。^ の右の数が、かける回数",
   "daily.help_pow_d2_html":"<code>2 ^ 3 = 2 × 2 × 2 = 8</code>",
   "daily.help_pow_d3_html":"<code>5 ^ 2 = 5 × 5 = 25</code>",
   "daily.help_pow_d4_html":"<b>^ は右から計算</b>　<code>2 ^ 3 ^ 2 = 2 ^ 9 = 512</code>",
@@ -1417,8 +1418,7 @@ const STR_APP={ja:{
   "daily.help_fac_d1_html":"<b>階乗</b>：その数から 1 まで、順にかける計算",
   "daily.help_fac_d2_html":"<code>3! = 3 × 2 × 1 = 6</code>",
   "daily.help_fac_d3_html":"<code>4! = 4 × 3 × 2 × 1 = 24</code>",
-  "daily.help_fac_d4_html":"数が大きいと、答えもすぐに大きな数　<code>10! = 3628800</code>",
-  "daily.help_fac_d5_html":"<code>0! = 1</code>。このゲームでは、階乗は 12! まで",
+  "daily.help_fac_d4_html":"<code>0! = 1</code>",
   "daily.help_hint_html":"<b>ヒント</b>：共有して獲得。1 日 2 回まで",
   "daily.help_giveup_html":"<b>ギブアップ</b>：解答例を表示",
   "daily.help_4":"毎日 0 時に更新（端末時刻）",
@@ -1598,8 +1598,7 @@ en:{
   "daily.help_fac_d1_html":"<b>Factorial</b> · Multiplying every number from it down to 1",
   "daily.help_fac_d2_html":"<code>3! = 3 × 2 × 1 = 6</code>",
   "daily.help_fac_d3_html":"<code>4! = 4 × 3 × 2 × 1 = 24</code>",
-  "daily.help_fac_d4_html":"Bigger numbers grow fast · <code>10! = 3628800</code>",
-  "daily.help_fac_d5_html":"<code>0! = 1</code>. Factorials up to 12! in this game",
+  "daily.help_fac_d4_html":"<code>0! = 1</code>",
   "daily.help_hint_html":"<b>Hint</b> · Share to get one. Up to 2 a day",
   "daily.help_giveup_html":"<b>Give up</b> · Shows a solution",
   "daily.help_4":"New puzzle every day at midnight (your local time)",
@@ -42071,8 +42070,8 @@ function render(closing){
     else if(MODE==="daily"){eq.className="eq goal";eq.textContent="10";su.className="sub";su.textContent=""}
     // デイリー（8.9）: 式が出来るまで、目標の「10」を薄く置く（Web のデイリーの D0.35 と同じ。DAILY-SPEC 13-1）
     else{eq.className="eq idle";eq.textContent="";su.className="sub";su.textContent=""}}
-  else if(!bal){eq.className="eq idle";eq.textContent=t("read.paren_mismatch");
-    su.className="sub warn";su.textContent=t("read.paren_extra")}
+  else if(!bal){eq.className="eq idle";eq.textContent=t("read.paren_mismatch");   // 括弧が合わない: 1 行だけ（11.19・D1.19。下の「赤い括弧が余っています」は出さない）
+    su.className="sub";su.textContent=""}
   else{
     const v=ast&&ev(ast);
     if(!v){eq.className="eq idle";eq.textContent=t("read.no_calc");

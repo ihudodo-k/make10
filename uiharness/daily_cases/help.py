@@ -38,7 +38,7 @@ BOLD = {"ja": ["累乗", "^ は右から計算", "階乗", "ヒント", "ギブ�
 # 式（<code>）。textContent なので 3⁴ は「34」と読める。^ の行の次に 0 ^ 0 の行、! の行の次に 0! の行（D0.27）
 # D1.18 で「^ は累乗」「! は階乗」の 2 行を消し、「^ とは」「! とは」の説明（4 つずつ）を足した
 CODES = ["2 ^ 3 = 2 × 2 × 2 = 8", "5 ^ 2 = 5 × 5 = 25", "2 ^ 3 ^ 2 = 2 ^ 9 = 512", "0 ^ 0 = 1",
-         "3! = 3 × 2 × 1 = 6", "4! = 4 × 3 × 2 × 1 = 24", "10! = 3628800", "0! = 1", "0 ^ 0 = 1", "0! = 1"]
+         "3! = 3 × 2 × 1 = 6", "4! = 4 × 3 × 2 × 1 = 24", "0! = 1", "0 ^ 0 = 1", "0! = 1"]
 # 説明の中を除いた文（閉じているときに見えている文）
 PS = "[...document.querySelectorAll('#dhelpbody p:not(.hlink)')].filter(e=>!e.closest('.hmpanel')).map(e=>e.textContent.trim())"
 # 3⁴ の 4（<sup>。D1.4）: [字, 式の字に対する大きさ, その行の高さが 0 ^ 0 の行と同じか, 行の上に収まるか, 中心が式の字の中心より 2px 以上上か]
@@ -353,8 +353,8 @@ def run(ui):
     def open_help(lang):
         ui.open(now=at(no), tz=TZ, lang=lang)
         click("dhelp")
-    where = ("(()=>{const r=document.querySelector('#dhelpbody .hmrow'),f=[...document.querySelectorAll('#dhelpbody .hfig')].pop(),"
-             "p=document.getElementById('hmp-fac').nextElementSibling;return r.previousElementSibling===f&&p.getAttribute('data-i18n-html')==='daily.help_zero_pow_html'})()")
+    where = ("(()=>{const r=document.querySelector('#dhelpbody .hmore'),f=[...document.querySelectorAll('#dhelpbody .hfig')].pop(),"
+             "p=r.nextElementSibling;return r.previousElementSibling===f&&p.getAttribute('data-i18n-html')==='daily.help_zero_pow_html'})()")
     H.more_checks(ui, "#dhelpbody", "#dhelpbody", open_help, where, SHOWN)
     H.more_fit(ui, "#dhelpbody", "#dhelpbody", open_help, "%dx%d" % tuple(ui.size))
     ui.check_no_errors()

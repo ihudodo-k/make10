@@ -211,10 +211,10 @@ def sheet(ui):
                     ui.c.metrics(360, 690)
     ui.open()
     ui.ev("go('help')")
-    ui.check("式（「^ とは」の 4 つ・「! とは」の 4 つ・^ は右から・0 ^ 0・0!。11.18）",
+    ui.check("式（「^ とは」の 4 つ・「! とは」の 3 つ（11.19 で 10! を消した）・^ は右から・0 ^ 0・0!。11.18）",
              ui.ev("[...document.querySelectorAll('#help code')].map(e=>e.textContent)"),
              ["2 ^ 3 = 2 × 2 × 2 = 8", "5 ^ 2 = 5 × 5 = 25", "2 ^ 3 ^ 2 = 2 ^ 9 = 512", "0 ^ 0 = 1",
-              "3! = 3 × 2 × 1 = 6", "4! = 4 × 3 × 2 × 1 = 24", "10! = 3628800", "0! = 1",
+              "3! = 3 × 2 × 1 = 6", "4! = 4 × 3 × 2 × 1 = 24", "0! = 1",
               "2 ^ 3 ^ 2 = 2 ^ ( 3 ^ 2 )", "0 ^ 0 = 1", "0! = 1"])
     ui.check("式は本文と同じ書体の太字で、折り返さない（Web と同じ）",
              ui.ev("(function(){const c=getComputedStyle(document.querySelector('#help code')),p=getComputedStyle(document.querySelector('#help p'));"
@@ -300,18 +300,17 @@ def sheet(ui):
 
 
 # ── 「^ とは」「! とは」（11.18・D1.18。本編と Web で同じ部品。Web のケース help もこの関数を使う）──
+# 11.19・D1.19: 大きめのボタン（設定の行と同じ形）を横に 2 つ並べ、説明はボタンの段の下に開く（^ が先）。! とは は 4 行
 # 押すとその場で下に説明が開き、もう一度押すと閉じる。両方を同時に開いてよい。別の画面へは移らない
 MORE_TEXT = {
     "ja": {"btn": ["^ とは", "! とは"],
-           "pow": ["累乗：同じ数を何回もかける計算。^ の右の数が、かける回数", "2 ^ 3 = 2 × 2 × 2 = 8", "5 ^ 2 = 5 × 5 = 25",
+           "pow": ["累乗：同じ数を複数回かける計算。^ の右の数が、かける回数", "2 ^ 3 = 2 × 2 × 2 = 8", "5 ^ 2 = 5 × 5 = 25",
                    "^ は右から計算　2 ^ 3 ^ 2 = 2 ^ 9 = 512", "このゲームでは 0 ^ 0 = 1"],
-           "fac": ["階乗：その数から 1 まで、順にかける計算", "3! = 3 × 2 × 1 = 6", "4! = 4 × 3 × 2 × 1 = 24",
-                   "数が大きいと、答えもすぐに大きな数　10! = 3628800", "0! = 1。このゲームでは、階乗は 12! まで"]},
+           "fac": ["階乗：その数から 1 まで、順にかける計算", "3! = 3 × 2 × 1 = 6", "4! = 4 × 3 × 2 × 1 = 24", "0! = 1"]},
     "en": {"btn": ["What is ^", "What is !"],
            "pow": ["Power · Multiplying the same number again and again. The number after ^ is how many times",
                    "2 ^ 3 = 2 × 2 × 2 = 8", "5 ^ 2 = 5 × 5 = 25", "^ goes right to left · 2 ^ 3 ^ 2 = 2 ^ 9 = 512", "In this game, 0 ^ 0 = 1"],
-           "fac": ["Factorial · Multiplying every number from it down to 1", "3! = 3 × 2 × 1 = 6", "4! = 4 × 3 × 2 × 1 = 24",
-                   "Bigger numbers grow fast · 10! = 3628800", "0! = 1. Factorials up to 12! in this game"]},
+           "fac": ["Factorial · Multiplying every number from it down to 1", "3! = 3 × 2 × 1 = 6", "4! = 4 × 3 × 2 × 1 = 24", "0! = 1"]},
 }
 # 開き具合: [ボタンの aria-expanded 2 つ, 説明が見えているか 2 つ, › の回転（度） 2 つ]
 MORE_STATE = ("(r=>{const b=[...r.querySelectorAll('.hmbtn')],p=b.map(x=>document.getElementById(x.getAttribute('aria-controls')));"
@@ -331,7 +330,7 @@ def _press(ui, sel):
 
 def more_checks(ui, root, scroller, opener, where, on_screen):
     """root = 遊び方の中身（本編 #help・Web #dhelpbody）、scroller = 縦に動く箱、opener(lang) = 遊び方を開く、
-    where = 計算のきまりの頭の位置の確かめ（JS。ボタンの行が来るべき所なら true）、on_screen = 遊び方のままか（JS）"""
+    where = 計算のきまりの頭の位置の確かめ（JS。ボタンの入れ物 .hmore が来るべき所なら true）、on_screen = 遊び方のままか（JS）"""
     R = json.dumps(root)
     for lang in ("ja", "en"):
         opener(lang)
@@ -339,12 +338,13 @@ def more_checks(ui, root, scroller, opener, where, on_screen):
         ui.check("%s: 「^ は累乗」「! は階乗」の 2 行は無い（11.18 で消した。辞書のキーも無い）" % lang,
                  ui.ev("[[...document.querySelectorAll(%s+' > p, '+%s+' > p')].some(p=>/^\\^ (は累乗|is power)|^! (は階乗|is factorial)/.test(p.textContent.trim())),"
                        "['daily.help_pow_html','daily.help_fac_html'].some(k=>k in STR_CORE.ja||k in STR_CORE.en)]" % (R, R)), [False, False])
-        ui.check("%s: ボタンは 2 つ（%s）で、計算のきまりの頭にある・説明は閉じている・› は右向き" % (lang, "・".join(T["btn"])),
+        ui.check("%s: ボタンは 2 つ（%s）で、計算のきまりの頭にある・説明は閉じている・› は右向き・並びはボタン → その説明（11.19）" % (lang, "・".join(T["btn"])),
                  [ui.ev("[...document.querySelectorAll(%s+' .hmbtn')].map(b=>[b.tagName,b.textContent.trim(),b.getAttribute('aria-controls')])" % R),
-                  ui.ev(where), ui.ev(MORE_STATE % R)],
+                  ui.ev(where), ui.ev(MORE_STATE % R),
+                  ui.ev("[...document.querySelector(%s+' .hmore').children].map(e=>e.id)" % R)],
                  [[["BUTTON", T["btn"][0], "hmp-pow"], ["BUTTON", T["btn"][1], "hmp-fac"]], True,
-                  [["false", "false"], [False, False], [0, 0]]])
-        ui.check("%s: 説明の文（^ とは 5 行・! とは 5 行）" % lang,
+                  [["false", "false"], [False, False], [0, 0]], ["hm-pow", "hmp-pow", "hm-fac", "hmp-fac"]])
+        ui.check("%s: 説明の文（^ とは 5 行・! とは 4 行。11.19 で 10! の行と「12! まで」を消した）" % lang,
                  ui.ev("['hmp-pow','hmp-fac'].map(id=>[...document.getElementById(id).querySelectorAll('p')].map(p=>p.textContent.trim()))"),
                  [T["pow"], T["fac"]])
         # 押すと開き、もう一度押すと閉じる（本物のマウスの入力）。両方を同時に開ける・別の画面へは移らない
@@ -355,11 +355,14 @@ def more_checks(ui, root, scroller, opener, where, on_screen):
         for sel, want, label in seq:
             _press(ui, root + " " + sel)
             ui.check("%s: %s・遊び方のまま（別の画面へ移らない）" % (lang, label), [ui.ev(MORE_STATE % R), ui.ev(on_screen)], [want, True])
-    ui.check("ボタンは囲まない文字のボタン（地は透明・枠なし・13px・700・--paper）で、押せる大きさは 44px 以上。› は --dim",
-             ui.ev("[...document.querySelectorAll(%s+' .hmbtn')].map(b=>{const c=getComputedStyle(b),r=b.getBoundingClientRect();"
-                   "return [c.backgroundColor,['Top','Right','Bottom','Left'].map(s=>c['border'+s+'Width']).join(),c.fontSize,c.fontWeight,"
-                   "c.color===%s('--paper'),r.width>=44&&r.height>=44,getComputedStyle(b.querySelector('.chev')).color===%s('--dim')]})" % (R, V, V)),
-             [["rgba(0, 0, 0, 0)", "0px,0px,0px,0px", "13px", "700", True, True, True]] * 2)
+    ui.check("ボタンは押せると分かる大きめのボタン（11.19。設定の行と同じ形: 面 --panel・線 1px --edge・角丸 13px・13.5px・700・--paper）。"
+             "高さ 48px 以上・2 つが横に並び、同じ幅で本文の幅いっぱい（間 10px）。› は --dim で 16px",
+             ui.ev("(()=>{const bs=[...document.querySelectorAll(%s+' .hmbtn')],w=document.querySelector(%s+' .hmore').getBoundingClientRect().width;"
+                   "return bs.map((b,i)=>{const c=getComputedStyle(b),r=b.getBoundingClientRect(),v=b.querySelector('.chev').getBoundingClientRect();"
+                   "return [c.backgroundColor===%s('--panel'),['Top','Right','Bottom','Left'].map(s=>c['border'+s+'Width']).join(),c.borderTopColor===%s('--edge'),"
+                   "c.borderRadius,c.fontSize,c.fontWeight,c.color===%s('--paper'),r.height>=48,Math.abs(r.width-(w-10)/2)<1,"
+                   "Math.abs(r.top-bs[0].getBoundingClientRect().top)<0.5,getComputedStyle(b.querySelector('.chev')).color===%s('--dim'),Math.round(v.width)]})})()" % (R, R, V, V, V, V)),
+             [[True, "1px,1px,1px,1px", True, "13px", "13.5px", "700", True, True, True, True, True, 16]] * 2)
     ui.ev("document.querySelectorAll(%s+' .hmbtn').forEach(b=>b.click())" % R)
     ui.check("開いた説明は、左の細い線 1 本（1px・--edge）だけで区切る（地は透明・ほかの枠なし）。文は遊び方の文と同じ（13px・行間 1.75・85%）",
              ui.ev("[...document.querySelectorAll(%s+' .hmpanel')].map(p=>{const c=getComputedStyle(p),q=getComputedStyle(p.querySelector('p')),"
@@ -368,8 +371,8 @@ def more_checks(ui, root, scroller, opener, where, on_screen):
                    "q.fontSize===o.fontSize&&q.lineHeight===o.lineHeight&&q.opacity===o.opacity]})" % (R, R, V)),
              [["rgba(0, 0, 0, 0)", "1px", True, "0px,0px,0px", True]] * 2)
     ui.check("説明の中に金も赤も無い",
-             ui.ev("(()=>{const g=%s('--gold'),r=%s('--coral');return [...document.querySelectorAll(%s+' .hmrow *,'+%s+' .hmpanel *')]"
-                   ".filter(e=>{const c=getComputedStyle(e);return [c.color,c.backgroundColor,c.borderLeftColor].some(x=>x===g||x===r)}).length})()" % (V, V, R, R)), 0)
+             ui.ev("(()=>{const g=%s('--gold'),r=%s('--coral');return [...document.querySelectorAll(%s+' .hmore *')]"
+                   ".filter(e=>{const c=getComputedStyle(e);return [c.color,c.backgroundColor,c.borderLeftColor].some(x=>x===g||x===r)}).length})()" % (V, V, R)), 0)
     for lang in ("ja", "en"):
         ui.check("辞書（%s）: 説明とボタンの文に、感嘆の「！」「!」（文字のすぐ後の !）と「です」「ます」が無い・タグは _html のキーだけ" % lang,
                  ui.ev("Object.entries(STR_CORE.%s).filter(([k])=>/^daily\\.help_(pow|fac)_(btn|d\\d_html)$/.test(k))"
@@ -384,13 +387,13 @@ def more_fit(ui, root, scroller, opener, size):
         ui.ev("document.querySelectorAll(%s+' .hmbtn').forEach(b=>b.click())" % R)
         time.sleep(0.3)
         got = ui.ev("(()=>{const sc=document.querySelector(%s),sb=sc.getBoundingClientRect(),bad=[];"
-                    "for(const e of document.querySelectorAll(%s+' .hmrow, '+%s+' .hmrow *, '+%s+' .hmpanel, '+%s+' .hmpanel *')){const r=e.getBoundingClientRect();"
+                    "for(const e of document.querySelectorAll(%s+' .hmore, '+%s+' .hmore *')){const r=e.getBoundingClientRect();"
                     "if(r.width&&(r.left<sb.left-0.5||r.right>sb.right+0.5))bad.push(e.className||e.tagName)}"
                     "const wrap=[...document.querySelectorAll(%s+' .hmpanel code')].filter(c=>c.getClientRects().length!==1).map(c=>c.textContent);"
                     "const vis=sc.clientHeight,ps=[...document.querySelectorAll(%s+' .hmpanel')].map(p=>Math.round(p.getBoundingClientRect().height)),"
-                    "row=document.querySelector(%s+' .hmrow').getBoundingClientRect(),fac=document.getElementById('hmp-fac').getBoundingClientRect();"
+                    "row=document.querySelector(%s+' .hmore').getBoundingClientRect(),fac=document.getElementById('hmp-fac').getBoundingClientRect();"
                     "return {bad,wrap,vis,ps,both:Math.round(fac.bottom-row.top),sx:sc.scrollWidth>sc.clientWidth,dx:document.documentElement.scrollWidth>innerWidth}})()"
-                    % (SC, R, R, R, R, R, R, R))
+                    % (SC, R, R, R, R, R))
         ui.check("%s・%s: 両方を開いて、横にはみ出さない・式は折り返さない・横に動かない" % (lang, size),
                  [got["bad"], got["wrap"], got["sx"], got["dx"]], [[], [], False, False])
         ui.check("%s・%s: 説明は 1 つずつ 1 画面に収まる（^ %dpx・! %dpx。見えている高さ %dpx）・ボタンの行から 2 つの説明の終わりまで %dpx"
@@ -409,7 +412,7 @@ def _open_help(ui):
 
 def more(ui):
     """「^ とは」「! とは」（11.18）。ボタンの行は「計算のきまり」の見出しのすぐ後。開いても題の行は上に残る"""
-    where = "document.querySelector('#help h3[data-i18n=\"help.sec_rules\"]').nextElementSibling.classList.contains('hmrow')"
+    where = "document.querySelector('#help h3[data-i18n=\"help.sec_rules\"]').nextElementSibling.classList.contains('hmore')"
     more_checks(ui, "#help", "#help", _open_help(ui), where, "SCR==='help'&&!$('help').classList.contains('hide')")
     more_fit(ui, "#help", "#help", _open_help(ui), ui.viewport)
     if ui.viewport == "compact":
@@ -435,7 +438,7 @@ TITLE = ("(()=>{const sc=$(SCR),h=sc.querySelector('h2'),hr=h.getBoundingClientR
          "for(const fx of [.3,.6,.95])pts.push([hr.left+hr.width*fx,hr.top+hr.height*.5]);"
          "for(const [x,y] of pts){const top=document.elementsFromPoint(x,y).find(e=>!nb.contains(e));"
          "if(!top||!h.contains(top))bad.push(Math.round(x)+','+Math.round(y)+':'+(top?(top.id||top.tagName+'.'+top.className):'なし'))}"
-         "const under=[...sc.querySelectorAll('p,h3,.stat,.toggle,.hfig')].some(e=>{const r=e.getBoundingClientRect();"
+         "const under=[...sc.querySelectorAll('p,h3,.stat,.toggle,.hfig,.hmbtn')].some(e=>{const r=e.getBoundingClientRect();"
          "return r.height&&r.top<hr.bottom-1&&r.bottom>hr.top});"
          "return {top:Math.round(hr.top-sr.top),mid:Math.abs((nr.top+nr.bottom)/2-(hr.top+hr.bottom)/2)<1,"
          "bg:getComputedStyle(h).backgroundColor===%s('--ink'),bad,under,moves:sc.scrollHeight-sc.clientHeight}})()" % V)

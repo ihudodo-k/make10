@@ -309,4 +309,11 @@ def run(ui):
     ui.ev('go("stats");__look("stats2")')
     ui.check("画面を巡っても、置き換えの印やキーが文字のまま出ない", ui.ev("__LEFT"), [])
     ui.check("画面を巡っても、辞書に無いキーを引いた警告が出ない", ui.ev("__WARN"), [])
+    # 11.19: 設定の 2 行を Web のデイリーの文（daily.set_easy・daily.set_tap）にそろえ、括弧の注意を短くして下の文（read.paren_extra）を消した
+    ui.check("11.19 の文: 設定「途中の値を表示」「タップで配置」（Web と同じ）・括弧の注意「括弧が不対応」（英語は今のまま）・read.paren_extra は辞書に無い",
+             ui.ev("[STR_APP.ja['settings.easy'],STR_APP.ja['settings.tap'],STR_APP.en['settings.easy'],STR_APP.en['settings.tap'],"
+                   "STR_CORE.ja['read.paren_mismatch'],STR_CORE.en['read.paren_mismatch'],'read.paren_extra' in STR_CORE.ja||'read.paren_extra' in STR_CORE.en]"),
+             ["途中の値を表示", "タップで配置", "Show intermediate values", "Tap to place", "括弧が不対応", "Parentheses don't match", False])
+    ui.ev("go('settings')")
+    ui.check("11.19 の文: 設定の画面の行も同じ文", ui.ev("[$('t-easy').textContent,$('t-tap').textContent]"), ["途中の値を表示", "タップで配置"])
     ui.check_no_errors()

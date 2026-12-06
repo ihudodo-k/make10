@@ -74,7 +74,7 @@ APP_DAILY_CSS = ["#dgiveup", "#play.dplay", "#play.done .bottom", "#play.done .r
                  "@keyframes hd-n0", "@keyframes hd-n1", "@keyframes hd-n2", "@keyframes hd-n3", "@keyframes hd-s1",
                  "@keyframes hd-zone", "@keyframes hd-hot", "@keyframes hd-tok", "@keyframes hd-ghost", "@keyframes hd-pick",
                  # 11.18・D1.18（遊び方の「^ とは」「! とは」）
-                 ".hmrow", ".hmbtn", ".hmbtn:active", ".hmbtn .chev", '.hmbtn[aria-expanded="true"] .chev', ".hmpanel", ".hmpanel[hidden]",
+                 ".hmore", ".hmbtn", "#hm-pow", "#hm-fac", ".hmbtn:active", ".hmbtn .chev", '.hmbtn[aria-expanded="true"] .chev', ".hmpanel", ".hmpanel[hidden]",
                  ".hmpanel p:last-child"]
 REQUIRED_CSS = [
     ":root", 'body[data-theme="ai"]', "*", "html,body", "body", "#bg", "@keyframes sweep", "#bg.flash",
@@ -115,7 +115,7 @@ REQUIRED_CSS = [
 APP_DAILY_KEYS = ["daily.help_1", "daily.help_place", "daily.help_solve", "daily.help_demo1_alt", "daily.help_demo2_alt",
                   "daily.help_zero_pow_html", "daily.help_zero_fac_html",
                   # 「^ とは」「! とは」（11.18・D1.18。^ は累乗・! は階乗の 2 行は消した）
-                  "daily.help_pow_btn", "daily.help_fac_btn"] + ["daily.help_%s_d%d_html" % (k, i) for k in ("pow", "fac") for i in range(1, 6)] + [
+                  "daily.help_pow_btn", "daily.help_fac_btn"] + ["daily.help_pow_d%d_html" % i for i in range(1, 6)] + ["daily.help_fac_d%d_html" % i for i in range(1, 5)] + [
                   "daily.help_hint_html", "daily.help_giveup_html", "daily.help_4"]
 # 本編（アプリ）の中のデイリーが写した、宣言でない文（9.5。遊び方の行のアイコン）
 APP_DAILY_JS_ANON = ['@$("hi-hint").appendChild($("hint").querySelector("svg").cloneNode(true));',

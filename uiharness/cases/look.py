@@ -73,9 +73,9 @@ def run(ui):
     ui.check("外す合図の文（.trashmsg）は無い（10.5）",
              ui.ev("document.querySelector('.trashmsg')===null"), True)
     ui.ev("put('+',1);put('-',3);put('-',5);put('lp',0);render()")
-    ui.check("括弧が合わない: 赤は注意の文と赤い括弧だけ",
+    ui.check("括弧が合わない: 文は 1 行だけ（11.19。下の「赤い括弧が余っています」は出さない）・赤は赤い括弧だけ",
              [ui.text("eq"), ui.text("sub"), uses(ui, "--coral")],
-             ["括弧が対応していません", "赤い括弧が余っています", ["#sub:文字", "div.tok.lp.lone:文字"]])
+             ["括弧が不対応", "", ["div.tok.lp.lone:文字"]])
     ui.ev("$('help').classList.remove('hide')")
     ui.check("括弧が合わない（遊び方を重ねて開く。10.7）: 遊び方の赤い括弧の見本（数えない）の外で赤は増えない。"
              "見本の赤い括弧は、盤の赤い括弧と同じ色と太さ",
@@ -83,7 +83,7 @@ def run(ui):
               ui.ev("(()=>{const a=getComputedStyle(document.querySelector('#expr .tok.lp.lone')),"
                     "b=getComputedStyle(document.querySelector('#help .hdpar .dlone'));"
                     "return [b.color===%s('--coral'),a.color===b.color,a.fontWeight===b.fontWeight]})()" % V)],
-             [["#sub:文字", "div.tok.lp.lone:文字"], [True, True, True]])
+             [["div.tok.lp.lone:文字"], [True, True, True]])
     ui.ev("$('help').classList.add('hide')")
     ui.check("括弧が合わない: メッセージの本文は赤ではなく副次色",
              ui.ev("getComputedStyle($('eq')).color===%s('--dim')" % V), True)
