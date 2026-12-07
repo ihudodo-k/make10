@@ -2,7 +2,7 @@
 """英語の画面（7.7・GAME-SPEC 13-8）。?lang=en で開いて見る。
 
   1. 画面を巡っても、日本語の文字が出ない
-     （例外は設定の行の項目名「言語 / Language」と、値の「日本語」だけ）
+     （例外は設定の行の項目名「言語 / Language」と、値の「日本語」と、言語の一覧（11.27。名前はその言語自身の言葉）だけ）
   2. 文字のはみ出しが無い（要素の幅より文字が長い・画面の外に出る・途中で切れる）。
      上のバー・トースト・読み出し行・入力欄の薄い字・統計の名前は、個別にも測る
   3. ヒントのラベル: 英語はコロンを持たず、中身との間を CSS の余白で空ける（日本語は「：」のまま・余白 0）。
@@ -26,7 +26,7 @@ window.__skip=e=>e.closest('#devpanel,#banner,#dv-open-row');
 window.__ja=function(){const re=%s,out=[];
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   for(let n=w.nextNode();n;n=w.nextNode()){const e=n.parentElement;
-    if(!e||e.closest('script,style')||__skip(e)||e.closest('#t-lang'))continue;
+    if(!e||e.closest('script,style')||__skip(e)||e.closest('#t-lang,#t-lang-list'))continue;
     if(re.test(n.textContent))out.push((e.id||e.className||e.tagName)+': '+n.textContent.trim().slice(0,24))}
   for(const e of document.querySelectorAll('[title],[aria-label],[placeholder]')){if(__skip(e))continue;
     for(const a of ['title','aria-label','placeholder']){const v=e.getAttribute(a)||'';
@@ -61,8 +61,8 @@ TOASTS = [("toast.copied", "{}", True), ("toast.share_copied", "{}", True),
           ("toast.exit_confirm", "{}", False), ("toast.exit_app", "{}", False), ("play.alt_none", "{}", False)]
 
 
-def tour(ui, tag):
-    """英語で主な画面を巡り、(日本語の文字の残り, はみ出し) を集める"""
+def tour(ui, tag, lang="en"):
+    """英語（11.28 からほかの言語も。ケース langs）で主な画面を巡り、(日本語の文字の残り, はみ出し) を集める"""
     ja, over = [], []
 
     def look(name):
@@ -70,12 +70,12 @@ def tour(ui, tag):
         ja.extend("%s / %s" % (name, x) for x in ui.ev("__ja()"))
         over.extend("%s / %s" % (name, x) for x in ui.ev("__over()"))
 
-    ui.open(lang="en")
+    ui.open(lang=lang)
     codes = ui.ev("[codeOf(COURSE[3]),codeOf(CHAL[0]),codeOf(FREE.find(p=>p.rc!=='N')),codeOf(COURSE[900])]")
     save = {"ci": 137, "cleared": 152, "hintStock": 97, "seen": codes,
             "stats": {"n": 152, "sec": 6100, "best": 7, "band": {"3-8": 60, "9-13": 70, "14-16": 15, "17+": 7}},
             "hist": [{"c": c, "d": 17, "s": 123, "m": "chal"} for c in codes]}
-    ui.open(save, lang="en")
+    ui.open(save, lang=lang)
     ui.ev(HELPERS)
     look("ホーム")
     ui.ev("G.cleared=3;renderHome()"); look("ホーム（挑戦がロック中）")
@@ -89,8 +89,10 @@ def tour(ui, tag):
     ui.ev("go('home');go('stats')"); look("統計")
     ui.ev("G.hist=[];G.stats={n:0,sec:0,band:{}};renderStats()"); look("統計（記録なし）")
     ui.ev("go('home')"); ui.click("gear"); look("設定（自動）")
-    ui.click("t-lang"); look("設定（日本語）")
-    ui.click("t-lang"); look("設定（English）")
+    ui.pick_lang("ja"); look("設定（日本語）")
+    ui.pick_lang(lang); look("設定（%s）" % lang)
+    ui.click("t-lang"); look("設定（言語の一覧を開いた）")
+    ui.click("t-lang")
     ui.click("reset"); look("設定（リセットの確認）")
     ui.click("go-help"); look("遊び方")
     ui.ev("go('home');G.chalShown=CHAL.slice(0,CHAL.length-1).map(codeOf);G.cleared=152;start('chal')")
@@ -160,7 +162,7 @@ def measure(ui, width):
     # ── 設定: 行の名前が、右端のスイッチ・矢印・値に重ならず 1 行
     ui.ev("go('home')"); ui.click("gear")
     out["settings"] = ui.ev(
-        "(()=>{const bad=[];for(const b of document.querySelectorAll('#settings .toggle')){"
+        "(()=>{const bad=[];for(const b of document.querySelectorAll('#settings .toggle:not(.langlist .toggle)')){"
         "const x=__tx(b.firstElementChild),r=b.lastElementChild.getBoundingClientRect();"
         "if(x[2]!==1||x[1]>r.left-4)bad.push(b.id)}return bad})()")
     # ── ホーム: モードの名前と値が行の中に収まり、矢印に重ならない
@@ -207,15 +209,15 @@ def run(ui):
     ui.open(lang=None, nav="en-US")
     ui.click("gear")
     vals = [ui.text("t-lang-v")]
-    for _ in range(2):
-        ui.click("t-lang"); vals.append(ui.text("t-lang-v"))
+    for v in ("ja", "en"):
+        ui.pick_lang(v); vals.append(ui.text("t-lang-v"))
     ui.check("設定の値: 端末が英語のとき Auto (English) → 日本語 → English", vals,
              ["Auto (English)", "日本語", "English"])
     ui.open(lang=None, nav="ja-JP")
     ui.click("gear")
     vals = [ui.text("t-lang-v")]
-    for _ in range(2):
-        ui.click("t-lang"); vals.append(ui.text("t-lang-v"))
+    for v in ("ja", "en"):
+        ui.pick_lang(v); vals.append(ui.text("t-lang-v"))
     ui.check("設定の値: 端末が日本語のとき 自動（日本語）→ 日本語 → English", vals,
              ["自動（日本語）", "日本語", "English"])
     ui.check("設定の値: いちばん長い値でも項目名に重ならず 1 行", ui.ev(
@@ -309,7 +311,7 @@ def run(ui):
     narrow = ui.ev("innerWidth") == 360
     ui.check("日本語のヒント 3: いちばん長い式の行（幅 360px では 80.7%）", ui.ev(look),
              ["解答例：", True, "80.7%" if narrow else ""])
-    ui.click("menu"); ui.click("t-lang"); ui.click("t-lang"); ui.click("navback")
+    ui.click("menu"); ui.pick_lang("en"); ui.click("navback")
     ui.check("設定で英語に切り替えて戻ると、英語のラベル幅で縮め直してある（80%）・見ていた解答のまま",
              ui.ev(look) + [ui.ev("hintSolAt")], ["Solution", True, "80%" if narrow else "", 43])
 

@@ -182,7 +182,7 @@ def run(ui):
             ["ダークモード", "Dark mode"], ["効果音", "Sound effects"], ["正解の演出", "Solve animation"]]
     ui.check("本編の辞書に、見出しの文が日本語と英語である（照合の相手がある）", len(want[2]), 2)
     ui.check("スイッチは 5 つ（途中の値を表示・タップで配置・ダークモード（D0.31）・効果音（D1.9）・正解の演出（D1.15））と言語の行（D0.36）と別の端末へ移す（D0.37）。見出しは本編の設定と同じ",
-             [ui.ev("[...document.querySelectorAll('#dsetsheet .toggle')].map(b=>b.id+':'+b.textContent)"),
+             [ui.ev("[...document.querySelectorAll('#dsetsheet .toggle:not(.langlist .toggle)')].map(b=>b.id+':'+b.textContent)"),
               ui.ev("document.querySelector('#dsetsheet h2').textContent")],
              [["t-easy:" + want[0][0], "t-tap:" + want[1][0], "t-dark:" + want[3][0], "t-sfx:" + want[4][0], "t-fx:" + want[5][0], "t-lang:言語 / Language自動（日本語）",
                "t-move:データ移行›"], want[2][0]])
@@ -203,7 +203,7 @@ def run(ui):
                    "return [c.fontSize,c.fontWeight,c.backgroundColor,c.borderTopWidth].join('|')})()"),
              "13.5px|700|rgba(0, 0, 0, 0)|0px")
     ui.check("区切りの線は、行の間に 1 本だけ（まとまりの最後の行の下には引かない。別の端末へ移す（D0.37）は別のまとまりで、上の線はケース move が見る）",
-             ui.ev("[...document.querySelectorAll('#dsetsheet .toggle')].map(b=>getComputedStyle(b,'::after').height)"),
+             ui.ev("[...document.querySelectorAll('#dsetsheet .toggle:not(.langlist .toggle)')].map(b=>getComputedStyle(b,'::after').height)"),
              ["1px", "1px", "1px", "1px", "1px", "auto", "auto"])
     ui.check("シートに金も赤も無い",
              ui.ev("(function(){const cs=getComputedStyle(document.body),bad=[cs.getPropertyValue('--gold'),"
@@ -392,16 +392,16 @@ def run(ui):
     click(ui, "dset")
     ui.check("英語: 見出しは本編の英語の文と同じ。3 つの文と言語の行。歯車と × の名前",
              [ui.ev("document.querySelector('#dsetsheet h2').textContent"),
-              ui.ev("[...document.querySelectorAll('#dsetsheet .toggle')].map(b=>b.textContent)"),
+              ui.ev("[...document.querySelectorAll('#dsetsheet .toggle:not(.langlist .toggle)')].map(b=>b.textContent)"),
               ui.ev("dset.getAttribute('aria-label')"), ui.ev("document.getElementById('dset-close').getAttribute('aria-label')")],
              [want[2][1], [want[0][1], want[1][1], want[3][1], want[4][1], want[5][1], "言語 / LanguageAuto (English)", "Transfer data›"],
               "Settings", "Close"])
     ui.check("英語: 行の文字は 1 行で、スイッチに重ならない。シートは横にはみ出さない",
-             ui.ev("[...document.querySelectorAll('#dsetsheet .toggle')].every(b=>{const s=b.firstElementChild.getBoundingClientRect(),"
+             ui.ev("[...document.querySelectorAll('#dsetsheet .toggle:not(.langlist .toggle)')].every(b=>{const s=b.firstElementChild.getBoundingClientRect(),"
                    "k=(b.querySelector('.sw')||b.querySelector('.tv')).getBoundingClientRect();return s.height<24&&s.right<=k.left})"
                    "&&document.documentElement.scrollWidth<=innerWidth"), True)
     ui.check("英語のシートに、日本語の文字が無い（言語の行の「言語 / Language」は、どの言語でもその字。D0.36）",
-             ui.ev("/[\\u3040-\\u30ff\\u4e00-\\u9fff]/.test([...document.querySelectorAll('#dsetsheet h2,#dsetsheet .toggle:not(#t-lang)')]"
+             ui.ev("/[\\u3040-\\u30ff\\u4e00-\\u9fff]/.test([...document.querySelectorAll('#dsetsheet h2,#dsetsheet .toggle:not(#t-lang):not(.langlist .toggle)')]"
                    ".map(e=>e.textContent).join(''))"), False)
     ui.check("どの画面でもスクロールなし", ui.scrolls(), False)
     ui.check_no_errors("英語: JS エラー 0")

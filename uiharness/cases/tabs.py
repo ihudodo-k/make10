@@ -150,7 +150,7 @@ def run(ui):
                  [ui.ev("[G.ci,G.cleared,G.seen.length,G.hintStock]"), ui.text("ctot")], [[0, 0, 0, 100], "累計 0 問"])
         # ── 設定と言語も合う ─────────────────────────────────
         b.front()
-        b.ev("go('settings');document.getElementById('t-tap').click();document.getElementById('t-lang').click();document.getElementById('t-lang').click()")
+        b.ev("go('settings');document.getElementById('t-tap').click();document.getElementById('t-lang').click();document.getElementById('t-lang-en').click()")
         time.sleep(0.5)
         front_a(ui)
         # A は ?lang=ja で開いているので、表示の言語は URL が決める（7.6）。合うのは G の値

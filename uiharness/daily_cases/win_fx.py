@@ -79,7 +79,7 @@ def run(ui):
     ui.ev("$('dset').click()")
     time.sleep(0.3)
     ui.check("設定: 「正解の演出」の行は効果音の次・古い保存（set.fx が無い）はオン",
-             [ui.ev("[...$('dsetsheet').querySelectorAll('.toggle')].map(b=>b.id)"), ui.ev("$('t-fx').textContent"),
+             [ui.ev("[...$('dsetsheet').querySelectorAll('.toggle:not(.langlist .toggle)')].map(b=>b.id)"), ui.ev("$('t-fx').textContent"),
               ui.ev("$('t-fx').classList.contains('on')"), ui.ev("$('t-fx').getAttribute('aria-pressed')"), ui.ev("G.fx")],
              [["t-easy", "t-tap", "t-dark", "t-sfx", "t-fx", "t-lang", "t-move"], "正解の演出", True, "true", True])
     ui.check("設定: 行の高さ・左右・スイッチの大きさは効果音の行と同じ（53px・7px・44×25px）",

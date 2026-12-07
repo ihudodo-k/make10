@@ -123,8 +123,7 @@ def run(ui):
     # ── 言語（7.6）: 選んだ値が保存されて残る ─────────────────
     ui.open({"ci": 3, "cleared": 3})
     ui.click("gear")
-    ui.click("t-lang")
-    ui.click("t-lang")
+    ui.pick_lang("en")
     time.sleep(0.3)                     # save() は 150ms 後に書く
     kept = json.loads(ui.ev("localStorage.getItem(%s)" % json.dumps("make10.progress.v4")))
     ui.check("lang: 設定で選んだ値が保存 JSON に入る", kept.get("lang"), "en")
@@ -132,6 +131,14 @@ def run(ui):
     ui.check("lang: 読み込み直しても残る（進捗もそのまま）", ui.ev("[G.lang,G.ci,G.cleared]"), ["en", 3, 3])
     ui.click("gear")
     ui.check("lang: 設定の行にも出る", ui.text("t-lang-v"), "English")
-    ui.open({"ci": 3, "lang": "fr"})
+    ui.open({"ci": 3, "lang": "xx"})
     ui.check("lang: 知らない値は auto で読む", ui.ev("G.lang"), "auto")
+    got = []
+    for v in ("es", "pt-BR", "de", "fr"):          # 11.27 で足した 4 つの言語は読める
+        ui.open({"ci": 3, "lang": v}, lang=None)
+        got.append(ui.ev("[G.lang,LANG]"))
+    ui.check("lang: 11.27 の 4 つの言語（es・pt-BR・de・fr）は、そのまま読んで使う", got,
+             [["es", "es"], ["pt-BR", "pt-BR"], ["de", "de"], ["fr", "fr"]])
+    ui.open({"ci": 3, "lang": "pt"}, lang=None)
+    ui.check("lang: 札の形の違う値（pt）は、保存の値としては知らない値で auto", ui.ev("G.lang"), "auto")
     ui.check_no_errors("言語の確認のあとも JS エラー 0")

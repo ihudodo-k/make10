@@ -167,11 +167,26 @@ def run(ui):
             (None, "JA", "", ja_want, "端末が JA（大文字）でも日本語"),
             (None, "en-US", "", en_want, "端末が en-US なら英語"),
             (None, "en-GB", "", en_want, "端末が en-GB でも、日付の並びは同じ（Wed, Jan 7）"),
-            (None, "fr-FR", "", en_want, "端末がそれ以外（fr-FR）なら英語"),
+            (None, "zh-CN", "", en_want, "端末が辞書に無い言語（zh-CN）なら英語"),
             (None, "", "", en_want, "端末の言語が空なら英語"),
             (None, "ja-JP", "&lang=xx", ja_want, "?lang= の知らない値は無視する")]:
         ui.open(date=iso(3), lang=lang, nav=nav, extra=extra)
         ui.check("言語の決め方: " + what, ui.ev(state), want)
+    # 6 つの言語（D1.23）: 端末の言語の頭で当てる（es-* は es、pt-* は pt-BR、de-* は de、fr-* は fr）。並び（navigator.languages）の先頭から探す
+    got = []
+    for nav in ["es", "es-MX", "es-ES", "pt-BR", "pt-PT", "pt", "de-DE", "de-AT", "de-CH", "fr-FR", "fr-CA",
+                ["zh-CN", "de-DE", "en-US"], ["ko", "fr-BE", "ja"], ["zh-TW", "ko-KR"], ["ja-JP", "fr-FR"]]:
+        ui.open(date=iso(3), lang=None, nav=nav)
+        got.append(ui.ev("document.documentElement.lang"))
+    ui.check("言語の決め方（D1.23）: 端末の言語の頭で 6 つの言語に当て、並びの先頭から探す（無ければ英語）", got,
+             ["es", "es", "es", "pt-BR", "pt-BR", "pt-BR", "de", "de", "de", "fr", "fr", "de", "fr", "en", "ja"])
+    got = []
+    for q in ["es", "pt-BR", "pt-br", "pt", "de", "fr", "FR", "es-MX", "xx", "p"]:
+        ui.open(date=iso(3), lang=q, nav="ja-JP")
+        got.append(ui.ev("[document.documentElement.lang,LANG]"))
+    ui.check("?lang= でも 6 つの言語を選べる（大文字・小文字と、地域の付いた札も当てる。知らない値は無視）", got,
+             [["es", "es"], ["pt-BR", "pt-BR"], ["pt-BR", "pt-BR"], ["pt-BR", "pt-BR"], ["de", "de"], ["fr", "fr"], ["fr", "fr"],
+              ["es", "es"], ["ja", "ja"], ["ja", "ja"]])
     # ══ 設定の言語の行（D0.36）══
     def at(n, hour=10):
         d = day(n)
@@ -187,18 +202,27 @@ def run(ui):
     ui.check("言語の行: 見出しは「言語 / Language」。既定は自動で、端末が日本語なら「自動（日本語）」",
              [ui.ev("document.querySelector('#t-lang>span').textContent"), ui.ev(ROW)],
              ["言語 / Language", ["auto", "ja", "自動（日本語）", "設定", top_ja]])
-    ui.ev("document.getElementById('t-lang').click()")
-    ui.check("押すと「日本語」になり、保存する", [ui.ev(ROW), saved_lang()], [["ja", "ja", "日本語", "設定", top_ja], "ja"])
-    ui.ev("document.getElementById('t-lang').click()")
-    ui.check("もう一度押すと「English」。その場で画面が英語になり（設定の見出し・上のバー・<html lang>）、保存する",
+    ui.check("言語の行を押すと、すぐ下に一覧が開く（自動と 6 つの言語。名前はその言語自身の言葉・選んでいる行に印）。もう一度押すと閉じる",
+             [ui.ev("document.getElementById('t-lang-list').hidden"), ui.ev("(()=>{document.getElementById('t-lang').click();"
+                    "const l=document.getElementById('t-lang-list');return [l.hidden,document.getElementById('t-lang').getAttribute('aria-expanded'),"
+                    "[...l.children].map(b=>b.dataset.lang+':'+b.textContent+':'+(b.querySelector('svg')?1:0))]})()"),
+              ui.ev("(()=>{document.getElementById('t-lang').click();return document.getElementById('t-lang-list').hidden})()")],
+             [True, [False, "true", ["auto:自動（日本語）:1", "ja:日本語:0", "en:English:0", "es:Español:0",
+                                     "pt-BR:Português (Brasil):0", "de:Deutsch:0", "fr:Français:0"]], True])
+    ui.pick_lang("ja")
+    ui.check("選ぶと一覧が閉じる", [ui.ev("document.getElementById('t-lang-list').hidden"),
+                                  ui.ev("document.getElementById('t-lang').getAttribute('aria-expanded')")], [True, "false"])
+    ui.check("「日本語」を選ぶと日本語になり、保存する", [ui.ev(ROW), saved_lang()], [["ja", "ja", "日本語", "設定", top_ja], "ja"])
+    ui.pick_lang("en")
+    ui.check("「English」を選ぶと、その場で画面が英語になり（設定の見出し・上のバー・<html lang>）、保存する",
              [ui.ev(ROW), saved_lang(), ui.ev("document.querySelector('#t-lang>span').textContent")],
              [["en", "en", "English", "Settings", top_en], "en", "言語 / Language"])
-    ui.ev("document.getElementById('t-lang').click()")
-    ui.check("もう一度押すと自動に戻る", [ui.ev(ROW), saved_lang()], [["auto", "ja", "自動（日本語）", "設定", top_ja], "auto"])
+    ui.pick_lang("auto")
+    ui.check("「自動」を選ぶと自動に戻る", [ui.ev(ROW), saved_lang()], [["auto", "ja", "自動（日本語）", "設定", top_ja], "auto"])
     ui.open(now=at(3), tz=TZ, lang=None, nav="en-US")
     ui.ev("dset.click()")
     ui.check("端末が英語なら、自動は「Auto (English)」", ui.ev(ROW), ["auto", "en", "Auto (English)", "Settings", top_en])
-    ui.ev("document.getElementById('t-lang').click()")
+    ui.pick_lang("ja")
     ui.check("端末が英語でも「日本語」を選ぶと日本語", ui.ev(ROW), ["ja", "ja", "日本語", "設定", top_ja])
     ui.open(now=at(3), tz=TZ, lang=None, nav="en-US", store="keep")
     ui.check("開き直しても、保存した言語（端末より優先）", [ui.ev("document.documentElement.lang"), ui.text("dinfo")], ["ja", top_ja])
@@ -206,14 +230,16 @@ def run(ui):
     ui.check("?lang= は保存した言語より優先し、保存した値は書き換えない",
              [ui.ev("document.documentElement.lang"), ui.ev("DATA.set.lang"), saved_lang()], ["en", "ja", "ja"])
     ui.open(date=iso(3), lang=None, nav="ja-JP")
-    ui.ev("dset.click();document.getElementById('t-lang').click();document.getElementById('t-lang').click()")
+    ui.ev("dset.click()")
+    ui.pick_lang("en")
     ui.check("?date= では、切り替えはその場で効くが、保存しない",
              [ui.ev("document.documentElement.lang"), ui.ev("localStorage.getItem('make10.daily.v1')")], ["en", None])
     # 後から書いた文も引き直す: 制約のある日の 1 行・読み出し行・結果の並び
     con3 = next(r for r in rows if r["rc"] != "N")
     ui.open(now=at(con3["no"]), tz=TZ, lang=None, nav="ja-JP")
     ui.solve(con3["sol"], wait=0.9)
-    ui.ev("dset.click();document.getElementById('t-lang').click();document.getElementById('t-lang').click()")
+    ui.ev("dset.click()")
+    ui.pick_lang("en")
     ui.check("解いた後に英語へ切り替えると、制約の 1 行・結果の単位も英語になる（10 の下の文は D1.17 から空）",
              [ui.text("banline") == ui.ev("STR_CORE.en['read.banned'].replace('{op}',GLYPH[conOf(PUZZLE).op])"),
               ui.text("sub") == "", ui.text("eq"),

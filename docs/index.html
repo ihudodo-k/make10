@@ -113,7 +113,7 @@ body{background:var(--ink);
 #settings h3,#stats h3,#appver{padding-left:15px}
 /* バージョン表記は副次色の小さい字（7.3）。.small だけでは .sheet p（13px・--paper の 85%）に負ける */
 #appver{font-size:11.5px;color:var(--dim);opacity:1}
-.group .toggle:not(:last-child)::after{content:"";position:absolute;left:14px;right:14px;
+.group .toggle:not(:last-child):not(:has(+ .langlist[hidden]:last-child))::after{content:"";position:absolute;left:14px;right:14px;
  bottom:0;height:1px;background:var(--edge)}
 /* 統計の上の 6 項目（7.4）。2 列 × 3 段の「大きい数字＋小さい名前」。数字が主役。
    7.3 までは「名前 …… 値」の行 .kv が 6 つ並んでいた（.kv は削除）。
@@ -193,6 +193,13 @@ body{background:var(--ink);
  stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--dim)}
 /* 行の右端に出す今の値（7.6。言語の行）。押すたびに次の値へ回る行で、スイッチも矢印も持たない */
 .toggle .tv{flex:0 0 auto;font-size:13px;font-weight:500;color:var(--dim)}
+/* 言語の一覧（11.27・D1.23）。言語の行を押すと、そのすぐ下に 6 つの言語と自動が開く。選んでいる言語に印。
+   閉じているときは、行の区切り線を今までどおりにする（一覧が群のいちばん後ろなら、言語の行を最後の行とみなす。
+   上の区切り線の規則の :has(…)）。開いたときは、一覧の最後の行の下にも、群が続くなら線を引く */
+.langlist .toggle{padding-left:28px;font-weight:500}
+.langlist .toggle .chev{color:var(--paper)}
+.group .langlist:not(:last-child) .toggle:last-child::after{content:"";position:absolute;left:14px;right:14px;
+ bottom:0;height:1px;background:var(--edge)}
 .toggle span.sw{width:44px;height:25px;border-radius:13px;background:var(--edge);
  position:relative;transition:background .18s;flex:0 0 auto}
 .toggle span.sw::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;
@@ -978,7 +985,9 @@ button.pressed,[role="button"].pressed{opacity:.5}
     </div>
     <h3 data-i18n="settings.sec_other"></h3>
     <div class="group">
-      <button class="toggle" id="t-lang"><span data-i18n="settings.lang"></span><span class="tv" id="t-lang-v"></span></button>
+      <button class="toggle" id="t-lang" aria-expanded="false" aria-controls="t-lang-list"><span data-i18n="settings.lang"></span><span class="tv" id="t-lang-v"></span></button>
+      <!-- 言語の一覧（11.27）。言語の行を押すと開く。中身は renderSettings() が書く -->
+      <div id="t-lang-list" class="langlist" hidden></div>
       <button class="toggle" id="go-help"><span data-i18n="settings.help"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="toggle" id="go-stats"><span data-i18n="settings.stats"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="toggle" id="reset"><span data-i18n="settings.reset"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1210,7 +1219,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.26";
+const APP_VERSION="11.27";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1401,6 +1410,10 @@ const STR_APP={ja:{
   "settings.lang_auto_now":"{auto}（{lang}）",
   "settings.lang_ja":"日本語",
   "settings.lang_en":"English",
+  "settings.lang_es":"Español",
+  "settings.lang_pt_br":"Português (Brasil)",
+  "settings.lang_de":"Deutsch",
+  "settings.lang_fr":"Français",
   "settings.version":"バージョン {v}（試作）",
   "help.title":"遊び方",
   "help.sec_controls":"操作",
@@ -1585,6 +1598,10 @@ en:{
   "settings.lang_auto_now":"{auto} ({lang})",
   "settings.lang_ja":"日本語",
   "settings.lang_en":"English",
+  "settings.lang_es":"Español",
+  "settings.lang_pt_br":"Português (Brasil)",
+  "settings.lang_de":"Deutsch",
+  "settings.lang_fr":"Français",
   "settings.version":"Version {v} (prototype)",
   "help.title":"How to play",
   "help.sec_controls":"Controls",
@@ -1644,17 +1661,28 @@ en:{
    LANG = いま表示している言語。決めるのは pickLang()、当てるのは applyLang()（起動時と設定の切り替え）。
    STR は「ja の文に、表示している言語の文を重ねたもの」―― その言語に無いキーは ja の文で出る。
    ?lang=ja / ?lang=en は検証と確認のための入口で、保存してある G.lang より優先する（G.lang は書き換えない） */
-const LANGS=["ja","en"];
-const LANG_URL=(()=>{try{const q=new URLSearchParams(location.search).get("lang");
-  return LANGS.includes(q)?q:null}catch(e){return null}})();
+const LANGS=["ja","en","es","pt-BR","de","fr"];
+/* 言語の札（"pt-br"・"es-MX"・"PT" など）を、辞書の言語に当てる（11.27・D1.23）。札の頭（- の前）が同じなら当てる
+   （es-* は es、pt-* は pt-BR、de-* は de、fr-* は fr）。当たらなければ null */
+function langOf(x){
+  const s=String(x||"").toLowerCase();
+  for(const l of LANGS){const p=l.split("-")[0].toLowerCase();if(s===l.toLowerCase()||s===p||s.startsWith(p+"-"))return l}
+  return null;
+}
+const LANG_URL=(()=>{try{return langOf(new URLSearchParams(location.search).get("lang"))}catch(e){return null}})();
 let LANG="ja";
 let STR={...STR_CORE.ja,...STR_APP.ja};
 let PLURAL=new Intl.PluralRules(LANG);
 function pickLang(){
   if(LANG_URL)return LANG_URL;
   if(LANGS.includes(G.lang))return G.lang;
-  // 自動: 端末の言語が ja で始まれば日本語、それ以外は英語
-  return (navigator.language||"").toLowerCase().startsWith("ja")?"ja":"en";
+  return navLang();
+}
+/* 自動のときの言語（11.27・D1.23）。端末の言語の並び（navigator.languages）の先頭から、辞書にある言語を探す。無ければ英語 */
+function navLang(){
+  const navs=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language];
+  for(const x of navs){const l=langOf(x);if(l)return l}
+  return "en";
 }
 /* 辞書を引く。vars の {名前} を置き換える。複数形の文は vars.n で選ぶ（無ければ other）。
    辞書に無いキーはキーそのものを返す（画面で気づけるように。検証の i18n ケースが先に止める） */
@@ -43041,16 +43069,32 @@ function renderSettings(){
   $("t-fx").classList.toggle("on",G.fx);
   $("t-hconf").classList.toggle("on",G.hconf);
   $("t-tap").classList.toggle("on",G.tap);
-  // 言語の名前は、どの言語のときも自分の言葉（日本語 / English）。自動は、今どちらになっているかを括弧で出す（7.7）
-  const names={ja:t("settings.lang_ja"),en:t("settings.lang_en")};
-  $("t-lang-v").textContent=G.lang==="auto"
-    ?t("settings.lang_auto_now",{auto:t("settings.lang_auto"),lang:names[LANG]}):names[G.lang];
+  // 言語の名前は、どの言語のときもその言語自身の言葉（日本語 / English / Español …）。自動は、今どの言語になっているかを括弧で出す（7.7）
+  const names={ja:t("settings.lang_ja"),en:t("settings.lang_en"),es:t("settings.lang_es"),"pt-BR":t("settings.lang_pt_br"),
+    de:t("settings.lang_de"),fr:t("settings.lang_fr")};
+  const auto=t("settings.lang_auto_now",{auto:t("settings.lang_auto"),lang:names[LANG]});
+  $("t-lang-v").textContent=G.lang==="auto"?auto:names[G.lang];
+  // 一覧（11.27）。自動の行は、端末の言語なら何になるかを括弧で出す
+  $("t-lang-list").innerHTML=["auto",...LANGS].map(v=>'<button class="toggle" id="t-lang-'+v+'" data-lang="'+v+'" aria-pressed="'+(G.lang===v)+'">'
+    +'<span></span>'+(G.lang===v?'<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>':"")+"</button>").join("");
+  for(const b of $("t-lang-list").children){const v=b.dataset.lang;
+    b.firstChild.textContent=v==="auto"?t("settings.lang_auto_now",{auto:t("settings.lang_auto"),lang:names[navLang()]}):names[v];
+    b.setAttribute("lang",v==="auto"?LANG:v);
+    b.onclick=()=>langPick(v)}
 }
+/* 言語の一覧を開く・閉じる（11.27）。open を省くと、今と逆にする */
+function langList(open){
+  const l=$("t-lang-list");if(open===undefined)open=l.hidden;
+  l.hidden=!open;$("t-lang").setAttribute("aria-expanded",open?"true":"false");
+}
+/* 言語を選ぶ（11.27）。保存して当て、一覧を閉じる */
+function langPick(v){G.lang=v;save();applyLang(true);langList(false)}
 /* 言語を当てる（7.6）。辞書を組み直し、<html lang> を合わせ、HTML の文を流し込み直す。
    起動時は画面を描く前に 1 回、設定で切り替えたときは redraw=true で、描き済みの文も引き直す */
 function applyLang(redraw){
   LANG=pickLang();
-  STR={...STR_CORE.ja,...STR_APP.ja,...STR_CORE[LANG],...STR_APP[LANG]};
+  // 訳の無いキーは英語で出す（11.27。日本語のときだけ日本語に重ねない）。英語にも無ければ日本語
+  STR={...STR_CORE.ja,...STR_APP.ja,...(LANG==="ja"?{}:{...STR_CORE.en,...STR_APP.en}),...STR_CORE[LANG],...STR_APP[LANG]};
   PLURAL=new Intl.PluralRules(LANG);
   document.documentElement.lang=LANG;
   document.documentElement.style.setProperty("--hintLabelGap",HINT_TEXT.labelGap[LANG]+"px");
@@ -43069,10 +43113,8 @@ function applyLang(redraw){
     playDirty=true;
   }
 }
-// 押すたびに 自動 → 日本語 → English → 自動 と回る
-$("t-lang").onclick=()=>{
-  const order=["auto",...LANGS];
-  G.lang=order[(order.indexOf(G.lang)+1)%order.length];save();applyLang(true)};
+// 押すと、すぐ下に言語の一覧が開く（11.27。7.6〜11.26 は押すたびに 自動 → 日本語 → English と回っていた）
+$("t-lang").onclick=()=>langList();
 $("t-easy").onclick=()=>{G.easy=!G.easy;save();renderSettings();playDirty=true};
 // オンにした瞬間の手応えは、下の「ボタンの振動」が出す（切り替えた後の G.vib を見るので、
 // オンにしたときだけ振動し、オフにしたときは振動しない）
@@ -43701,7 +43743,7 @@ const HINT_GLYPH={"0":502,"1":409,"2":449,"3":482,"4":494,"5":470,"6":496,"7":41
 /* labelEm = 段階 3 のラベルの文字の幅（em）、labelGap = ラベルと式の間の空き（px。CSS の --hintLabelGap）。
    どちらも言語ごと（7.7）。日本語「解答例：」は全角 4 文字で、空きは「：」が持つ。英語「Solution」は
    実測 45.04px（3.603em）で、空きは 6px（「：」の右の空き 4.5〜5px が目安） */
-const HINT_TEXT={lv:23.83,labelEm:{ja:4,en:3.61},labelGap:{ja:0,en:6},slack:6};
+const HINT_TEXT={lv:23.83,labelEm:{ja:4,en:3.61,es:3.61,"pt-BR":3.61,de:3.61,fr:3.61},labelGap:{ja:0,en:6,es:6,"pt-BR":6,de:6,fr:6},slack:6};
 /* 式（pretty() 済みの文字列）の幅。HINT_ROW.font のときの px */
 function hintExprW(s){
   let w=0;
@@ -43890,7 +43932,7 @@ function parseYmd(s){
 const DAILY_DAYS=DAILY?DAILY.split("\n").map(ln=>{
   const f=ln.split(","), sols=f.slice(4).join(",").split(";");
   return{no:+f[0],id:f[1],rc:f[2],d:+f[3],sol:sols[0],sols}}):[];
-const DATE_FMT={ja:{month:"long",day:"numeric"},en:{month:"short",day:"numeric"}};
+const DATE_FMT={ja:{month:"long",day:"numeric"},en:{month:"short",day:"numeric"},es:{month:"short",day:"numeric"},"pt-BR":{month:"short",day:"numeric"},de:{month:"short",day:"numeric"},fr:{month:"short",day:"numeric"}};
 const DAILY_KEY="make10.daily.v1";
 const DAY_KEY_RE=/^[1-9][0-9]{0,5}$/;      // 記録の日の番号（1〜999999）
 let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,sfx:1,fx:1,lang:"auto"}};
@@ -43974,7 +44016,7 @@ function recOk(r,no){
   else if(r.r!=="g")return null;
   return o;
 }
-const SOL_LABEL_EM={example:HINT_TEXT.labelEm,other:{ja:3,en:6.73}};   // ラベルの幅（em）。日本語は「別解：」の 3 字（11.16・D1.16。前は「ほかの解き方：」の 7）。英語は実測（Other solutions は 84.11px）
+const SOL_LABEL_EM={example:HINT_TEXT.labelEm,other:{ja:3,en:6.73,es:6.73,"pt-BR":6.73,de:6.73,fr:6.73}};   // ラベルの幅（em）。日本語は「別解：」の 3 字（11.16・D1.16。前は「ほかの解き方：」の 7）。英語は実測（Other solutions は 84.11px）
 function dailySolScale(ex,other){
   const boxW=$("solbox").offsetWidth;
   if(!boxW)return 1;

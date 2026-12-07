@@ -364,7 +364,14 @@ body.pop #app{z-index:3}
 .toggle.on span.sw::after{transform:translateX(19px);background:var(--paper)}
 /* 行の右端に出す今の値（7.6。言語の行）。押すたびに次の値へ回る行で、スイッチも矢印も持たない */
 .toggle .tv{flex:0 0 auto;font-size:13px;font-weight:500;color:var(--dim)}
-.group .toggle:not(:last-child)::after{content:"";position:absolute;left:14px;right:14px;
+/* 言語の一覧（11.27・D1.23）。言語の行を押すと、そのすぐ下に 6 つの言語と自動が開く。選んでいる言語に印。
+   閉じているときは、行の区切り線を今までどおりにする（一覧が群のいちばん後ろなら、言語の行を最後の行とみなす。
+   上の区切り線の規則の :has(…)）。開いたときは、一覧の最後の行の下にも、群が続くなら線を引く */
+.langlist .toggle{padding-left:28px;font-weight:500}
+.langlist .toggle .chev{color:var(--paper)}
+.group .langlist:not(:last-child) .toggle:last-child::after{content:"";position:absolute;left:14px;right:14px;
+ bottom:0;height:1px;background:var(--edge)}
+.group .toggle:not(:last-child):not(:has(+ .langlist[hidden]:last-child))::after{content:"";position:absolute;left:14px;right:14px;
  bottom:0;height:1px;background:var(--edge)}
 #dsetbody{flex:0 1 auto;min-height:0;overflow-y:auto}
 /* 言語の行（D0.36）は、スイッチの行と同じまとまりに並ぶので、値の行の高さをスイッチ（25px）にそろえ、4 行とも 53px にする */
@@ -674,7 +681,8 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
       <button class="toggle" id="t-dark"><span data-i18n="daily.set_dark"></span><span class="sw"></span></button>
       <button class="toggle" id="t-sfx"><span data-i18n="daily.set_sfx"></span><span class="sw"></span></button>
       <button class="toggle" id="t-fx"><span data-i18n="daily.set_fx"></span><span class="sw"></span></button>
-      <button class="toggle" id="t-lang"><span data-i18n="daily.set_lang"></span><span class="tv" id="t-lang-v"></span></button>
+      <button class="toggle" id="t-lang" aria-expanded="false" aria-controls="t-lang-list"><span data-i18n="daily.set_lang"></span><span class="tv" id="t-lang-v"></span></button>
+      <div id="t-lang-list" class="langlist" hidden></div>
     </div><div class="group" id="t-move-g">
       <button class="toggle" id="t-move"><span data-i18n="daily.set_move"></span><span class="tv" aria-hidden="true">›</span></button>
     </div></div>
@@ -718,7 +726,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.22";
+const DAILY_VERSION="1.23";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -776,6 +784,7 @@ en:{
 }};
 const STR_DAILY={ja:{
   "daily.page_title":"Make10 デイリー",
+  "daily.page_desc":"4 つの数字を順番どおりに使って 10 を作る。毎日 1 問。",
   "daily.top_date_html":"<b>#{no}</b><span>　{md}（{wd}）</span>",
   "daily.nopuzzle":"問題がありません",
   "daily.testmode":"テスト表示（記録しません）",
@@ -865,6 +874,10 @@ const STR_DAILY={ja:{
   "daily.lang_auto_now":"{auto}（{lang}）",
   "daily.lang_ja":"日本語",
   "daily.lang_en":"English",
+  "daily.lang_es":"Español",
+  "daily.lang_pt_br":"Português (Brasil)",
+  "daily.lang_de":"Deutsch",
+  "daily.lang_fr":"Français",
   // 別の端末へ移す（D0.37。10-1）
   "daily.set_move":"データ移行",
   "daily.move_title":"データ移行",
@@ -889,6 +902,7 @@ const STR_DAILY={ja:{
 },
 en:{
   "daily.page_title":"Make10 Daily",
+  "daily.page_desc":"Use four digits, in order, to make 10. A new puzzle every day.",
   "daily.top_date_html":"<b>#{no}</b><span> · {wd}, {md}</span>",
   "daily.nopuzzle":"No puzzle today",
   "daily.testmode":"Test mode (not saved)",
@@ -978,6 +992,10 @@ en:{
   "daily.lang_auto_now":"{auto} ({lang})",
   "daily.lang_ja":"日本語",
   "daily.lang_en":"English",
+  "daily.lang_es":"Español",
+  "daily.lang_pt_br":"Português (Brasil)",
+  "daily.lang_de":"Deutsch",
+  "daily.lang_fr":"Français",
   "daily.set_move":"Transfer data",
   "daily.move_title":"Transfer data",
   "daily.move_intro":"Move your play history and settings to another device.",
@@ -999,17 +1017,28 @@ en:{
   "daily.move_busy":"Too many tries. Please wait a minute",
   "daily.move_net":"Couldn't connect. Please try again later"
 }};
-const LANGS=["ja","en"];
-const LANG_URL=(()=>{try{const q=new URLSearchParams(location.search).get("lang");
-  return LANGS.includes(q)?q:null}catch(e){return null}})();
+const LANGS=["ja","en","es","pt-BR","de","fr"];
+/* 言語の札（"pt-br"・"es-MX"・"PT" など）を、辞書の言語に当てる（11.27・D1.23）。札の頭（- の前）が同じなら当てる
+   （es-* は es、pt-* は pt-BR、de-* は de、fr-* は fr）。当たらなければ null */
+function langOf(x){
+  const s=String(x||"").toLowerCase();
+  for(const l of LANGS){const p=l.split("-")[0].toLowerCase();if(s===l.toLowerCase()||s===p||s.startsWith(p+"-"))return l}
+  return null;
+}
+const LANG_URL=(()=>{try{return langOf(new URLSearchParams(location.search).get("lang"))}catch(e){return null}})();
 let LANG="ja";
 let STR={...STR_CORE.ja,...STR_DAILY.ja};
 let PLURAL=new Intl.PluralRules(LANG);
 function pickLang(){
   if(LANG_URL)return LANG_URL;
   if(LANGS.includes(G.lang))return G.lang;
-  // 自動: 端末の言語が ja で始まれば日本語、それ以外は英語
-  return (navigator.language||"").toLowerCase().startsWith("ja")?"ja":"en";
+  return navLang();
+}
+/* 自動のときの言語（11.27・D1.23）。端末の言語の並び（navigator.languages）の先頭から、辞書にある言語を探す。無ければ英語 */
+function navLang(){
+  const navs=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language];
+  for(const x of navs){const l=langOf(x);if(l)return l}
+  return "en";
 }
 function t(key,vars){
   let s=STR[key];
@@ -2976,7 +3005,7 @@ $("clear").onclick=clearPress;
 const HINT_ROW={btnW:32,btnH:48,gap:2,icW:20,digitW:6.25,font:12.5,padX:2,border:1};
 const HINT_GLYPH={"0":502,"1":409,"2":449,"3":482,"4":494,"5":470,"6":496,"7":416,"8":508,"9":479,
   "+":851,"−":851,"×":851,"÷":851,"^":542,"!":293,"(":378,")":378," ":280};
-const HINT_TEXT={lv:23.83,labelEm:{ja:4,en:3.61},labelGap:{ja:0,en:6},slack:6};
+const HINT_TEXT={lv:23.83,labelEm:{ja:4,en:3.61,es:3.61,"pt-BR":3.61,de:3.61,fr:3.61},labelGap:{ja:0,en:6,es:6,"pt-BR":6,de:6,fr:6},slack:6};
 function hintExprW(s){
   let w=0;
   for(const c of s)w+=HINT_GLYPH[c]||HINT_GLYPH["×"];   // 表に無い文字は広いほうで見積もる
@@ -3030,7 +3059,7 @@ const DAILY_NO=(()=>{const s=parseYmd(DAILY_START);
 const PUZZLE=DAILY_NO>=1&&DAILY_NO<=DAILY_DAYS.length?DAILY_DAYS[DAILY_NO-1]:null;
 
 /* 月日と曜日は Intl で言語ごとに整え、並びと括弧は辞書の文が持つ（DAILY-SPEC 16-3）*/
-const DATE_FMT={ja:{month:"long",day:"numeric"},en:{month:"short",day:"numeric"}};
+const DATE_FMT={ja:{month:"long",day:"numeric"},en:{month:"short",day:"numeric"},es:{month:"short",day:"numeric"},"pt-BR":{month:"short",day:"numeric"},de:{month:"short",day:"numeric"},fr:{month:"short",day:"numeric"}};
 function drawTop(){
   if(!PUZZLE)return;
   const day=new Date(TODAY.y,TODAY.m-1,TODAY.d,12);
@@ -3044,11 +3073,15 @@ function drawTop(){
 /* 言語を当てる（除外の一覧。本編は STR_APP を重ね、本編だけの画面を引き直す）*/
 function applyLang(){
   LANG=pickLang();
-  STR={...STR_CORE.ja,...STR_DAILY.ja,...STR_CORE[LANG],...STR_DAILY[LANG]};
+  // 訳の無いキーは英語で出す（D1.23。日本語のときだけ日本語に重ねない）。英語にも無ければ日本語
+  STR={...STR_CORE.ja,...STR_DAILY.ja,...(LANG==="ja"?{}:{...STR_CORE.en,...STR_DAILY.en}),...STR_CORE[LANG],...STR_DAILY[LANG]};
   PLURAL=new Intl.PluralRules(LANG);
   document.documentElement.lang=LANG;
   document.documentElement.style.setProperty("--hintLabelGap",HINT_TEXT.labelGap[LANG]+"px");
   applyI18n();
+  // 説明（検索。D1.23）は言語に合わせる。プライバシーポリシーは日本語と英語だけなので、日本語のほかは英語の節へ
+  document.querySelector('meta[name="description"]').content=t("daily.page_desc");
+  $("dprivacy").href=LANG==="ja"?"../privacy/":"../privacy/#en";
   $("dver").textContent=t("daily.version",{v:DAILY_VERSION});
   drawTop();
 }
@@ -3259,7 +3292,7 @@ function showResult(redraw){
 /* 全解答の箱（本編 7.1 と同じ見せ方: 1 本ずつ・下に k/N・押すと次へ）。
    解いた後は「解答例：」で全部、ギブアップの後は「別解：」で 2 本目から（無ければ箱を出さない）*/
 let solAt=0;
-const SOL_LABEL_EM={example:HINT_TEXT.labelEm,other:{ja:3,en:6.73}};   // ラベルの幅（em）。日本語は「別解：」の 3 字（11.16・D1.16。前は「ほかの解き方：」の 7）。英語は実測（Other solutions は 84.11px）
+const SOL_LABEL_EM={example:HINT_TEXT.labelEm,other:{ja:3,en:6.73,es:6.73,"pt-BR":6.73,de:6.73,fr:6.73}};   // ラベルの幅（em）。日本語は「別解：」の 3 字（11.16・D1.16。前は「ほかの解き方：」の 7）。英語は実測（Other solutions は 84.11px）
 /* 箱の式の縮小率。本編の hintExprScale() と同じ決め方だが、使える幅はデイリーの箱で数える
    （デイリーの箱には ‹ › × と段階表示が無い）。式の幅は本編の hintExprW()（文字ごとの幅の表）*/
 function dailySolScale(ex,other){
@@ -3755,10 +3788,23 @@ function drawSet(){
   for(const k of ["easy","tap","dark","sfx","fx"]){
     $("t-"+k).classList.toggle("on",!!DATA.set[k]);$("t-"+k).setAttribute("aria-pressed",DATA.set[k]?"true":"false");
   }
-  // 言語の名前は、どの言語のときも自分の言葉（日本語 / English）。自動は、今どちらになっているかを括弧で出す（本編 7.7 と同じ）
-  const names={ja:t("daily.lang_ja"),en:t("daily.lang_en")};
-  $("t-lang-v").textContent=DATA.set.lang==="auto"
-    ?t("daily.lang_auto_now",{auto:t("daily.lang_auto"),lang:names[LANG]}):names[DATA.set.lang];
+  // 言語の名前は、どの言語のときもその言語自身の言葉。自動は、今どの言語になっているかを括弧で出す（本編 7.7・11.27 と同じ）
+  const names={ja:t("daily.lang_ja"),en:t("daily.lang_en"),es:t("daily.lang_es"),"pt-BR":t("daily.lang_pt_br"),
+    de:t("daily.lang_de"),fr:t("daily.lang_fr")};
+  const cur=DATA.set.lang;
+  $("t-lang-v").textContent=cur==="auto"?t("daily.lang_auto_now",{auto:t("daily.lang_auto"),lang:names[LANG]}):names[cur];
+  // 一覧（D1.23）。自動の行は、端末の言語なら何になるかを括弧で出す
+  $("t-lang-list").innerHTML=["auto",...LANGS].map(v=>'<button class="toggle" id="t-lang-'+v+'" data-lang="'+v+'" aria-pressed="'+(cur===v)+'">'
+    +'<span></span>'+(cur===v?'<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>':"")+"</button>").join("");
+  for(const b of $("t-lang-list").children){const v=b.dataset.lang;
+    b.firstChild.textContent=v==="auto"?t("daily.lang_auto_now",{auto:t("daily.lang_auto"),lang:names[navLang()]}):names[v];
+    b.setAttribute("lang",v==="auto"?LANG:v);
+    b.onclick=()=>chooseLang(v)}
+}
+/* 言語の一覧を開く・閉じる（D1.23）。open を省くと、今と逆にする */
+function langListD(open){
+  const l=$("t-lang-list");if(open===undefined)open=l.hidden;
+  l.hidden=!open;$("t-lang").setAttribute("aria-expanded",open?"true":"false");
 }
 /* スイッチを切り替える。タップ配置をやめたときは、選んでいた記号を放して枠を閉じる
    （ドラッグの操作に、選んだままの記号が残らないように）。盤は、その場で描き直す */
@@ -3778,16 +3824,15 @@ $("t-sfx").onclick=()=>toggleSet("sfx");
 $("t-fx").onclick=()=>toggleSet("fx");
 /* 言語を回す（D0.36）。辞書を当て直し、JS が後から書いた文（上のバー・読み出し行・ヒントの箱・丸ボタンの読み上げ・
    結果の並び・みんなの結果・設定の行）も引き直す。統計・カレンダーは開くたびに描くので、ここでは描かない */
-function cycleLang(){            // 本編の $("t-lang").onclick=()=>{ と 1 行目が同じ文にならないよう、名前を付けた関数にする
-  const order=["auto",...LANGS];
-  DATA.set.lang=order[(order.indexOf(DATA.set.lang)+1)%order.length];
+function chooseLang(v){         // D1.23 で一覧から選ぶ形にした（D0.36〜D1.22 は押すたびに 自動 → 日本語 → English と回す cycleLang()）
+  DATA.set.lang=v;langListD(false);
   saveDaily();applySet();applyLang();drawSet();
   if(!PUZZLE)return;
   render();drawHintBtn();
   if(hintShown!==null)hintBox(hintShown);
   if(dayRecord())showResult(false);
 }
-$("t-lang").onclick=cycleLang;
+$("t-lang").onclick=()=>langListD();
 $("dset").onclick=()=>{drawSet();popShow("dsetsheet")};
 $("dset-close").onclick=()=>popHide();
 
