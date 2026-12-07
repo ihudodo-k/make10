@@ -1863,6 +1863,7 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
   行の数は日本語と同じ。感嘆の ! と ¡ を入れない。いちばん長い値（`#99999`・`59:59:59`・`100%`）と URL を足しても、X の数え方で 280 字の内
   （ケース `lang` が 5 つの共有の文で見る）
 - **みんなの結果の見出し（`daily.agg_rate`）は短い語**（D1.25）: `Aciertos`・`Acertos`・`Gelöst`・`Réussite`。`#aggbox .ac` の枠 68px に 1 行で収める（D1.24 の `Tasa de acierto` 78px・`Taxa de acerto` 75px・`Lösungsquote` 71px・`Taux de réussite` 84px は、どの画面の大きさでも隣の見出しにかかっていた）。折り返す形にしないのは、言語によって箱の高さが変わり、`layoutResult()` の詰め方が変わるため。日本語と英語は変えていない。ケース `lang` が、6 つの言語で見本の数字（`agg=demo`）を出し、枠からはみ出さないこと（`scrollWidth` ≤ `clientWidth`）と 2 つの見出しが重ならないことを見る
+- 統計の最長（`daily.stats_max`）の pt-BR は `Recorde`（D1.25。`Melhor sequência` は 320×568 で枠 84px に 88px ではみ出した）
 - プライバシーポリシーは日本語と英語だけ（17-6）。4 つの言語では英語の節 `../privacy/#en` へつなぐ（D1.23）
 - 日付は本編と同じ `DATE_FMT`（`#43 · lun, 7 dic` など）。結果の 3 列のヒントの回数は、英語と同じく単位を出さない（`daily.unit_times` は空）
 - 画面の確かめは `qa/visual.py --langs es,pt-BR,de,fr`（白とダークモード・320×568〜1440×900）

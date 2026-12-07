@@ -63,6 +63,7 @@
 | 正解率（みんなの結果の見出し） | Solve rate | Aciertos | Acertos | Gelöst | Réussite | 数字（`62%`）の下の 68px の枠に 1 行で収める。「Tasa de acierto」などは 71〜84px ではみ出したので、数字と組んで読める短い語にした（11.29・D1.25）。共有の文の中の言い方（tasa de acierto など）はそのまま |
 | 未達成（遊ばなかった日） | Missed | Sin jugar | Perdido | Verpasst | Manqué | |
 | 連続日数 | Streak | Racha | Sequência | Serie | Série | |
+| 最長（連続日数の最長） | Max streak | Mejor racha | Recorde | Längste Serie | Meilleure série | pt-BR は 11.29 で「Melhor sequência」から短くした（320×568 の統計の枠 84px に 88px ではみ出した。隣の「Sequência」と並ぶので「Recorde」で通じる） |
 | 共有 | Share | Compartir | Compartilhar | Teilen | Partager | |
 | 設定 | Settings | Ajustes | Configurações | Einstellungen | Paramètres | Android の設定の画面の呼び名に合わせた |
 | 遊び方 | How to play | Cómo jugar | Como jogar | Anleitung | Comment jouer | de の Spielanleitung は長いので Anleitung |
