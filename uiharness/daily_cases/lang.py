@@ -101,6 +101,16 @@ def forms(v):
     return list(v.values()) if isinstance(v, dict) else [v]
 
 
+# 枠の中の字が枠からはみ出していない（overflow が visible で切れなくても、scrollWidth が clientWidth より大きくない）。
+# 字を持つ・見えているブロックの箱だけ。画面の読み上げ用に見えなくしている文（.btnlabel）は除く（2026-12-08）
+FIT = r"""((root)=>{const out=[];for(const e of (root||document.body).querySelectorAll('*')){
+  if(e.closest('.btnlabel,.hide,[hidden],svg'))continue;
+  if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;
+  const s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden')continue;
+  if(e.clientWidth>2&&e.scrollWidth>e.clientWidth+1)out.push(e.textContent.trim().slice(0,30)+' '+e.scrollWidth+'>'+e.clientWidth)}
+  return out})(%s)"""
+
+
 def run(ui):
     start, rows = dui.page_data()
     day = lambda n: start + datetime.timedelta(days=n - 1)          # noqa: E731
@@ -456,4 +466,17 @@ def run(ui):
     click("dstats")
     ui.check("英語: 0 のときは 0 days",
              ui.ev("[...document.querySelectorAll('#statlist .stat .sv')].map(e=>e.textContent)").__getitem__(0), "0days")
+
+    # ══ 6 つの言語: みんなの結果（見本の数字）・結果・設定の字が枠からはみ出さない（2026-12-08。見出しの枠は 68px）══
+    for lg in ("ja", "en", "es", "pt-BR", "de", "fr"):
+        ui.open(date=start.isoformat(), lang=lg, extra="&agg=demo")
+        ui.solve(rows[0]["sol"], wait=0.9)
+        ui.check("%s: みんなの結果が数字の形で出て、見出しは 2 つ" % lg,
+                 ui.ev("document.querySelectorAll('#aggbox .ac span').length"), 2)
+        ui.check("%s: みんなの結果と解いた後の画面の字が、枠からはみ出さない" % lg, ui.ev(FIT % "null"), [])
+        ui.check("%s: みんなの結果の 2 つの見出しが、横に重ならない" % lg, ui.ev(
+            "(()=>{const [a,b]=[...document.querySelectorAll('#aggbox .ac span')].map(e=>{const r=document.createRange();"
+            "r.selectNodeContents(e);return r.getBoundingClientRect()});return a.right<=b.left})()"), True)
+        click("dset")
+        ui.check("%s: 設定の字が枠からはみ出さない" % lg, ui.ev(FIT % "document.getElementById('dsetsheet')"), [])
     ui.check_no_errors()

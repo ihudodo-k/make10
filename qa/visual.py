@@ -44,6 +44,10 @@ CHECK = r"""((isPlay)=>{const W=innerWidth,H=innerHeight,out=[];
     const s=getComputedStyle(e);
     if((s.overflowX!=='visible'||s.textOverflow==='ellipsis')&&e.scrollWidth>e.clientWidth+1&&e.clientWidth>2)
       out.push(['字が切れる',path(e),e.textContent.trim().slice(0,30),e.scrollWidth,e.clientWidth]);
+    // 枠の外へ字がはみ出す（overflow が visible で切れないが、隣にかかる。2026-12-08。みんなの結果の見出し 68px）。
+    // ブロックの箱だけ（インラインは clientWidth が 0）。画面の読み上げ用に見えなくしている文（.btnlabel）は除く
+    else if(s.overflowX==='visible'&&!e.closest('.btnlabel')&&e.scrollWidth>e.clientWidth+1&&e.clientWidth>2)
+      out.push(['字が枠からはみ出す',path(e),e.textContent.trim().slice(0,30),e.scrollWidth,e.clientWidth]);
     // 親が隠している（overflow hidden の祖先の箱から出る）
     for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){const t=getComputedStyle(a);
       if(t.overflowX==='hidden'||t.overflowX==='clip'||t.overflow==='hidden'){const q=a.getBoundingClientRect();
@@ -85,6 +89,9 @@ def main_screens(p):
         ("設定", False, "go('settings')"),
         ("デイリー", True, "go('home');document.getElementById('m-daily').click()"),
         ("デイリーを解いた後", True, "go('home');document.getElementById('m-daily').click();setTimeout(()=>__solve(),80)"),
+        # みんなの結果（30 件以上の数字の形）。集計のサーバーには届かないので、Web の見本と同じ数字を入れて描く（2026-12-08）
+        ("デイリーを解いた後（みんなの結果）", True, "go('home');document.getElementById('m-daily').click();"
+         "setTimeout(()=>{__solve();setTimeout(()=>{aggData={s:412,g:96,s0:268,b:[38,121,147,82,24]};drawAgg();dlyLayout()},900)},80)"),
         ("デイリーのギブアップ確認", True, "go('home');document.getElementById('m-daily').click();setTimeout(()=>document.getElementById('dgiveup').click(),80)"),
         ("デイリーのギブアップ後", True, "go('home');document.getElementById('m-daily').click();setTimeout(()=>dlyGiveUp(),80)"),
         ("デイリーの統計（カレンダー）", False, "go('dailystats')"),
@@ -96,6 +103,7 @@ def web_screens():
     return [
         ("問題", True, ""),
         ("正解の後", True, "__p(PUZZLE.sol)"),
+        ("正解の後（みんなの結果）", True, "__p(PUZZLE.sol);setTimeout(()=>{aggData=AGG_DEMO.demo;drawAgg();layoutResult()},900)"),
         ("ギブアップ確認", True, "document.getElementById('dgiveup').click()"),
         ("ギブアップ後", True, "giveUp()"),
         ("ヒント（もらう前）", True, "pressHint()"),
@@ -128,7 +136,7 @@ def run_all(rep, chrome, murl, durl, sizes, fonts, langs=("ja", "en")):
                     m.open(None, None, query="?lang=" + lang)
                     m.ev("G.hconf=false;" + ("" if name != "ヒントの確認" else ""))
                     m.ev(js)
-                    time.sleep(1.6 if "解いた" in name or "正解" in name else 0.5)
+                    time.sleep((2.4 if "みんな" in name else 1.6) if "解いた" in name or "正解" in name else 0.5)
                     if fk != 1:
                         m.ev(FONT % fk)
                         time.sleep(0.3)
@@ -144,7 +152,7 @@ def run_all(rep, chrome, murl, durl, sizes, fonts, langs=("ja", "en")):
                         store = json.dumps({"v": 1, "days": {}, "cur": None, "set": {"easy": 0, "tap": 0, "dark": dark, "sfx": 1, "fx": 1, "lang": lang}})
                         d.open(None, store, query="")
                         d.ev(js)
-                        time.sleep(1.8 if ("正解" in name or "統計" in name) else 0.5)
+                        time.sleep((2.4 if "みんな" in name else 1.8) if ("正解" in name or "統計" in name) else 0.5)
                         if fk != 1:
                             d.ev(FONT % fk)
                             time.sleep(0.3)

@@ -60,6 +60,7 @@
 | 別解 | Other solutions | Otras soluciones | Outras soluções | Weitere Lösungen | Autres solutions | |
 | 解答例 | Solution | Solución | Solução | Lösung | Solution | |
 | 正解（解いた） | Solved | Resuelto | Resolvido | Gelöst | Résolu | 正解の「10」の下には字を出さない（11.17） |
+| 正解率（みんなの結果の見出し） | Solve rate | Aciertos | Acertos | Gelöst | Réussite | 数字（`62%`）の下の 68px の枠に 1 行で収める。「Tasa de acierto」などは 71〜84px ではみ出したので、数字と組んで読める短い語にした（11.29・D1.25）。共有の文の中の言い方（tasa de acierto など）はそのまま |
 | 未達成（遊ばなかった日） | Missed | Sin jugar | Perdido | Verpasst | Manqué | |
 | 連続日数 | Streak | Racha | Sequência | Serie | Série | |
 | 共有 | Share | Compartir | Compartilhar | Teilen | Partager | |
@@ -79,7 +80,7 @@
 | 効果音 | Sound effects | Efectos de sonido | Efeitos sonoros | Soundeffekte | Effets sonores | |
 | 振動 | Vibration | Vibración | Vibração | Vibration | Vibration | |
 | 正解の演出 | Solve animation | Animación al resolver | Animação ao resolver | Lösungsanimation | Animation de réussite | |
-| ヒント前の確認 | Confirm before hints | Confirmar antes de una pista | Confirmar antes da dica | Vor Tipps nachfragen | Confirmer avant un indice | |
+| ヒント前の確認 | Confirm before hints | Confirmar antes de una pista | Confirmar antes da dica | Tipp bestätigen | Confirmer avant un indice | de は 11.29 で「Vor Tipps nachfragen」から短くした（スイッチの名前として、するかどうかが分かる形） |
 | 進捗をリセット | Reset progress | Restablecer progreso | Redefinir progresso | Fortschritt zurücksetzen | Réinitialiser la progression | |
 | 段階（ヒントの 1〜3） | step | paso | etapa | Stufe | étape | |
 | ダークモード（Web） | Dark mode | Modo oscuro | Modo escuro | Dunkelmodus | Mode sombre | |

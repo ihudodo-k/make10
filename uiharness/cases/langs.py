@@ -21,6 +21,16 @@ NAME = "4 つの言語の画面"
 LANGS4 = ["es", "pt-BR", "de", "fr"]
 
 
+# 枠の中の字が枠からはみ出していない（overflow が visible で切れなくても、scrollWidth が clientWidth より大きくない）。
+# 字を持つ・見えているブロックの箱だけ。画面の読み上げ用に見えなくしている文（.btnlabel）は除く（2026-12-08）
+FIT = r"""((root)=>{const out=[];for(const e of (root||document.body).querySelectorAll('*')){
+  if(e.closest('.btnlabel,.hide,[hidden],svg'))continue;
+  if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;
+  const s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden')continue;
+  if(e.clientWidth>2&&e.scrollWidth>e.clientWidth+1)out.push(e.textContent.trim().slice(0,30)+' '+e.scrollWidth+'>'+e.clientWidth)}
+  return out})(%s)"""
+
+
 def run(ui):
     sizes = [None] if ui.viewport == "normal" else [None, (360, 640), (320, 568)]
     for size in sizes:
@@ -127,6 +137,21 @@ def run(ui):
                   "v.md===new Intl.DateTimeFormat(LANG,DATE_FMT[LANG]).format(x),__tx($('pday'))[2]]})()")
         ui.check("本編の中のデイリー（%s）: 上の段の曜日と月日は Intl のその言語の形・日本語の字が無い・1 行" % lg,
                  [bool(re.search("[぀-ヿ㐀-鿿（）　]", r[0]))] + r[1:], [False, True, True, 1])
+
+    # ── 6 つの言語: 本編の中のデイリーのみんなの結果・ホーム・設定・統計の字が枠からはみ出さない（2026-12-08）
+    for lg in ["ja", "en"] + LANGS4:
+        ui.open(lang=lg)
+        ui.click("m-daily")
+        time.sleep(0.3)
+        ui.ev("__solve()")
+        time.sleep(1.0)
+        ui.ev("aggData={s:412,g:96,s0:268,b:[38,121,147,82,24]};drawAgg();dlyLayout()")
+        ui.check("本編の中のデイリー（%s）: みんなの結果（数字の形）と解いた後の字が、枠からはみ出さない" % lg,
+                 [ui.ev("document.querySelectorAll('#aggbox .ac span').length"), ui.ev(FIT % "null")], [2, []])
+        for scr in ("home", "settings", "stats"):
+            ui.ev("go(%s)" % json.dumps(scr))
+            time.sleep(0.3)
+            ui.check("%s（%s）: 字が枠からはみ出さない" % (scr, lg), ui.ev(FIT % "null"), [])
 
     # ── 共有の文（この問題を共有）
     for lg in LANGS4:
