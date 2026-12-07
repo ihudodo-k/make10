@@ -18,7 +18,7 @@ from storage_fuzz import Page, SAVE_KEY, DKEY
 
 CANDS = r"""(()=>{const out=[];const W=innerWidth,H=innerHeight;
   for(const e of document.querySelectorAll('button,[role=button],.mi,.row,.tok,.chip,#eq,.tray *,a,input[type=checkbox],label,.sw,.day,.cal *,.gub,#title,h1')){
-    if(e.closest('a[href^="http"]')||e.matches('a[href^="http"],a[href^="mailto"]'))continue;
+    if(e.closest('a[href^="http"],a[target=_blank]')||e.matches('a[href^="http"],a[href^="mailto"],a[target=_blank]'))continue;   // ページの外へ出るリンクは押さない（新しいタブが前に出ると、元のタブへの入力が返事をしなくなる）
     const r=e.getBoundingClientRect();if(r.width<4||r.height<4)continue;
     const x=r.left+r.width/2,y=r.top+r.height/2;if(x<0||y<0||x>W||y>H)continue;
     const top=document.elementFromPoint(x,y);if(!top||!(top===e||e.contains(top)))continue;
@@ -31,6 +31,19 @@ STATE = r"""(()=>{const o={};try{o.err=(window.__ERRS||['ページが壊れた']
   try{const k=%s;const v=localStorage.getItem(k);o.saveOk=v===null||!!JSON.parse(v);o.saveLen=v?v.length:0}catch(e){o.saveOk='EXC '+e.message}
   if(typeof G==='object'){o.hs=G.hintStock}
   }catch(e){o.exc=e.message}return o})()"""
+
+
+def own_tab(chrome):
+    """ほかのタブ（ページが開いたもの）を閉じ、自分のタブを前に出す。
+    後ろに回ったタブは、入力（Input.dispatch…）が返事をせず 60 秒で切れ、タイマーも間引かれる（2026-12-07。プライバシーポリシーのリンクで起きた）"""
+    me = chrome.ws.call("Target.getTargetInfo")["targetInfo"]["targetId"]
+    n = 0
+    for t in chrome.ws.call("Target.getTargets")["targetInfos"]:
+        if t["type"] == "page" and t["targetId"] != me:
+            chrome.ws.call("Target.closeTarget", {"targetId": t["targetId"]})
+            n += 1
+    chrome.ws.call("Page.bringToFront")
+    return n
 
 
 class Monkey:
@@ -116,7 +129,9 @@ class Monkey:
                 return "連打 %s" % name
             return "なし"
         if r < 0.94:
-            self.c.ev("history.length>1&&Math.random()<0.3?history.back():0")
+            # 戻る（Android の戻る）。同じページの履歴を 1 つ足してから戻るので、ページの外（最初の about:blank や開き直す前のページ）へは出ず、
+            # ページの popstate だけが動く（2026-12-07。外へ出ると、遅れて動く移動の最中に読んで「navigated or closed」になり、about:blank で保存が読めなかった）
+            self.c.ev("Math.random()<0.3?(history.pushState(history.state,''),history.back()):0")
             return "戻る"
         if r < 0.97:
             self.c.metrics(self.rng.choice([320, 360, 390, 430, 768, 1440]), self.rng.choice([568, 640, 690, 844, 900, 1024]))
@@ -143,6 +158,7 @@ class Monkey:
 
 
 def run_page(rep, chrome, url, key, label, steps, seed):
+    own_tab(chrome)
     p = Page(chrome, url)
     p.open(None, None, query="" if "/daily/" in url else "?lang=ja")
     if "/daily/" not in url:
@@ -160,13 +176,20 @@ def run_page(rep, chrome, url, key, label, steps, seed):
         except Exception as e:                               # noqa: BLE001
             k = "例外 " + str(e)[:80]
             if "JS 例外" not in str(e):
-                bad.append((i, "道具の例外", str(e)[:200]))
+                bad.append((i, "道具の例外", str(e)[:200], m.log[-4:]))
                 # 読み直して続ける
                 p.open(None, None, query="" if "/daily/" in url else "?lang=ja")
                 continue
+        if k.startswith("戻る"):
+            time.sleep(0.2)
+            if not str(chrome.ev("location.href")).startswith("http"):   # 念のため。ページの外へ出ていたら開き直す
+                p.open(None, None, query="" if "/daily/" in url else "?lang=ja")
+                k = "戻る 外へ出たので開き直した"
         kinds[k.split(" ")[0]] = kinds.get(k.split(" ")[0], 0) + 1
         m.log.append(k)
         if i % 50 == 49:
+            if own_tab(chrome):
+                bad.append((i, "道具: ほかのタブが開いていた（閉じて続けた）", m.log[-6:]))
             s = m.check(i)
             if s.get("freeze"):
                 bad.append((i, "固まった（5 秒返事なし）", m.log[-5:]))
@@ -179,7 +202,7 @@ def run_page(rep, chrome, url, key, label, steps, seed):
             if s.get("digits") is not None and s.get("digits") != s.get("id"):
                 bad.append((i, "式の数字の並びが問題と違う", s.get("digits"), s.get("id"), m.log[-6:]))
             if s.get("saveOk") is not True:
-                bad.append((i, "保存が読めない", s.get("saveOk")))
+                bad.append((i, "保存が読めない", s.get("saveOk"), aev(chrome, "location.href"), m.log[-6:]))
             if "hs" in s and not (isinstance(s["hs"], int) and s["hs"] >= 0):
                 bad.append((i, "ヒントの残数の形が違う", s["hs"]))
             if len(bad) > 30:
@@ -214,6 +237,7 @@ def heap(chrome):
 
 
 def run_500(rep, chrome, url):
+    own_tab(chrome)
     p = Page(chrome, url)
     p.open(None, None)
     chrome.ws.call("Performance.enable")

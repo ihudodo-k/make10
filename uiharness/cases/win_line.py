@@ -42,6 +42,9 @@ FIRE = r"""(function(){
     requestAnimationFrame(loop)})();
   return scaleFor(tokensWidth())})()"""
 STOP = "(function(){__gl.on=false;return __gl.f})()"
+# 線（#ruleline）の動いているアニメーションの数。画面の数え方（document.getAnimations() の全部）だと、設定から戻ったときの
+# 画面の切り替えの動きも数え、ほかのテストと同時に流して遅いと 0.4 秒後にもまだ残っていて赤になった（2026-12-07。compact で 3）
+LINE_ANIMS = "document.getAnimations().filter(a=>a.effect&&a.effect.target===document.getElementById('ruleline')).length"
 # 線の決まり（計算後の値）と、式の箱との位置の関係
 LINE = r"""(function(){const l=document.getElementById('ruleline'),a=getComputedStyle(l),lr=l.getBoundingClientRect(),
   ex=document.getElementById('expr').getBoundingClientRect();
@@ -168,12 +171,12 @@ def run(ui):
     ui.click("navback")
     time.sleep(0.4)
     ui.check("正解の後に設定を開いて戻っても、線は引き直さない（動いているアニメーションなし・濃さ 0）",
-             ui.ev("[document.getAnimations().length,getComputedStyle(document.getElementById('ruleline')).opacity,"
+             ui.ev("[" + LINE_ANIMS + ",getComputedStyle(document.getElementById('ruleline')).opacity,"
                    "document.getElementById('ruleline').classList.contains('on')]"), [0, "0", False])
     ui.ev("render()")
     time.sleep(0.2)
     ui.check("正解の後に盤を描き直しても（render()）、線は引き直さない",
-             ui.ev("[document.getAnimations().length,getComputedStyle(document.getElementById('ruleline')).opacity,"
+             ui.ev("[" + LINE_ANIMS + ",getComputedStyle(document.getElementById('ruleline')).opacity,"
                    "document.getElementById('ruleline').classList.contains('on')]"), [0, "0", False])
     ui.ev("loadPuzzle(COURSE[1])")
     time.sleep(0.3)

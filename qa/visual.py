@@ -37,7 +37,7 @@ CHECK = r"""((isPlay)=>{const W=innerWidth,H=innerHeight,out=[];
     const r=e.getBoundingClientRect();
     const cx=Math.min(W-1,Math.max(0,r.left+r.width/2)),cy=Math.min(H-1,Math.max(0,r.top+r.height/2)),tp=document.elementFromPoint(cx,cy);
     const onTop=!!tp&&(e.contains(tp)||tp.contains(e));
-    if(onTop)texts.push([e,r]);
+    if(onTop)texts.push([e,r,[...e.getClientRects()].filter(q=>q.width>0&&q.height>0)]);
     if(r.right>W+1||r.left<-1)out.push(['画面の横の外',path(e),e.textContent.trim().slice(0,30),Math.round(r.left),Math.round(r.right)]);
     const s=getComputedStyle(e);
     if((s.overflowX!=='visible'||s.textOverflow==='ellipsis')&&e.scrollWidth>e.clientWidth+1&&e.clientWidth>2)
@@ -48,11 +48,16 @@ CHECK = r"""((isPlay)=>{const W=innerWidth,H=innerHeight,out=[];
         if(r.right>q.right+1||r.left<q.left-1){out.push(['箱からはみ出して切れる',path(e),e.textContent.trim().slice(0,30),Math.round(r.right-q.right),path(a)])}
         break}}
   }
-  for(let i=0;i<texts.length;i++)for(let j=i+1;j<texts.length;j++){const [a,ra]=texts[i],[b,rb]=texts[j];
+  // 重なりは行ごとの箱（getClientRects）で比べる。2 行に折り返したインラインの要素は、外箱（getBoundingClientRect）が 2 行ぶんの幅いっぱいになり、
+  // 隣の字に重なって見えるため（2026-12-07。本編の中のデイリーの「#43 · Mon, Dec 7」が 320px で折り返したとき）
+  for(let i=0;i<texts.length;i++)for(let j=i+1;j<texts.length;j++){const [a,,la]=texts[i],[b,,lb]=texts[j];
     if(a.contains(b)||b.contains(a))continue;
-    const w=Math.min(ra.right,rb.right)-Math.max(ra.left,rb.left),h=Math.min(ra.bottom,rb.bottom)-Math.max(ra.top,rb.top);
-    if(w<=1||h<=1)continue;const m=Math.min(ra.width*ra.height,rb.width*rb.height);
-    if(w*h>m*0.25)out.push(['重なる',path(a)+' / '+path(b),(a.textContent.trim().slice(0,16))+' / '+(b.textContent.trim().slice(0,16)),Math.round(w),Math.round(h)])}
+    let hit=null;
+    for(const ra of la)for(const rb of lb){
+      const w=Math.min(ra.right,rb.right)-Math.max(ra.left,rb.left),h=Math.min(ra.bottom,rb.bottom)-Math.max(ra.top,rb.top);
+      if(w<=1||h<=1)continue;const m=Math.min(ra.width*ra.height,rb.width*rb.height);
+      if(w*h>m*0.25&&!hit)hit=[w,h]}
+    if(hit)out.push(['重なる',path(a)+' / '+path(b),(a.textContent.trim().slice(0,16))+' / '+(b.textContent.trim().slice(0,16)),Math.round(hit[0]),Math.round(hit[1])])}
   if(document.documentElement.scrollWidth>W+1)out.push(['文書が横に動く',document.documentElement.scrollWidth,W]);
   if(isPlay&&document.documentElement.scrollHeight>H+1)out.push(['問題の画面で縦にスクロール',document.documentElement.scrollHeight,H]);
   return out})(%s)"""
