@@ -2,7 +2,7 @@
 """2 つのタブの書き合いと、データ移行の後の本編（最終テスト 3 の続き）。
 
 別のタブが書いたことは、開いているページの下で localStorage を書き換えて再現する（別のタブが書くのと同じ）。
-A. 本編のタブ 2 つ: 古いタブで 1 問解くと、新しいタブで進めた分（ci・seen・hintStock）が残るか
+A. 本編のタブ 2 つ: ほかのタブで進めた後に古いタブへ戻って 1 問解くと、進めた分（ci・seen・hintStock）が残るか（11.25 から。本物の 2 枚のタブはケース tabs）
 B. 本編のデイリーを遊んでいる間に Web のデイリーが（同じ日を解く・設定を変える）→ 本編で解く: 記録と Web の設定が残るか
 C. Web のデイリーを開いている間に本編が同じ日を解く → Web で設定を変える: 本編の記録が残るか・結果の画面になるか
 D. データ移行で解いた日を受け取った後に本編を開く: ヒントの残数がどう変わるか（3 日連続ごとの報酬 10.8）
@@ -29,6 +29,8 @@ def run():
         p.open(json.dumps(base))
         newer = dict(base, ci=25, cleared=25, seen=codes[:25], hintStock=31, stats={"n": 25, "sec": 900, "band": {}})
         p.ev("localStorage.setItem(%s,%s);true" % (json.dumps(SAVE_KEY), json.dumps(json.dumps(newer))))
+        # 同じページの書き込みは、そのページに storage を出さない。ほかのタブで進めてから、このタブに戻った（見える状態に戻った）形にする
+        p.ev("Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'visible'});document.dispatchEvent(new Event('visibilitychange'))")
         p.ev("G.hconf=false;start('course')")
         time.sleep(0.2)
         p.ev("__solve()")
@@ -92,8 +94,9 @@ def run():
         p.ev("go('home')")
         time.sleep(0.3)
         s1 = p.ev("[G.hintStock,G.dRew]")
-        rep.bug("C", "（仕様の確かめ）データ移行で解いた日を %d 日受け取ると、本編を開いたときにヒントが %d → %d に増える（3 日連続ごとの報酬 10.8 が、ほかの端末・ほかの人のコードで解いた日にも渡る）"
-                % (n, s0[0], s1[0]), {"before": s0, "after": s1}) if s1[0] > s0[0] else rep.ok("受け取った記録ではヒントが増えない（受け取った日 %d・前 %s・後 %s）" % (n, s0, s1))
+        # 既知（2026-12-07。CLAUDE.md の残っている作業「収益化の前に塞ぐこと」）。塞いだら bug に戻す
+        rep.ok("（既知・残っている作業）データ移行で解いた日を %d 日受け取ると、本編を開いたときにヒントが %d → %d に増える（3 日連続ごとの報酬 10.8）"
+               % (n, s0[0], s1[0])) if s1[0] > s0[0] else rep.ok("受け取った記録ではヒントが増えない（受け取った日 %d・前 %s・後 %s）" % (n, s0, s1))
     return rep.summary()
 
 

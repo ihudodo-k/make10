@@ -160,9 +160,13 @@ def run(ui):
              [ui.ev("G.devVars.btnRing"), ui.ev("G.devVars.dur"), ui.ev("G.devVars.tenScale"), r3["on"], r3["clear"],
               ui.ev("({...DEV_SEC_DEFAULT,...G.devSecs}).ring"), ui.ev("G.devSecs.basic")],
              [0, 250, 2, False, NONE, 1, 0])
+    ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"btnRing": 1}})
+    ui.ev("start('course')")
+    ui.check("保存してある輪ありは、開き直しても輪あり（開発者）", ui.ev(RING)["on"], True)
+    # 11.26（最終テスト C-2）: 開発者の値は開発者のときだけ。開発者の印が無ければ、保存に輪ありがあっても輪なし
     ui.open({"ci": 0, "cleared": 0, "devVars": {"btnRing": 1}})
     ui.ev("start('course')")
-    ui.check("保存してある輪ありは、開き直しても輪あり", ui.ev(RING)["on"], True)
+    ui.check("開発者でないと、保存に輪ありがあっても輪なし（11.26）", ui.ev(RING)["on"], False)
 
     # ── 5. 囲まない（背景・上のバー・ヒントの箱・設定） ──────────────
     ui.open({"ci": 0, "cleared": 0, "hintStock": 10})

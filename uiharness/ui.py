@@ -24,6 +24,7 @@ addEventListener('unhandledrejection',e=>__ERRS.push('reject: '+e.reason));
 %(nav)s
 try{
   localStorage.removeItem(%(key)s);
+  localStorage.removeItem(%(key)s+".broken");   // 壊れた保存の退避（11.24）も、開くたびに消す
   %(seed)s
 }catch(e){}
 %(daily)s
@@ -99,7 +100,8 @@ class UI:
 
     # ── 開く ───────────────────────────────────────────────
     def open(self, save=None, lang="ja", nav=None, daily=None, keep_daily=False, now=None, agg=None, hconf=False):
-        """保存データを仕込んでから開き直す。save=None なら保存データ無し。
+        """保存データを仕込んでから開き直す。save=None なら保存データ無し。save が文字なら、そのまま入れる（11.24）。
+        壊れた保存の退避（make10.progress.v4.broken）は、開くたびに消す
 
         lang … 表示する言語を ?lang= で固定する（7.6）。**既定は日本語に固定** ―― ケースの期待値は
                日本語の文で書いてあり、headless Chrome の言語（en-US）に左右させないため。
@@ -115,9 +117,10 @@ class UI:
                確認そのものを見るケース（hint_confirm）だけが None で開く"""
         seed = ""
         if save is not None:
+            # 文字なら、そのまま入れる（11.24。途中で切れた JSON など、壊れた保存を入れるため）
             seed = "localStorage.setItem(%s,%s);" % (
                 json.dumps(SAVE_KEY),
-                json.dumps(json.dumps(save, ensure_ascii=False)))
+                json.dumps(save if isinstance(save, str) else json.dumps(save, ensure_ascii=False)))
         dseed = ""
         if daily is not None:
             body = daily if isinstance(daily, str) else json.dumps(daily, ensure_ascii=False)
