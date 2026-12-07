@@ -147,6 +147,10 @@ body{background:var(--ink);
    見出しのほうを詰める。折り返すとヘッダが 3 行になって上側に付けたときの
    視界を無駄に食う */
 #devhead h3{margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 11.26（最終テスト C-5）: 320〜360px で題の「開発者パネル」が省略記号で切れていた。モード（compact ·）と題をそれぞれ
+   折り返さない箱にし、収まらないときだけ 2 行にする（題の途中では折り返さない）。広い画面は今までどおり 1 行 */
+#devhead h3{white-space:normal;overflow:visible;line-height:1.25}
+#devhead h3>span{display:inline-block;white-space:nowrap}
 #devhead>span{flex:0 0 auto;display:flex;gap:6px}
 #devhead button{white-space:nowrap}
 /* たたむと見出しの帯だけになる。トークンを大きくすると式が下がってパネルに
@@ -635,8 +639,13 @@ body.rings #hint::before{border-color:var(--ring)}
    2 段目に小さく「k/N」（何本目 / 本数。1 本だけでも 1/1）。
    式は行の中央のまま動かさず（‹ 3 / 3 解答例：式 › × は 6.8 と同じ位置）、2 段目は行の中（48px）の
    下端に重ねる。箱の高さ 58px は変わらない。
-   k の箱は N の桁数ぶんの固定幅で右寄せ ―― k が 9 → 10 になっても文字が左右に動かない */
-.hintrow .hbody.two{position:relative;align-self:stretch;align-items:center}
+   k の箱は N の桁数ぶんの固定幅で右寄せ ―― k が 9 → 10 になっても文字が左右に動かない
+   11.26・D1.22（最終テスト C-4）: 文字を大きくする設定（1.3 倍）で式と k/N が重なっていた（2 段目を行の下端に重ねているため）。
+   式の上下に k/N と同じ高さの空き（::before・::after。見えない）を置き、縦に並べる。1 倍では式も k/N も 1px も動かない（式は空きの間の真ん中＝行の中央、
+   k/N は今までどおり下端に重ねる）。文字が大きいときは、空きが文字と一緒に伸びて箱の高さが伸びる（重ならない）。
+   空きの字の大きさ .92em は、.hbody の 12.5px（HINT_ROW.font）に対して k/N の 11.5px（HINT_ROW.font を変えたらここも直す） */
+.hintrow .hbody.two{position:relative;align-self:stretch;flex-direction:column;justify-content:center;align-items:safe center}
+.hintrow .hbody.two::before,.hintrow .hbody.two::after{content:"\200b";flex:0 0 auto;font-size:.92em;line-height:1.1;padding-bottom:1px;visibility:hidden}
 .hintrow .hsub{position:absolute;left:0;right:0;bottom:1px;text-align:center;
  font-size:11.5px;line-height:1.1;color:var(--dim);white-space:nowrap;pointer-events:none}
 .hintrow .hsub b{display:inline-block;width:calc(var(--subN)*var(--hintDigitW));
@@ -1061,7 +1070,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
      SCREENS には入れない ―― go() が切り替える「画面」ではなく、どの画面にも
      重なる道具だから。表示は G.dev のときだけ（devPanelShow）-->
 <div id="devpanel" class="hide">
-  <div id="devhead"><h3><span id="dv-mode"></span>開発者パネル</h3>
+  <div id="devhead"><h3><span id="dv-mode"></span><span>開発者パネル</span></h3>
     <span><button id="dv-pos">上へ</button>
     <button id="dv-min">たたむ</button>
     <button id="dv-close">閉じる</button></span></div>
@@ -1201,7 +1210,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.25";
+const APP_VERSION="11.26";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -42231,7 +42240,7 @@ let devSnap={zone:null,expr:null};
    吸着してもしなくても scale は変わらず、ドラッグ中に scale が動くことが無くなる。
    （scale は Δ を予約するだけで、吸着のたびに applyScale/fit を呼び直しはしない） */
 function layoutZones(cls,count){
-  const dv=G.devVars||DEV_DEFAULT;
+  const dv=G.dev&&G.devVars||DEV_DEFAULT;   // 開発者の値は開発者のときだけ（11.26・D1.22。最終テスト C-2）
   const zoneMin=dv.zoneMin;
   const delta=count>0?dv.delta:0;
   const base=ZONE_BASE[cls]*(dv.shrink/100);          // 標準の隙間幅（上限）
@@ -42294,6 +42303,7 @@ function showZones(k){
   layoutZones(cls,count);
 }
 function hideZones(){
+  if(!S)return;                    // 問題をまだ開いていない（11.26・D1.22。最終テスト C-1。設定のタップ配置を問題を開く前に切り替えると、T() が S を読んで止まっていた）
   // 「幅の整合」の退避はここで行う（fit() はプレイ中ほとんど呼ばれないため）。
   // 枠を閉じる直前・問題画面が見えているときだけ。今まだ live な枠の実測幅を
   // .expr 実測から引いて「トークンだけの幅」にする（枠が混じると tokensWidth() と
@@ -42313,7 +42323,7 @@ let DEV_SWAP=40;       // 差し替えに吸着する許容距離（枠とは別
 /* 振動（6.4）。長さは開発者パネルの devVars が持つ（vibPick / vibHover / vibDrop / vibBtn。
    既定値は DEV_DEFAULT）。呼ぶ側はキーの名前で呼び、ミリ秒を直接書かない。
    iPhone のブラウザには navigator.vibrate が無いので ?. で何もしない */
-const buzz=key=>{if(G.vib)navigator.vibrate?.((G.devVars||DEV_DEFAULT)[key])};
+const buzz=key=>{if(G.vib)navigator.vibrate?.((G.dev&&G.devVars||DEV_DEFAULT)[key])};
 /* ═══ 効果音（11.5・D1.9 で試作し、11.6・D1.10 で音を決め、11.11・D1.12 で開発者パネルの節を常設にした。GAME-SPEC 5-7・DESIGN.md 4 章）═══
    ファイルは使わず、Web Audio API で合成する（素材を買わない・外から読まない。端末の中だけで作り、どこへも送らない）。
    音の方向は BRAND.md（知的・落ち着いている）: 短く乾いた音。派手な音・ゲームらしい「ピコーン」・長い余韻は避ける。BGM は無い。
@@ -42998,7 +43008,7 @@ $("reset").onclick=()=>{
 let devN=0,devT=0;
 function devOn(msg){
   G.cleared=Math.max(G.cleared,CHAL_AT);G.dev=true;save();renderHome();
-  applyDevSizes();fit();tenPlace();      // 寸法のスライダー（11.1）の保存値は、開発者のときだけ効く
+  applyDevSizes();applyDevVars();fit();tenPlace();      // 寸法のスライダー（11.1）とほかの開発者の値（11.26）の保存値は、開発者のときだけ効く
   const c=$("m-chal-v");c.textContent=msg;c.style.color="var(--paper)";
 }
 function devCode(raw){
@@ -43115,7 +43125,8 @@ const VIB_KEYS=["vibPick","vibHover","vibDrop","vibBtn"];   // 開発者パネ�
 const DEV_SEC_DEFAULT={tok:1,tray:1,btn:1,basic:1,vib:1,ten:1,ring:1,sfx:1,meas:1,copy:0};   // tok・tray・btn は寸法（11.1）
 
 function applyDevVars(){
-  const dv=G.devVars||DEV_DEFAULT;
+  // 開発者の値は開発者のときだけ（11.26。最終テスト C-2。11.25 までは、開発者の印が無くても保存にある値（10 の倍率・枠・吸着・動きの長さ）が効いていた）
+  const dv=G.dev&&G.devVars||DEV_DEFAULT;
   document.documentElement.style.setProperty("--dur",(dv.dur/1000)+"s");
   document.documentElement.style.setProperty("--hotDur",(dv.hotDur/1000)+"s");
   // shrink / delta / zoneMin は CSS では使わない。layoutZones() が使う
@@ -43128,7 +43139,7 @@ function applyDevVars(){
 }
 /* パネルを上側／下側のどちらに付けるか。式を見たいときは下、トレイを見たいときは上 */
 function applyDevPos(){
-  const top=!!(G.devVars||DEV_DEFAULT).devTop;
+  const top=!!(G.dev&&G.devVars||DEV_DEFAULT).devTop;
   $("devpanel").classList.toggle("dvtop",top);
   $("dv-pos").textContent=top?"下へ":"上へ";
 }
@@ -44397,8 +44408,11 @@ const aggBusy=new Set();                   // 送っている途中の問題番�
 const aggBand=t=>{let i=0;while(i<AGG_BANDS.length&&t>=AGG_BANDS[i])i++;return i};
 const AGG_N_MAX=1e9;
 const aggNum=x=>Number.isInteger(x)&&x>=0&&x<=AGG_N_MAX;
+/* 数どうしも合うこと（D1.22・11.26。最終テスト C-3）: ヒントなしで解いた数は解いた数以下、帯の和は解いた数（サーバーは 1 回の解答で s と帯の 1 つを同時に足す）。
+   合わない返事は使わない（集計が無いときと同じ。「ヒントなし 1000%」のような数を出さない）*/
 const aggOk=(j,no)=>!!j&&j.n===no&&[j.s,j.g,j.s0].every(aggNum)
-  &&Array.isArray(j.b)&&j.b.length===AGG_LABELS.length&&j.b.every(aggNum);
+  &&Array.isArray(j.b)&&j.b.length===AGG_LABELS.length&&j.b.every(aggNum)
+  &&j.s0<=j.s&&j.b.reduce((a,c)=>a+c,0)===j.s;
 function aggFetch(url,opt){
   const c=new AbortController(), tm=setTimeout(()=>c.abort(),AGG_TIMEOUT);
   return fetch(url,{...opt,signal:c.signal}).finally(()=>clearTimeout(tm));
