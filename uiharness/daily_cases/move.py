@@ -175,7 +175,7 @@ def run(ui):
     ui.open(now=at(no), tz=TZ)
     ui.ev("dset.click()")
     ui.check("設定の 5 行目に「データ移行」（スイッチの 4 行とは細い線 1 本で分けた別のまとまり）",
-             ui.ev("(function(){const r=[...dsetbody.querySelectorAll('.toggle')].map(b=>b.id);const g=$('t-move-g');"
+             ui.ev("(function(){const r=[...dsetbody.querySelectorAll('.toggle:not(.langlist .toggle)')].map(b=>b.id);const g=$('t-move-g');"
                    "const l=getComputedStyle(g,'::before'),a=$('t-lang').getBoundingClientRect(),m=$('t-move').getBoundingClientRect();"
                    "return [r,$('t-move').textContent,l.height,l.left,l.right,Math.round(m.top-a.bottom),g.offsetHeight>0]})()"),
              [["t-easy", "t-tap", "t-dark", "t-sfx", "t-fx", "t-lang", "t-move"], "データ移行›", "1px", "14px", "14px", 0, True])

@@ -212,11 +212,14 @@ def run(ui):
            return bad})()"""), [])
     # 10.9: 文の中で感嘆の ！ / ! を使わない（CLAUDE.md・BRAND.md）。階乗の !（4!・12!・( 3! )!・「! は階乗」）は記号なので別 ――
     # 文字（英字・かな・漢字）のすぐ後の ! を感嘆とみなす。数字・) ・! ・空白・行頭・タグの後の ! は記号。全角の ！ はいつも感嘆
-    ui.check("日本語・英語の辞書の文に感嘆の ！ / ! が無い（階乗の ! は別。10.9）", ui.ev(
-        r"""(()=>{const bad=[];for(const d of [STR_CORE,STR_APP])for(const lang of ['ja','en'])for(const [k,v] of Object.entries(d[lang])){
+    ui.check("6 つの言語の辞書の文に感嘆の ！ / ! と、スペイン語の ¡ が無い（階乗の ! は別。10.9・11.28）", ui.ev(
+        r"""(()=>{const bad=[];for(const d of [STR_CORE,STR_APP])for(const lang of LANGS)for(const [k,v] of Object.entries(d[lang]||{})){
              for(const s of (typeof v==='string'?[v]:Object.values(v))){const x=s.replace(/<[^>]*>/g,' ');
-               if(/！/.test(x)||/[A-Za-z぀-ヿ㐀-鿿]!/.test(x))bad.push(lang+':'+k+' '+s)}}
+               if(/[！¡]/.test(x)||/[A-Za-zÀ-ÖØ-öø-ÿŒœ぀-ヿ㐀-鿿]!/.test(x))bad.push(lang+':'+k+' '+s)}}
            return bad})()"""), [])
+    ui.check("感嘆の ! の見分け: 字のすぐ後の ! は、アクセントの付いた字（é!）も拾う（見分けの式の確かめ）", ui.ev(
+        r"""['Résolu!','¡Bien','Fertig!','3! = 6','Was ist !?','12!</b>'].map(s=>/[！¡]/.test(s)||/[A-Za-zÀ-ÖØ-öø-ÿŒœ぀-ヿ㐀-鿿]!/.test(s))"""),
+        [True, True, True, False, False, False])
     ui.check("感嘆の ! の見分けが、階乗の ! を拾わない（式・記号の名前の文が辞書にあり、確かめに掛からない）", ui.ev(
         r"""[STR_CORE,STR_APP].flatMap(d=>['ja','en'].flatMap(l=>Object.values(d[l]).flatMap(v=>typeof v==='string'?[v]:Object.values(v))))
              .filter(s=>s.includes('!')).length>0"""), True)
@@ -256,9 +259,40 @@ def run(ui):
         """(()=>{const bad=[];for(const d of [STR_CORE.en,STR_APP.en])for(const [k,v] of Object.entries(d)){
              const s=typeof v==='string'?v:Object.values(v).join('');if(s.includes('\u3000'))bad.push(k)}
            return bad})()"""), [])
-    ui.check("言語の名前は、どちらの言語でも自分の言葉（日本語 / English）。項目名もどちらも「言語 / Language」", ui.ev(
-        "['settings.lang_ja','settings.lang_en','settings.lang'].map(k=>[STR_APP.ja[k],STR_APP.en[k]])"),
-        [["日本語", "日本語"], ["English", "English"], ["言語 / Language", "言語 / Language"]])
+    ui.check("言語の名前は、どの言語でもその言語自身の言葉。項目名もどれも「言語 / Language」（11.27・11.28）", ui.ev(
+        "['settings.lang_ja','settings.lang_en','settings.lang_es','settings.lang_pt_br','settings.lang_de','settings.lang_fr','settings.lang']"
+        ".map(k=>[...new Set(LANGS.map(l=>STR_APP[l][k]))])"),
+        [["日本語"], ["English"], ["Español"], ["Português (Brasil)"], ["Deutsch"], ["Français"], ["言語 / Language"]])
+    # ── 4 つの言語（11.28）: 英語と同じ決まり（キーが全部ある・印と複数形の形・タグ・全角の空白なし・日本語の字なし）
+    for lg in ("es", "pt-BR", "de", "fr"):
+        ui.check("%s: 辞書のすべてのキーがある（共通の塊・本編だけの塊。余分なキーも無い）" % lg, ui.ev(
+            """[STR_CORE,STR_APP].map(d=>[Object.keys(d.ja).filter(k=>!(k in d[%s])),
+                 Object.keys(d[%s]).filter(k=>!(k in d.ja))])""" % (json.dumps(lg), json.dumps(lg))), [[[], []], [[], []]])
+        ui.check("%s: 文が空のキーが無い・複数形のキーは one と other を持つ（空にしてよいキーは英語と同じものと、統計の問の単位）" % lg, [k for k in ui.ev(
+            """(()=>{const bad=[];for(const d of [STR_CORE,STR_APP])for(const [k,v] of Object.entries(d[%s])){
+                 const j=d.ja[k];
+                 if(typeof j==='object'){if(!v||typeof v!=='object'||typeof v.one!=='string'||!v.one
+                     ||typeof v.other!=='string'||!v.other||Object.keys(v).sort().join()!=='one,other')bad.push(k)}
+                 else if(typeof v!=='string'||!v)bad.push(k)}
+               return bad})()""" % json.dumps(lg)) if k not in EN_EMPTY_OK and k != "unit.puzzle"], [])
+        ui.check("%s: 置き換えの印が日本語と同じ" % lg, ui.ev(
+            """(()=>{const m=s=>[...new Set((s.match(/\{(\w+)\}/g)||[]))].sort().join(),bad=[];
+               for(const d of [STR_CORE,STR_APP])for(const [k,j] of Object.entries(d.ja)){const e=d[%s][k];if(e===undefined)continue;
+                 const want=m(typeof j==='string'?j:Object.values(j).join(' '));
+                 for(const s of (typeof e==='string'?[e]:Object.values(e)))if(m(s)!==want)bad.push(k)}
+               return bad})()""" % json.dumps(lg)), [])
+        ui.check("%s: _html で終わるキーだけがタグを含む・全角の空白が無い・日本語の字が無い（言語の行と言語の名前は別）" % lg, ui.ev(
+            """(()=>{const bad=[];for(const d of [STR_CORE,STR_APP])for(const [k,v] of Object.entries(d[%s])){
+                 const s=typeof v==='string'?v:Object.values(v).join('');
+                 if(/<[a-z]/.test(s)!==/_html$/.test(k)||s.includes('\u3000')
+                    ||(!/^settings\.lang(_ja)?$/.test(k)&&/[぀-ヿ㐀-鿿]/.test(s)))bad.push(k)}
+               return bad})()""" % json.dumps(lg)), [])
+        ui.check("%s: 式と記号の書き方は英語と同じ（<code> の中身が同じ）" % lg, ui.ev(
+            """(()=>{const c=s=>(s.match(/<code>[^<]*<\/code>/g)||[]).join('|'),bad=[];
+               for(const d of [STR_CORE,STR_APP])for(const [k,j] of Object.entries(d.en)){
+                 if(typeof j!=='string'||!d[%s][k])continue;if(c(j)!==c(d[%s][k]))bad.push(k)}
+               return bad})()""" % (json.dumps(lg), json.dumps(lg))), [])
+
 
     # 置き換えの印 {名前} と、呼ぶ側が渡す名前が合っていること（1 つでも違えば印が文字のまま出る）
     marks = ui.ev("""(()=>{const o={};for(const [k,v] of Object.entries(STR)){

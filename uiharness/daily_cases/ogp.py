@@ -161,8 +161,9 @@ def run(ui):
         ui.check("%s: ?date=（テスト表示）では robots の noindex が 1 つだけ付く" % lang, ui.ev(robots), ["noindex"])
         ui.check("%s: 開いた後の題は今までどおり言語に合わせて書き換わる（daily.page_title）" % lang,
                  ui.ev("document.title"), title)
-        ui.check("%s: 開いた後も、説明と canonical は 1 つずつのまま" % lang, ui.ev(seo),
-                 [1, og.get("og:description"), [BASE]])
+        # 説明は D1.23 から言語に合わせる（daily.page_desc）。英語の文は HTML に書いた文（og:description と同じ）のまま
+        ui.check("%s: 開いた後も、説明と canonical は 1 つずつのまま。説明はその言語の文（D1.23。英語は HTML の文と同じ）" % lang, ui.ev(seo),
+                 [1, og.get("og:description") if lang == "en" else ui.ev("STR_DAILY.ja['daily.page_desc']"), [BASE]])
     for lang in ("ja", "en"):
         ui.open(date=None, lang=lang)
         ui.check("%s: ?date= の無いふつうの表示には robots の meta が付かない" % lang, ui.ev(robots), [])

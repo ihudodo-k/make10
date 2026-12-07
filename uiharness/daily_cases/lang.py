@@ -101,6 +101,16 @@ def forms(v):
     return list(v.values()) if isinstance(v, dict) else [v]
 
 
+# 枠の中の字が枠からはみ出していない（overflow が visible で切れなくても、scrollWidth が clientWidth より大きくない）。
+# 字を持つ・見えているブロックの箱だけ。画面の読み上げ用に見えなくしている文（.btnlabel）は除く（2026-12-08）
+FIT = r"""((root)=>{const out=[];for(const e of (root||document.body).querySelectorAll('*')){
+  if(e.closest('.btnlabel,.hide,[hidden],svg'))continue;
+  if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;
+  const s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden')continue;
+  if(e.clientWidth>2&&e.scrollWidth>e.clientWidth+1)out.push(e.textContent.trim().slice(0,30)+' '+e.scrollWidth+'>'+e.clientWidth)}
+  return out})(%s)"""
+
+
 def run(ui):
     start, rows = dui.page_data()
     day = lambda n: start + datetime.timedelta(days=n - 1)          # noqa: E731
@@ -133,6 +143,31 @@ def run(ui):
                  [k for k in en if k not in JP_OK and any(JP.search(x) for x in forms(en[k]))], [])
         ui.check("%s: _html で終わるキーだけがタグを含む" % name,
                  [k for k in both for x in forms(ja[k]) + forms(en[k]) if bool(TAG.search(x)) != k.endswith("_html")], [])
+        # 4 つの言語（D1.24）: 英語と同じ決まり
+        for lg in ("es", "pt-BR", "de", "fr"):
+            o = d.get(lg, {})
+            ui.check("%s（%s）: 日本語と同じキー・同じ印・複数形は one と other・タグ・全角の空白と日本語の字が無い" % (name, lg),
+                     [sorted(set(ja) - set(o)), sorted(set(o) - set(ja)),
+                      [k for k in ja if k in o and sorted(set(MARK.findall(" ".join(forms(ja[k]))))) !=
+                       sorted(set(MARK.findall(" ".join(forms(o[k])))))],
+                      [k for k in ja if k in o and isinstance(ja[k], dict) and
+                       (not isinstance(o[k], dict) or sorted(o[k]) != ["one", "other"])],
+                      [k for k in o for x in forms(o[k]) if bool(TAG.search(x)) != k.endswith("_html")],
+                      [k for k in o if k not in JP_OK and any(JP.search(x) for x in forms(o[k]))]],
+                     [[], [], [], [], [], []])
+            ui.check("%s（%s）: 感嘆の ! と ¡ が無い（階乗の ! は別）" % (name, lg),
+                     [k for k in o for x in forms(o[k]) if re.search(r"[！¡]|[A-Za-zÀ-ÖØ-öø-ÿŒœ]!", re.sub(r"<[^>]*>", " ", x))], [])
+            if name == "STR_DAILY":
+                # 共有の文（X などに貼る）: 1 行目は名前と番号（どの言語でも同じ）・いちばん長い値を入れて URL を足しても 280 字（X の数え方。⏱ は 2）以内・
+                # 行の数は日本語と同じ・{digits} の行は英語と同じ
+                keys5 = ["daily.share_before", "daily.share_after", "daily.share_after_rank", "daily.share_giveup", "daily.share_giveup_rate"]
+                full = lambda x: (x.replace("{no}", "99999").replace("{digits}", "9 9 9 9").replace("{time}", "59:59:59")      # noqa: E731
+                                  .replace("{pct}", "100") + chr(10) + "https://make10.app/daily/")
+                xlen = lambda x: len(x) + x.count("⏱")                                                                    # noqa: E731
+                ui.check("共有の文（%s）: 1 行目は Make10 DAILY #{no}・行の数は日本語と同じ・2 行目は英語と同じ・URL を足して 280 字以内" % lg,
+                         [[o[k].split(chr(10))[0] for k in keys5], [len(o[k].split(chr(10))) - len(ja[k].split(chr(10))) for k in keys5],
+                          [o[k].split(chr(10))[1] == en[k].split(chr(10))[1] for k in keys5], [xlen(full(o[k])) <= 280 for k in keys5]],
+                         [["Make10 DAILY #{no}"] * 5, [0] * 5, [True] * 5, [True] * 5])
         if name == "STR_DAILY":
             ui.check("デイリーの辞書のキーは daily. で始まる", [k for k in ja if not k.startswith("daily.")], [])
             # 使われているキーは、ソースを読んで数える（辞書の塊の外に書いてある "daily.…"）
@@ -167,11 +202,26 @@ def run(ui):
             (None, "JA", "", ja_want, "端末が JA（大文字）でも日本語"),
             (None, "en-US", "", en_want, "端末が en-US なら英語"),
             (None, "en-GB", "", en_want, "端末が en-GB でも、日付の並びは同じ（Wed, Jan 7）"),
-            (None, "fr-FR", "", en_want, "端末がそれ以外（fr-FR）なら英語"),
+            (None, "zh-CN", "", en_want, "端末が辞書に無い言語（zh-CN）なら英語"),
             (None, "", "", en_want, "端末の言語が空なら英語"),
             (None, "ja-JP", "&lang=xx", ja_want, "?lang= の知らない値は無視する")]:
         ui.open(date=iso(3), lang=lang, nav=nav, extra=extra)
         ui.check("言語の決め方: " + what, ui.ev(state), want)
+    # 6 つの言語（D1.23）: 端末の言語の頭で当てる（es-* は es、pt-* は pt-BR、de-* は de、fr-* は fr）。並び（navigator.languages）の先頭から探す
+    got = []
+    for nav in ["es", "es-MX", "es-ES", "pt-BR", "pt-PT", "pt", "de-DE", "de-AT", "de-CH", "fr-FR", "fr-CA",
+                ["zh-CN", "de-DE", "en-US"], ["ko", "fr-BE", "ja"], ["zh-TW", "ko-KR"], ["ja-JP", "fr-FR"]]:
+        ui.open(date=iso(3), lang=None, nav=nav)
+        got.append(ui.ev("document.documentElement.lang"))
+    ui.check("言語の決め方（D1.23）: 端末の言語の頭で 6 つの言語に当て、並びの先頭から探す（無ければ英語）", got,
+             ["es", "es", "es", "pt-BR", "pt-BR", "pt-BR", "de", "de", "de", "fr", "fr", "de", "fr", "en", "ja"])
+    got = []
+    for q in ["es", "pt-BR", "pt-br", "pt", "de", "fr", "FR", "es-MX", "xx", "p"]:
+        ui.open(date=iso(3), lang=q, nav="ja-JP")
+        got.append(ui.ev("[document.documentElement.lang,LANG]"))
+    ui.check("?lang= でも 6 つの言語を選べる（大文字・小文字と、地域の付いた札も当てる。知らない値は無視）", got,
+             [["es", "es"], ["pt-BR", "pt-BR"], ["pt-BR", "pt-BR"], ["pt-BR", "pt-BR"], ["de", "de"], ["fr", "fr"], ["fr", "fr"],
+              ["es", "es"], ["ja", "ja"], ["ja", "ja"]])
     # ══ 設定の言語の行（D0.36）══
     def at(n, hour=10):
         d = day(n)
@@ -187,18 +237,27 @@ def run(ui):
     ui.check("言語の行: 見出しは「言語 / Language」。既定は自動で、端末が日本語なら「自動（日本語）」",
              [ui.ev("document.querySelector('#t-lang>span').textContent"), ui.ev(ROW)],
              ["言語 / Language", ["auto", "ja", "自動（日本語）", "設定", top_ja]])
-    ui.ev("document.getElementById('t-lang').click()")
-    ui.check("押すと「日本語」になり、保存する", [ui.ev(ROW), saved_lang()], [["ja", "ja", "日本語", "設定", top_ja], "ja"])
-    ui.ev("document.getElementById('t-lang').click()")
-    ui.check("もう一度押すと「English」。その場で画面が英語になり（設定の見出し・上のバー・<html lang>）、保存する",
+    ui.check("言語の行を押すと、すぐ下に一覧が開く（自動と 6 つの言語。名前はその言語自身の言葉・選んでいる行に印）。もう一度押すと閉じる",
+             [ui.ev("document.getElementById('t-lang-list').hidden"), ui.ev("(()=>{document.getElementById('t-lang').click();"
+                    "const l=document.getElementById('t-lang-list');return [l.hidden,document.getElementById('t-lang').getAttribute('aria-expanded'),"
+                    "[...l.children].map(b=>b.dataset.lang+':'+b.textContent+':'+(b.querySelector('svg')?1:0))]})()"),
+              ui.ev("(()=>{document.getElementById('t-lang').click();return document.getElementById('t-lang-list').hidden})()")],
+             [True, [False, "true", ["auto:自動（日本語）:1", "ja:日本語:0", "en:English:0", "es:Español:0",
+                                     "pt-BR:Português (Brasil):0", "de:Deutsch:0", "fr:Français:0"]], True])
+    ui.pick_lang("ja")
+    ui.check("選ぶと一覧が閉じる", [ui.ev("document.getElementById('t-lang-list').hidden"),
+                                  ui.ev("document.getElementById('t-lang').getAttribute('aria-expanded')")], [True, "false"])
+    ui.check("「日本語」を選ぶと日本語になり、保存する", [ui.ev(ROW), saved_lang()], [["ja", "ja", "日本語", "設定", top_ja], "ja"])
+    ui.pick_lang("en")
+    ui.check("「English」を選ぶと、その場で画面が英語になり（設定の見出し・上のバー・<html lang>）、保存する",
              [ui.ev(ROW), saved_lang(), ui.ev("document.querySelector('#t-lang>span').textContent")],
              [["en", "en", "English", "Settings", top_en], "en", "言語 / Language"])
-    ui.ev("document.getElementById('t-lang').click()")
-    ui.check("もう一度押すと自動に戻る", [ui.ev(ROW), saved_lang()], [["auto", "ja", "自動（日本語）", "設定", top_ja], "auto"])
+    ui.pick_lang("auto")
+    ui.check("「自動」を選ぶと自動に戻る", [ui.ev(ROW), saved_lang()], [["auto", "ja", "自動（日本語）", "設定", top_ja], "auto"])
     ui.open(now=at(3), tz=TZ, lang=None, nav="en-US")
     ui.ev("dset.click()")
     ui.check("端末が英語なら、自動は「Auto (English)」", ui.ev(ROW), ["auto", "en", "Auto (English)", "Settings", top_en])
-    ui.ev("document.getElementById('t-lang').click()")
+    ui.pick_lang("ja")
     ui.check("端末が英語でも「日本語」を選ぶと日本語", ui.ev(ROW), ["ja", "ja", "日本語", "設定", top_ja])
     ui.open(now=at(3), tz=TZ, lang=None, nav="en-US", store="keep")
     ui.check("開き直しても、保存した言語（端末より優先）", [ui.ev("document.documentElement.lang"), ui.text("dinfo")], ["ja", top_ja])
@@ -206,14 +265,16 @@ def run(ui):
     ui.check("?lang= は保存した言語より優先し、保存した値は書き換えない",
              [ui.ev("document.documentElement.lang"), ui.ev("DATA.set.lang"), saved_lang()], ["en", "ja", "ja"])
     ui.open(date=iso(3), lang=None, nav="ja-JP")
-    ui.ev("dset.click();document.getElementById('t-lang').click();document.getElementById('t-lang').click()")
+    ui.ev("dset.click()")
+    ui.pick_lang("en")
     ui.check("?date= では、切り替えはその場で効くが、保存しない",
              [ui.ev("document.documentElement.lang"), ui.ev("localStorage.getItem('make10.daily.v1')")], ["en", None])
     # 後から書いた文も引き直す: 制約のある日の 1 行・読み出し行・結果の並び
     con3 = next(r for r in rows if r["rc"] != "N")
     ui.open(now=at(con3["no"]), tz=TZ, lang=None, nav="ja-JP")
     ui.solve(con3["sol"], wait=0.9)
-    ui.ev("dset.click();document.getElementById('t-lang').click();document.getElementById('t-lang').click()")
+    ui.ev("dset.click()")
+    ui.pick_lang("en")
     ui.check("解いた後に英語へ切り替えると、制約の 1 行・結果の単位も英語になる（10 の下の文は D1.17 から空）",
              [ui.text("banline") == ui.ev("STR_CORE.en['read.banned'].replace('{op}',GLYPH[conOf(PUZZLE).op])"),
               ui.text("sub") == "", ui.text("eq"),
@@ -405,4 +466,17 @@ def run(ui):
     click("dstats")
     ui.check("英語: 0 のときは 0 days",
              ui.ev("[...document.querySelectorAll('#statlist .stat .sv')].map(e=>e.textContent)").__getitem__(0), "0days")
+
+    # ══ 6 つの言語: みんなの結果（見本の数字）・結果・設定の字が枠からはみ出さない（2026-12-08。見出しの枠は 68px）══
+    for lg in ("ja", "en", "es", "pt-BR", "de", "fr"):
+        ui.open(date=start.isoformat(), lang=lg, extra="&agg=demo")
+        ui.solve(rows[0]["sol"], wait=0.9)
+        ui.check("%s: みんなの結果が数字の形で出て、見出しは 2 つ" % lg,
+                 ui.ev("document.querySelectorAll('#aggbox .ac span').length"), 2)
+        ui.check("%s: みんなの結果と解いた後の画面の字が、枠からはみ出さない" % lg, ui.ev(FIT % "null"), [])
+        ui.check("%s: みんなの結果の 2 つの見出しが、横に重ならない" % lg, ui.ev(
+            "(()=>{const [a,b]=[...document.querySelectorAll('#aggbox .ac span')].map(e=>{const r=document.createRange();"
+            "r.selectNodeContents(e);return r.getBoundingClientRect()});return a.right<=b.left})()"), True)
+        click("dset")
+        ui.check("%s: 設定の字が枠からはみ出さない" % lg, ui.ev(FIT % "document.getElementById('dsetsheet')"), [])
     ui.check_no_errors()

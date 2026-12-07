@@ -7,7 +7,9 @@
 を見る。あわせて、字の大きさを 1.3 倍・2 倍にしたとき（Android の文字の大きさの設定に近いもの。全要素の font-size を倍にする）も見る。
 問題が出た画面は PNG を qa/shots/ に残す（.gitignore はしないが、コミットはしない）
 
-    python qa/visual.py [--quick]
+    python qa/visual.py [--quick] [--langs ja,en,es,pt-BR,de,fr] [--sizes 320x568,360x640]
+
+11.28・D1.24 から 6 つの言語（--langs で絞れる。既定は 6 つ全部）
 """
 import argparse
 import base64
@@ -42,6 +44,10 @@ CHECK = r"""((isPlay)=>{const W=innerWidth,H=innerHeight,out=[];
     const s=getComputedStyle(e);
     if((s.overflowX!=='visible'||s.textOverflow==='ellipsis')&&e.scrollWidth>e.clientWidth+1&&e.clientWidth>2)
       out.push(['字が切れる',path(e),e.textContent.trim().slice(0,30),e.scrollWidth,e.clientWidth]);
+    // 枠の外へ字がはみ出す（overflow が visible で切れないが、隣にかかる。2026-12-08。みんなの結果の見出し 68px）。
+    // ブロックの箱だけ（インラインは clientWidth が 0）。画面の読み上げ用に見えなくしている文（.btnlabel）は除く
+    else if(s.overflowX==='visible'&&!e.closest('.btnlabel')&&e.scrollWidth>e.clientWidth+1&&e.clientWidth>2)
+      out.push(['字が枠からはみ出す',path(e),e.textContent.trim().slice(0,30),e.scrollWidth,e.clientWidth]);
     // 親が隠している（overflow hidden の祖先の箱から出る）
     for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){const t=getComputedStyle(a);
       if(t.overflowX==='hidden'||t.overflowX==='clip'||t.overflow==='hidden'){const q=a.getBoundingClientRect();
@@ -83,6 +89,9 @@ def main_screens(p):
         ("設定", False, "go('settings')"),
         ("デイリー", True, "go('home');document.getElementById('m-daily').click()"),
         ("デイリーを解いた後", True, "go('home');document.getElementById('m-daily').click();setTimeout(()=>__solve(),80)"),
+        # みんなの結果（30 件以上の数字の形）。集計のサーバーには届かないので、Web の見本と同じ数字を入れて描く（2026-12-08）
+        ("デイリーを解いた後（みんなの結果）", True, "go('home');document.getElementById('m-daily').click();"
+         "setTimeout(()=>{__solve();setTimeout(()=>{aggData={s:412,g:96,s0:268,b:[38,121,147,82,24]};drawAgg();dlyLayout()},900)},80)"),
         ("デイリーのギブアップ確認", True, "go('home');document.getElementById('m-daily').click();setTimeout(()=>document.getElementById('dgiveup').click(),80)"),
         ("デイリーのギブアップ後", True, "go('home');document.getElementById('m-daily').click();setTimeout(()=>dlyGiveUp(),80)"),
         ("デイリーの統計（カレンダー）", False, "go('dailystats')"),
@@ -94,6 +103,7 @@ def web_screens():
     return [
         ("問題", True, ""),
         ("正解の後", True, "__p(PUZZLE.sol)"),
+        ("正解の後（みんなの結果）", True, "__p(PUZZLE.sol);setTimeout(()=>{aggData=AGG_DEMO.demo;drawAgg();layoutResult()},900)"),
         ("ギブアップ確認", True, "document.getElementById('dgiveup').click()"),
         ("ギブアップ後", True, "giveUp()"),
         ("ヒント（もらう前）", True, "pressHint()"),
@@ -113,7 +123,7 @@ def shot(chrome, label):
     return os.path.relpath(fn, ROOT)
 
 
-def run_all(rep, chrome, murl, durl, sizes, fonts):
+def run_all(rep, chrome, murl, durl, sizes, fonts, langs=("ja", "en")):
     m = Page(chrome, murl)
     d = Page(chrome, durl)
     found = {}
@@ -121,12 +131,12 @@ def run_all(rep, chrome, murl, durl, sizes, fonts):
     for (w, h) in sizes:
         chrome.metrics(w, h)
         for fk in fonts:
-            for lang in ("ja", "en"):
+            for lang in langs:
                 for name, is_play, js in main_screens(m):
                     m.open(None, None, query="?lang=" + lang)
                     m.ev("G.hconf=false;" + ("" if name != "ヒントの確認" else ""))
                     m.ev(js)
-                    time.sleep(1.6 if "解いた" in name or "正解" in name else 0.5)
+                    time.sleep((2.4 if "みんな" in name else 1.6) if "解いた" in name or "正解" in name else 0.5)
                     if fk != 1:
                         m.ev(FONT % fk)
                         time.sleep(0.3)
@@ -142,7 +152,7 @@ def run_all(rep, chrome, murl, durl, sizes, fonts):
                         store = json.dumps({"v": 1, "days": {}, "cur": None, "set": {"easy": 0, "tap": 0, "dark": dark, "sfx": 1, "fx": 1, "lang": lang}})
                         d.open(None, store, query="")
                         d.ev(js)
-                        time.sleep(1.8 if ("正解" in name or "統計" in name) else 0.5)
+                        time.sleep((2.4 if "みんな" in name else 1.8) if ("正解" in name or "統計" in name) else 0.5)
                         if fk != 1:
                             d.ev(FONT % fk)
                             time.sleep(0.3)
@@ -161,16 +171,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--fonts", action="store_true", help="字の大きさ 1.3・2 倍だけ")
+    ap.add_argument("--langs", default="ja,en,es,pt-BR,de,fr", help="言語（, で区切る）")
+    ap.add_argument("--sizes", default="", help="画面の大きさ（320x568,360x640 のように。既定は 7 つ）")
     a = ap.parse_args()
     rep = Report("見た目")
     with browser(8830) as (chrome, murl, durl):
         chrome.on_new_document(r"""addEventListener('DOMContentLoaded',()=>{if(typeof PUZZLE==='undefined')return;window.__p=function(s){clearAll();let i=0;
           for(const ch of s.replace(/\s+/g,'')){if(/[0-9]/.test(ch)){i++}else if(ch==='('){put('lp',i);i++}
           else if(ch===')'){put('rp',i);i++}else if(ch==='!'){put('!',i);i++}else{put(ch,i);i++}}render()}});""")
+        langs = [x for x in a.langs.split(",") if x]
+        sizes = [tuple(int(v) for v in x.split("x")) for x in a.sizes.split(",") if x]
         if a.fonts:
-            found, n = run_all(rep, chrome, murl, durl, [(360, 640), (390, 844)], [1.3, 2])
+            found, n = run_all(rep, chrome, murl, durl, sizes or [(360, 640), (390, 844)], [1.3, 2], langs)
         else:
-            found, n = run_all(rep, chrome, murl, durl, SIZES[:2] if a.quick else SIZES, [1])
+            found, n = run_all(rep, chrome, murl, durl, sizes or (SIZES[:2] if a.quick else SIZES), [1], langs)
         for (page, name, fk), lst in sorted(found.items()):
             kinds = sorted({x[0] for _, r, _ in lst for x in r})
             rep.bug("C", "%s「%s」%s: %s（%d 通り。例 %s）" % (page, name, "" if fk == 1 else "字 %s 倍" % fk, "・".join(kinds), len(lst), lst[0][0]),

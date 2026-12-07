@@ -9,6 +9,13 @@
 import json
 import time
 
+
+def nav_js(nav):
+    """端末の言語の差し替え（11.27）。nav は文字（navigator.language。languages はそれ 1 つ）か、並び（languages。language は先頭）"""
+    lst = list(nav) if isinstance(nav, (list, tuple)) else ([nav] if nav else [])
+    return (json.dumps(lst[0] if lst else ""), json.dumps(lst))
+
+
 # 保存データを仕込む種まき script。読み込みのたびに本体より先に走る。
 # JS エラーは window.__ERRS に、トーストは window.__TOASTS に溜める
 SEED = """
@@ -139,7 +146,8 @@ class UI:
                     "agg": json.dumps(agg),
                     "nav": "" if nav is None else
                     "Object.defineProperty(navigator,'language',{get:()=>%s,configurable:true});"
-                    % json.dumps(nav)})
+                    "Object.defineProperty(navigator,'languages',{get:()=>%s,configurable:true});"
+                    % nav_js(nav)})
         self.c.goto(self.url + ("?lang=" + lang if lang else ""))
         self.c.ev(SOLVE)
         if hconf is False:
@@ -163,6 +171,11 @@ class UI:
 
     def click(self, el_id):
         self.c.ev("$(%s).click()" % json.dumps(el_id))
+        time.sleep(0.12)
+
+    def pick_lang(self, v):
+        """設定の言語の一覧から v（auto / ja / en / es / pt-BR / de / fr）を選ぶ（11.27）。一覧が閉じていれば行を押して開く"""
+        self.c.ev("(()=>{if($('t-lang-list').hidden)$('t-lang').click();$(%s).click()})()" % json.dumps("t-lang-" + v))
         time.sleep(0.12)
 
     def errors(self):

@@ -63,7 +63,7 @@ def run(ui):
     ui.ev("$('dset').click()")
     time.sleep(0.2)
     ui.check("デイリー: 設定の「効果音」の行はダークモードの次・古い保存（set.sfx が無い）はオン",
-             [ui.ev("[...$('dsetsheet').querySelectorAll('.toggle')].map(b=>b.id)"), ui.ev("$('t-sfx').textContent"),
+             [ui.ev("[...$('dsetsheet').querySelectorAll('.toggle:not(.langlist .toggle)')].map(b=>b.id)"), ui.ev("$('t-sfx').textContent"),
               ui.ev("$('t-sfx').classList.contains('on')"), ui.ev("G.sfx")],
              [["t-easy", "t-tap", "t-dark", "t-sfx", "t-fx", "t-lang", "t-move"], "効果音", True, True])
     ui.ev("$('t-sfx').click()")

@@ -10,6 +10,13 @@ import os
 import re
 import time
 
+
+def nav_js(nav):
+    """端末の言語の差し替え（11.27）。nav は文字（navigator.language。languages はそれ 1 つ）か、並び（languages。language は先頭）"""
+    lst = list(nav) if isinstance(nav, (list, tuple)) else ([nav] if nav else [])
+    return (json.dumps(lst[0] if lst else ""), json.dumps(lst))
+
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 配る場所。MAKE10_DOCS で差し替えられる（わざと壊した複製に当てて、赤くなることを確かめるため）
 DOCS = os.environ.get("MAKE10_DOCS") or os.path.join(ROOT, "docs")
@@ -494,7 +501,8 @@ class UI:
                 if hidden else ""),
             "nav": "" if nav is None else
             "Object.defineProperty(navigator,'language',{get:()=>%s,configurable:true});"
-            % json.dumps(nav),
+            "Object.defineProperty(navigator,'languages',{get:()=>%s,configurable:true});"
+            % nav_js(nav),
             "clock": CLOCK % {"ms": "%d" % now} if now is not None
             else CLOCK % {"ms": "RealDate.now()"} if perf else "",
             "api": API % json.dumps(api or {"mode": "fail"})})
@@ -546,6 +554,11 @@ class UI:
 
     def restore(self):
         self.c.metrics(*self.size)
+
+    def pick_lang(self, v):
+        """設定（開いておく）の言語の一覧から v（auto / ja / en / es / pt-BR / de / fr）を選ぶ（D1.23）。一覧が閉じていれば行を押して開く"""
+        self.ev("(()=>{const $=x=>document.getElementById(x);if($('t-lang-list').hidden)$('t-lang').click();$(%s).click()})()"
+                % json.dumps("t-lang-" + v))
 
     def ev(self, expr):
         return self.c.ev(expr)

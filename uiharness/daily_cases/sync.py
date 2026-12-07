@@ -102,7 +102,7 @@ REQUIRED_CSS = [
     'button.pressed,[role="button"].pressed',
     # D0.13: 設定のスイッチの行（本編の設定の行）
     ".toggle", ".toggle:active", ".toggle span.sw", ".toggle span.sw::after", ".toggle.on span.sw",
-    ".toggle.on span.sw::after", ".group .toggle:not(:last-child)::after", ".toggle .tv",
+    ".toggle.on span.sw::after", ".group .toggle:not(:last-child):not(:has(+ .langlist[hidden]:last-child))::after", ".toggle .tv",
     MEDIA + ".readout", MEDIA + ".eq", MEDIA + ".eq.idle", MEDIA + ".eq.part", MEDIA + ".chip",
     MEDIA + ".foot", MEDIA + ".top", MEDIA + ".field",
     "@media (prefers-reduced-motion:reduce) || *",
