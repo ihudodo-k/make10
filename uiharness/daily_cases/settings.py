@@ -34,8 +34,9 @@ AGG = {"s": 40, "g": 10, "s0": 20, "b": [10, 10, 10, 5, 5]}
 
 
 def main_text(key):
-    """本編の辞書の文 [日本語, 英語]（ソースの文字列から読む。ページの JS は通さない）"""
-    return re.findall(r'"%s":"([^"]*)"' % re.escape(key), dui.read(dui.MAIN_HTML))
+    """本編の辞書の文 [日本語, 英語]（ソースの文字列から読む。ページの JS は通さない）。
+    11.28 から辞書は 6 つの言語で、並びは ja・en・es・pt-BR・de・fr。先頭の 2 つが日本語と英語"""
+    return re.findall(r'"%s":"([^"]*)"' % re.escape(key), dui.read(dui.MAIN_HTML))[:2]
 
 
 def mouse(ui, typ, x, y):
@@ -180,7 +181,7 @@ def run(ui):
     click(ui, "dset")
     want = [["途中の値を表示", "Show intermediate values"], ["タップで配置", "Tap to place"], main_text("settings.title"),
             ["ダークモード", "Dark mode"], ["効果音", "Sound effects"], ["正解の演出", "Solve animation"]]
-    ui.check("本編の辞書に、見出しの文が日本語と英語である（照合の相手がある）", len(want[2]), 2)
+    ui.check("本編の辞書に、見出しの文が日本語と英語である（照合の相手がある）", want[2], ["設定", "Settings"])
     ui.check("スイッチは 5 つ（途中の値を表示・タップで配置・ダークモード（D0.31）・効果音（D1.9）・正解の演出（D1.15））と言語の行（D0.36）と別の端末へ移す（D0.37）。見出しは本編の設定と同じ",
              [ui.ev("[...document.querySelectorAll('#dsetsheet .toggle:not(.langlist .toggle)')].map(b=>b.id+':'+b.textContent)"),
               ui.ev("document.querySelector('#dsetsheet h2').textContent")],

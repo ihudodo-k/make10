@@ -133,6 +133,31 @@ def run(ui):
                  [k for k in en if k not in JP_OK and any(JP.search(x) for x in forms(en[k]))], [])
         ui.check("%s: _html で終わるキーだけがタグを含む" % name,
                  [k for k in both for x in forms(ja[k]) + forms(en[k]) if bool(TAG.search(x)) != k.endswith("_html")], [])
+        # 4 つの言語（D1.24）: 英語と同じ決まり
+        for lg in ("es", "pt-BR", "de", "fr"):
+            o = d.get(lg, {})
+            ui.check("%s（%s）: 日本語と同じキー・同じ印・複数形は one と other・タグ・全角の空白と日本語の字が無い" % (name, lg),
+                     [sorted(set(ja) - set(o)), sorted(set(o) - set(ja)),
+                      [k for k in ja if k in o and sorted(set(MARK.findall(" ".join(forms(ja[k]))))) !=
+                       sorted(set(MARK.findall(" ".join(forms(o[k])))))],
+                      [k for k in ja if k in o and isinstance(ja[k], dict) and
+                       (not isinstance(o[k], dict) or sorted(o[k]) != ["one", "other"])],
+                      [k for k in o for x in forms(o[k]) if bool(TAG.search(x)) != k.endswith("_html")],
+                      [k for k in o if k not in JP_OK and any(JP.search(x) for x in forms(o[k]))]],
+                     [[], [], [], [], [], []])
+            ui.check("%s（%s）: 感嘆の ! と ¡ が無い（階乗の ! は別）" % (name, lg),
+                     [k for k in o for x in forms(o[k]) if re.search(r"[！¡]|[A-Za-zÀ-ÖØ-öø-ÿŒœ]!", re.sub(r"<[^>]*>", " ", x))], [])
+            if name == "STR_DAILY":
+                # 共有の文（X などに貼る）: 1 行目は名前と番号（どの言語でも同じ）・いちばん長い値を入れて URL を足しても 280 字（X の数え方。⏱ は 2）以内・
+                # 行の数は日本語と同じ・{digits} の行は英語と同じ
+                keys5 = ["daily.share_before", "daily.share_after", "daily.share_after_rank", "daily.share_giveup", "daily.share_giveup_rate"]
+                full = lambda x: (x.replace("{no}", "99999").replace("{digits}", "9 9 9 9").replace("{time}", "59:59:59")      # noqa: E731
+                                  .replace("{pct}", "100") + chr(10) + "https://make10.app/daily/")
+                xlen = lambda x: len(x) + x.count("⏱")                                                                    # noqa: E731
+                ui.check("共有の文（%s）: 1 行目は Make10 DAILY #{no}・行の数は日本語と同じ・2 行目は英語と同じ・URL を足して 280 字以内" % lg,
+                         [[o[k].split(chr(10))[0] for k in keys5], [len(o[k].split(chr(10))) - len(ja[k].split(chr(10))) for k in keys5],
+                          [o[k].split(chr(10))[1] == en[k].split(chr(10))[1] for k in keys5], [xlen(full(o[k])) <= 280 for k in keys5]],
+                         [["Make10 DAILY #{no}"] * 5, [0] * 5, [True] * 5, [True] * 5])
         if name == "STR_DAILY":
             ui.check("デイリーの辞書のキーは daily. で始まる", [k for k in ja if not k.startswith("daily.")], [])
             # 使われているキーは、ソースを読んで数える（辞書の塊の外に書いてある "daily.…"）

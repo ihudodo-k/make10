@@ -7,7 +7,9 @@
 を見る。あわせて、字の大きさを 1.3 倍・2 倍にしたとき（Android の文字の大きさの設定に近いもの。全要素の font-size を倍にする）も見る。
 問題が出た画面は PNG を qa/shots/ に残す（.gitignore はしないが、コミットはしない）
 
-    python qa/visual.py [--quick]
+    python qa/visual.py [--quick] [--langs ja,en,es,pt-BR,de,fr] [--sizes 320x568,360x640]
+
+11.28・D1.24 から 6 つの言語（--langs で絞れる。既定は 6 つ全部）
 """
 import argparse
 import base64
@@ -113,7 +115,7 @@ def shot(chrome, label):
     return os.path.relpath(fn, ROOT)
 
 
-def run_all(rep, chrome, murl, durl, sizes, fonts):
+def run_all(rep, chrome, murl, durl, sizes, fonts, langs=("ja", "en")):
     m = Page(chrome, murl)
     d = Page(chrome, durl)
     found = {}
@@ -121,7 +123,7 @@ def run_all(rep, chrome, murl, durl, sizes, fonts):
     for (w, h) in sizes:
         chrome.metrics(w, h)
         for fk in fonts:
-            for lang in ("ja", "en"):
+            for lang in langs:
                 for name, is_play, js in main_screens(m):
                     m.open(None, None, query="?lang=" + lang)
                     m.ev("G.hconf=false;" + ("" if name != "ヒントの確認" else ""))
@@ -161,16 +163,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--fonts", action="store_true", help="字の大きさ 1.3・2 倍だけ")
+    ap.add_argument("--langs", default="ja,en,es,pt-BR,de,fr", help="言語（, で区切る）")
+    ap.add_argument("--sizes", default="", help="画面の大きさ（320x568,360x640 のように。既定は 7 つ）")
     a = ap.parse_args()
     rep = Report("見た目")
     with browser(8830) as (chrome, murl, durl):
         chrome.on_new_document(r"""addEventListener('DOMContentLoaded',()=>{if(typeof PUZZLE==='undefined')return;window.__p=function(s){clearAll();let i=0;
           for(const ch of s.replace(/\s+/g,'')){if(/[0-9]/.test(ch)){i++}else if(ch==='('){put('lp',i);i++}
           else if(ch===')'){put('rp',i);i++}else if(ch==='!'){put('!',i);i++}else{put(ch,i);i++}}render()}});""")
+        langs = [x for x in a.langs.split(",") if x]
+        sizes = [tuple(int(v) for v in x.split("x")) for x in a.sizes.split(",") if x]
         if a.fonts:
-            found, n = run_all(rep, chrome, murl, durl, [(360, 640), (390, 844)], [1.3, 2])
+            found, n = run_all(rep, chrome, murl, durl, sizes or [(360, 640), (390, 844)], [1.3, 2], langs)
         else:
-            found, n = run_all(rep, chrome, murl, durl, SIZES[:2] if a.quick else SIZES, [1])
+            found, n = run_all(rep, chrome, murl, durl, sizes or (SIZES[:2] if a.quick else SIZES), [1], langs)
         for (page, name, fk), lst in sorted(found.items()):
             kinds = sorted({x[0] for _, r, _ in lst for x in r})
             rep.bug("C", "%s「%s」%s: %s（%d 通り。例 %s）" % (page, name, "" if fk == 1 else "字 %s 倍" % fk, "・".join(kinds), len(lst), lst[0][0]),

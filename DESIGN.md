@@ -566,6 +566,7 @@ JS の `HINT_ROW` に持ち、`applyMetrics()` が `--hintBtnW` / `--hintBtnH` /
   空きは `applyLang()` が `--hintLabelGap` に流す（CSS と縮小の計算が同じ値を見る）。
   英語の「Solution」は実測 45.05px（3.604em）で、3.61em（45.13px）にした。空きと合わせて 51.13px
   （日本語の 50px より 1.13px 広い）
+- 4 つの言語（11.28）は実測から: `labelEm` es 3.71・pt-BR 3.45・de 3.17・fr 3.61、`SOL_LABEL_EM.other` es 7.3・pt-BR 7.02・de 7.88・fr 7.11（GAME-SPEC 13-9 の表）
 
 全 17,907 問・162,793 行を英語で実物の箱に出して測った（同じスクリプトで日本語も測り、上の表の 1,033 行（496 問）・
 80.7% を再現した）。右端の列は、最初に入れた「コロンあり・空きなし」（`Solution:`・48.25px）のときの値
