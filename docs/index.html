@@ -1175,7 +1175,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <!-- 効果音（11.5 で試作・11.11 で常設）。場面ごとに案を選ぶボタンと、鳴らすボタン。全体の音量。今の案の 1 行 -->
       <h3 class="sec" data-sec="sfx"><span class="mk"></span>効果音</h3>
       <div class="dv"><span>全体の音量（基準。設定の音量を掛ける。100% を超えるとリミッターを通す）</span><b id="dv-sfxVol-v"></b></div>
-      <input type="range" id="dv-sfxVol" min="0" max="200" step="5">
+      <input type="range" id="dv-sfxVol" min="0" max="300" step="5">
       <!-- 全体の調整（11.12）。正解の音のほかの全部の場面にまとめて効く（正解の音には効かない。11.13） -->
       <div class="dv"><span>高さ（全部の声に掛ける。正解の音には効かない）</span><b id="dv-sfxPitch-v"></b></div>
       <input type="range" id="dv-sfxPitch" min="0.5" max="1.5" step="0.01">
@@ -1227,7 +1227,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.30";
+const APP_VERSION="11.31";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -43286,16 +43286,17 @@ let sfxCtx=null,sfxNoise=null,sfxLast={};
 const SFX_TUNE={sfxPitch:[.5,1.5],sfxBright:[400,20000],sfxLen:[.5,2],sfxSub:[0,100]};   // 範囲（外の値は端に寄せる）
 const SFX_BRIGHT_MAX=20000;
 let sfxOut=null,sfxOutCtx=null,sfxOutTo=null;   // 明るさの low-pass。全体で 1 つだけ作って使い回す（AudioContext ごとに 1 つ）。sfxOutTo はつないでいる先
-/* 音量（11.30・D1.26）。実際の大きさ ＝ 全体の基準（開発者パネルの devVars.sfxVol。0〜200%。開発者でない人は DEV_DEFAULT）
+/* 音量（11.30・D1.26）。実際の大きさ ＝ 全体の基準（開発者パネルの devVars.sfxVol。0〜300%（11.31・D1.27。11.30 は 0〜200%）。開発者でない人は DEV_DEFAULT）
    × 設定の音量（G.sfxVol。0〜100%。既定 80%）× SFX_BASE。基準 150%・音量 80% なら、11.29 までの 120% の大きさ。
    合わせて 100% 以下なら、11.29 と同じく出口に直接つなぐ（声の大きさ・つなぐ先が 1 つも変わらない）。
    100% を超えるときだけ、出口のリミッター（sfxLimiter()）を通す */
-const SFX_VOL_MAX=200, SFX_USER_VOL=80;
+const SFX_VOL_MAX=300, SFX_USER_VOL=80;
 /* 出口のリミッター（11.30・D1.26）。DynamicsCompressorNode を、しきい値 -6dB・ratio 20・knee 0・attack 1ms・release 100ms で使う。
    全体で 1 つだけ作って使い回す（AudioContext ごとに 1 つ）。DynamicsCompressorNode は、しきい値より小さい音も一律に大きくする
    （自動のメイクアップ。この設定で 1.4825 倍。11.30 に Chrome の OfflineAudioContext で実測）ので、後ろの GainNode（SFX_LIM_GAIN）で打ち消す。
-   しきい値より小さい音は同じ大きさで通り、大きい音だけが約 0.55 で頭打ちになる。11.30 の既定の声は、基準 200%・音量 100% でも
-   いちばん大きい場面で 0.47 なので、1 つの声ではリミッターは効かない（重なったときの保険） */
+   しきい値より小さい音は同じ大きさで通り、大きい音だけが約 0.55 で頭打ちになる。基準 × 音量の出口の最大（リミッターの後。OfflineAudioContext で実測）は、
+   200% で 0.52（押せない記号）・300%（11.31・D1.27）で 0.54（押せない記号。ヒント 0.52・正解 0.47）。どれも 1 より十分に小さい。
+   300% では押せない記号の頭が約 3.8dB・ヒントが約 0.9dB 抑えられる（150% まではどの場面も何もしない） */
 const SFX_LIM={threshold:-6,knee:0,ratio:20,attack:.001,release:.1}, SFX_LIM_GAIN=1/1.4825;
 let sfxLim=null,sfxLimCtx=null;
 function sfxLimiter(){

@@ -547,10 +547,10 @@ def dev_panel(ui):
               ui.ev("$('dv-sfxVol').value"), ui.ev("$('dv-sfxVol-v').textContent"), ui.ev("$('dv-sfxline').value")],
              [["%s%d" % (k, DEFAULTS[k][0]) for k in PANEL], "150", "150%",
               LINE0])
-    ui.check("パネル: 全体の音量のスライダーは 0〜200%（5 刻み。11.30）",
-             ui.ev("[$('dv-sfxVol').min,$('dv-sfxVol').max,$('dv-sfxVol').step]"), ["0", "200", "5"])
-    ui.ev("$('dv-sfxVol').value=200;$('dv-sfxVol').dispatchEvent(new Event('input'))")
-    ui.check("パネル: 全体の音量を 200% にすると devVars に入り、表示に出る", [ui.ev("G.devVars.sfxVol"), ui.ev("$('dv-sfxVol-v').textContent")], [200, "200%"])
+    ui.check("パネル: 全体の音量のスライダーは 0〜300%（5 刻み。11.30 で 200・11.31 で 300）",
+             ui.ev("[$('dv-sfxVol').min,$('dv-sfxVol').max,$('dv-sfxVol').step]"), ["0", "300", "5"])
+    ui.ev("$('dv-sfxVol').value=300;$('dv-sfxVol').dispatchEvent(new Event('input'))")
+    ui.check("パネル: 全体の音量を 300% にすると devVars に入り、表示に出る", [ui.ev("G.devVars.sfxVol"), ui.ev("$('dv-sfxVol-v').textContent")], [300, "300%"])
     # ここからは案の選び方を見るので、全体の調整を 11.11 の値（高さ 1・長さ 1・低音の厚み 0）にしておく
     ui.ev("G.devVars={...DEV_DEFAULT,...(G.devVars||{}),sfxPitch:1,sfxLen:1,sfxSub:0}")
     btn = "document.querySelector('#dv-sfxrows button[data-sfx=\"%s\"][data-i=\"%d\"]').click()"
@@ -681,12 +681,12 @@ def lim_out(v):
 
 
 def vol_checks(ui, where):
-    """音量（11.30・D1.26。本編・Web 共通）。実際の大きさ = 全体の基準（DEV_DEFAULT.sfxVol。0〜200%）× 設定の音量（G.sfxVol。0〜100%）。
+    """音量（11.30・D1.26。本編・Web 共通）。実際の大きさ = 全体の基準（DEV_DEFAULT.sfxVol。0〜300%。11.31 から）× 設定の音量（G.sfxVol。0〜100%）。
     100% 以下は 11.29 と同じ声（大きさ・つなぐ先）・100% を超えるときだけリミッター（全体で 1 つ）を通す。開発者でない人（DEV_DEFAULT）で見る"""
     ui.ev(FAKE)
     ui.ev("sfxCtx=new AudioContext();window.__gd=G.dev;window.__gv=G.sfxVol;G.dev=false;window.__dd={...DEV_DEFAULT}")
-    ui.check("%s音量: 全体の基準の既定は 150%%・上限 200%%・設定の音量の既定は 80%%" % where,
-             ui.ev("[DEV_DEFAULT.sfxVol,SFX_VOL_MAX,SFX_USER_VOL]"), [150, 200, 80])
+    ui.check("%s音量: 全体の基準の既定は 150%%・上限 300%%（11.31）・設定の音量の既定は 80%%" % where,
+             ui.ev("[DEV_DEFAULT.sfxVol,SFX_VOL_MAX,SFX_USER_VOL]"), [150, 300, 80])
     ui.ev("Object.assign(DEV_DEFAULT,{%s})" % NEUTRAL)
 
     def at(base, user):
@@ -711,14 +711,54 @@ def vol_checks(ui, where):
              ui.ev("[...['threshold','ratio','knee','attack','release'].map(n=>__au.limNode[n].value),__au.limNode.to===__au.limGain,"
                    "Math.round(__au.limGain.gain.value*1e6)/1e6,__au.limGain.to]"),
              [-6, 20, 0, 0.001, 0.1, True, round(1 / 1.4825, 6), "out"])
-    ui.check("%s音量: 範囲の外は端・数でない値は既定（基準 300 → 200%%・設定 150 や \"x\" → 80%%）" % where,
-             [fp(at(300, 100)) == fp(d200), fp(at(150, 150)) == fp(d120), fp(at(150, "x")) == fp(d120)], [True, True, True])
+    d300 = at(300, 100)
+    ui.check("%s音量: 基準 300%% × 設定 100%% は 40%% の 7.5 倍・リミッターは 1 つのまま（11.31）" % where,
+             [[k for k in b40 if not gscaled(b40[k], lim_out(d300[k]), 7.5)], ui.ev("__au.lim")], [[], 1])
+    ui.check("%s音量: 範囲の外は端・数でない値は既定（基準 400 → 300%%・設定 150 や \"x\" → 80%%）" % where,
+             [fp(at(400, 100)) == fp(d300), fp(at(150, 150)) == fp(d120), fp(at(150, "x")) == fp(d120)], [True, True, True])
     at(150, 0)
     ui.ev("__au.nodes=0")
     ui.check("%s音量: 設定 0%% なら鳴らない（声を作らない）。基準 0%% も同じ" % where,
              [ui.ev("sfxLast={};[sfx('drop'),sfx('win'),sfxPlay('hint')]"), ui.ev("__au.nodes"),
               ui.ev("DEV_DEFAULT.sfxVol=0;G.sfxVol=100;sfxLast={};[sfx('drop'),__au.nodes]")], [[False, False, False], 0, [False, 0]])
     ui.ev("Object.assign(DEV_DEFAULT,__dd);G.dev=__gd;G.sfxVol=__gv")
+    peaks_300(ui, where)
+
+
+# 本物の Web Audio（OfflineAudioContext）で、基準 300%・設定 100% の出口の最大振幅を測る（11.31）。
+# リミッターは時刻 0 に作り、声は 0.5 秒（作ったばかりのリミッターが落ち着いた後）に鳴らす。
+# 音の素のノイズ（sfxNoise）は前の AudioContext（ケースの差し替え）で作ったものを使わないよう、測る間だけ空にする。
+# 「全部」は 8 つの場面を同時に鳴らしたもの（1 つの声はリミッターが無くても 1 を超えないので、リミッターが効いていることはこれで見る）
+PEAK_JS = r"""(()=>{window.__pk=null;(async()=>{
+  const keys=['pick','drop','remove','swap','win','hint','deny','clear'],out={};
+  const dd={...DEV_DEFAULT},gd=G.dev,gv=G.sfxVol,sc=sfxCtx,so=[sfxOut,sfxOutCtx,sfxOutTo,sfxLim,sfxLimCtx,sfxNoise];
+  DEV_DEFAULT.sfxVol=300;G.dev=false;G.sfxVol=100;
+  try{
+    for(const k of [...keys,'all']){
+      const ctx=new OfflineAudioContext(1,88200,44100);
+      Object.defineProperty(ctx,'state',{get:()=>'running'});Object.defineProperty(ctx,'currentTime',{get:()=>0.5});
+      sfxCtx=ctx;sfxOut=null;sfxOutTo=null;sfxLim=null;sfxNoise=null;sfxLimiter();
+      const ok=k==='all'?keys.map(x=>sfxPlay(x)).every(Boolean):sfxPlay(k);
+      const d=(await ctx.startRendering()).getChannelData(0);let p=0;for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>p)p=a}
+      out[k]=[ok,Math.round(p*1000)/1000];
+    }
+  }catch(e){out.err=String(e)}
+  Object.assign(DEV_DEFAULT,dd);G.dev=gd;G.sfxVol=gv;sfxCtx=sc;[sfxOut,sfxOutCtx,sfxOutTo,sfxLim,sfxLimCtx,sfxNoise]=so;window.__pk=out})();return 1})()"""
+
+
+def peaks_300(ui, where):
+    ui.ev(PEAK_JS)
+    for _ in range(100):
+        time.sleep(0.1)
+        pk = ui.ev("window.__pk")
+        if pk:
+            break
+    ui.check("%s音量（本物の音で測る）: 基準 300%%・設定 100%% で、8 つの場面と 8 つを同時に鳴らしたときのどれも、出口の最大振幅は 1 以下（リミッターの後。11.31）" % where,
+             [bool(pk) and "err" not in pk, {k: v for k, v in (pk or {}).items() if not (isinstance(v, list) and v[0] and v[1] <= 1)}], [True, {}])
+    # リミッターがあると、押せない記号 0.538（いつも同じ）・8 つ同時は 0.55〜0.60（ノイズで変わる。30 回）。
+    # リミッターを通さないと、押せない記号 0.829・8 つ同時は 0.93〜1.31（30 回）なので、0.6 と 0.7 で分かれる
+    ui.check("%s音量（本物の音で測る）: 300%% のいちばん大きい場面（押せない記号）は 0.6 以下・8 つ同時でも 0.7 以下（リミッターが頭を抑えている）・音は出ている（0.3 より大きい）" % where,
+             [0.3 < ((pk or {}).get("deny") or [0, 0])[1] <= 0.6, 0.3 < ((pk or {}).get("all") or [0, 0])[1] <= 0.7], [True, True])
 
 
 def ends(v):
