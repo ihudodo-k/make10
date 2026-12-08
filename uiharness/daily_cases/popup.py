@@ -119,9 +119,16 @@ def run(ui):
                     "e=document.elementFromPoint(x,y);return e?(e.closest('.dsheet')||{}).id||e.id||e.className:null})()" % v) for k, v in spots.items()}
     ui.check("後ろの物（トレイ・式・入口・ヒント・ギブアップ）の場所を指しても、当たるのは幕かカード", hit, {k: "dsetsheet" for k in spots})
     before = ui.ev("JSON.stringify(S.toks)")
-    cx, cy = ui.ev(CENTER % "#tray .chip:last-child")   # 2 段目（D1.9 で設定のカードが 1 行高くなり、360×640 では 1 段目に掛かる）
+    # カードに掛かっていないトレイの記号（後ろから）か式の数字。どれも掛かっていれば、カードのすぐ下（幕。その後ろは盤）
+    # （D1.9 で設定のカードが 1 行高くなり 360×640 ではトレイの 1 段目に掛かり、D1.26 で音量の行が足されて 360×640 では
+    # トレイと式の全部に掛かる）
+    spot = ui.ev("(function(){const c=[...[...document.querySelectorAll('#tray .chip')].reverse().map(e=>[e,'トレイの記号']),"
+                 "...[...document.querySelectorAll('#expr .num')].map(e=>[e,'式の数字'])];for(const[e,w]of c){const r=e.getBoundingClientRect(),"
+                 "x=r.left+r.width/2,y=r.top+r.height/2;if(!document.elementFromPoint(x,y).closest('.dcard'))return[x,y,w]}"
+                 "const k=document.querySelector('#dsetsheet .dcard').getBoundingClientRect();return[k.left+k.width/2,k.bottom+12,'カードのすぐ下（トレイと式は全部カードの後ろ）']})()")
+    cx, cy, what = spot
     press(cx, cy)
-    ui.check("トレイの記号の場所を本当に押す: 記号は選ばれず・盤も変わらず、ポップアップが閉じるだけ（外側を押した）",
+    ui.check("%s の場所を本当に押す: 記号は選ばれず・盤も変わらず、ポップアップが閉じるだけ（外側を押した）" % what,
              [ui.ev("held"), ui.ev("JSON.stringify(S.toks)") == before, ui.ev(OPEN)], [None, True, []])
     ui.check("閉じたら、後ろの inert が外れる（もう押せる）", [any(ui.ev(BEHIND)), ui.ev("document.body.classList.contains('pop')")], [False, False])
     click("dset")
@@ -167,7 +174,8 @@ def run(ui):
     for sid, btn, close, title in SHEETS:
         ui.ev("document.getElementById(%r).focus();document.getElementById(%r).click()" % (btn, btn))
         time.sleep(0.1)
-        n = ui.ev("[...document.querySelectorAll('#%s .dcard button,#%s .dcard a[href]')].filter(x=>!x.disabled&&x.getClientRects().length).length" % (sid, sid))
+        # 押せる物はボタン・リンク・入力（D1.26 から設定のカードに音量のスライダー）
+        n = ui.ev("[...document.querySelectorAll('#%s .dcard button,#%s .dcard a[href],#%s .dcard input')].filter(x=>!x.disabled&&x.getClientRects().length).length" % (sid, sid, sid))
         ui.check("%s: 開いた時、フォーカスはカードに移る（× にも入口にも残らない）" % title,
                  ui.ev("document.activeElement===document.querySelector('#%s .dcard')" % sid), True)
         seen, inside = [], []
