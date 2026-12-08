@@ -180,6 +180,12 @@ body{background:var(--ink);
    #devbody は縦のスクロールだけをブラウザーに任せる（pan-y）。横の動きは pointermove で届く */
 #devpanel input[type=range]{pointer-events:none}
 #devbody{touch-action:pan-y}
+/* 設定の音量の行（11.30・D1.26）。効果音の行のすぐ下。見た目はスイッチの行と同じ（行の高さ 48px・左に名前）。右にスライダー。
+   スライダーは pointer-events:none で、行の swipeRange() が動かす（縦のスワイプで値が変わらない。11.9）。効果音がオフなら薄くして動かせない */
+.toggle.volrow{cursor:default;touch-action:pan-y;gap:16px;padding-top:10.5px;padding-bottom:10.5px}
+.toggle.volrow:active{background:none}
+.volrow input[type=range]{flex:0 1 52%;width:52%;min-width:0;height:32px;margin:0;accent-color:var(--paper);pointer-events:none}
+.volrow input[type=range]:disabled{accent-color:var(--slate);opacity:.5}
 .dv{display:flex;justify-content:space-between;font-size:12.5px;color:var(--paper);opacity:.85}
 .dv b{font-variant-numeric:tabular-nums;color:var(--teal)}
 /* テーマ選択（.themes/.th）は 2.9 で撤去。切り替えは開発者パネルへ移動 */
@@ -978,6 +984,8 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <button class="toggle" id="t-easy"><span data-i18n="settings.easy"></span><span class="sw"></span></button>
       <button class="toggle" id="t-vib"><span data-i18n="settings.vib"></span><span class="sw"></span></button>
       <button class="toggle" id="t-sfx"><span data-i18n="settings.sfx"></span><span class="sw"></span></button>
+      <!-- 音量（11.30）。効果音の行のすぐ下。0〜100%（5 刻み）。既定 80% -->
+      <div class="toggle volrow" id="t-sfxvol"><span data-i18n="settings.sfx_vol"></span><input type="range" id="sfxvol" min="0" max="100" step="5" data-i18n-label="settings.sfx_vol"></div>
       <button class="toggle" id="t-fx"><span data-i18n="settings.fx"></span><span class="sw"></span></button>
       <button class="toggle" id="t-tap"><span data-i18n="settings.tap"></span><span class="sw"></span></button>
       <!-- ヒント前の確認（11.20）。オンなら、ヒントを 1 つ使う前に「ヒントを開きますか？」を出す -->
@@ -1166,8 +1174,8 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <div class="dv"><span>「全部消す」「ヒント」の薄い輪</span><button id="dv-btnRing" style="padding:3px 9px;font-size:11px"></button></div>
       <!-- 効果音（11.5 で試作・11.11 で常設）。場面ごとに案を選ぶボタンと、鳴らすボタン。全体の音量。今の案の 1 行 -->
       <h3 class="sec" data-sec="sfx"><span class="mk"></span>効果音</h3>
-      <div class="dv"><span>全体の音量</span><b id="dv-sfxVol-v"></b></div>
-      <input type="range" id="dv-sfxVol" min="0" max="100" step="5">
+      <div class="dv"><span>全体の音量（基準。設定の音量を掛ける。100% を超えるとリミッターを通す）</span><b id="dv-sfxVol-v"></b></div>
+      <input type="range" id="dv-sfxVol" min="0" max="200" step="5">
       <!-- 全体の調整（11.12）。正解の音のほかの全部の場面にまとめて効く（正解の音には効かない。11.13） -->
       <div class="dv"><span>高さ（全部の声に掛ける。正解の音には効かない）</span><b id="dv-sfxPitch-v"></b></div>
       <input type="range" id="dv-sfxPitch" min="0.5" max="1.5" step="0.01">
@@ -1219,7 +1227,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.29";
+const APP_VERSION="11.30";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1492,6 +1500,7 @@ const STR_APP={ja:{
   "settings.easy":"途中の値を表示",
   "settings.vib":"振動",
   "settings.sfx":"効果音",
+  "settings.sfx_vol":"音量",
   "settings.fx":"正解の演出",
   "settings.tap":"タップで配置",
   "settings.hconf":"ヒント前の確認",
@@ -1680,6 +1689,7 @@ en:{
   "settings.easy":"Show intermediate values",
   "settings.vib":"Vibration",
   "settings.sfx":"Sound effects",
+  "settings.sfx_vol":"Volume",
   "settings.fx":"Solve animation",
   "settings.tap":"Tap to place",
   "settings.hconf":"Confirm before hints",
@@ -1867,6 +1877,7 @@ es:{
   "settings.easy":"Valores intermedios",
   "settings.vib":"Vibración",
   "settings.sfx":"Efectos de sonido",
+  "settings.sfx_vol":"Volumen",
   "settings.fx":"Animación al resolver",
   "settings.tap":"Tocar para colocar",
   "settings.hconf":"Confirmar antes de una pista",
@@ -2054,6 +2065,7 @@ es:{
   "settings.easy":"Valores intermediários",
   "settings.vib":"Vibração",
   "settings.sfx":"Efeitos sonoros",
+  "settings.sfx_vol":"Volume",
   "settings.fx":"Animação ao resolver",
   "settings.tap":"Tocar para posicionar",
   "settings.hconf":"Confirmar antes da dica",
@@ -2241,6 +2253,7 @@ de:{
   "settings.easy":"Zwischenwerte zeigen",
   "settings.vib":"Vibration",
   "settings.sfx":"Soundeffekte",
+  "settings.sfx_vol":"Lautstärke",
   "settings.fx":"Lösungsanimation",
   "settings.tap":"Tippen zum Platzieren",
   "settings.hconf":"Tipp bestätigen",
@@ -2428,6 +2441,7 @@ fr:{
   "settings.easy":"Valeurs intermédiaires",
   "settings.vib":"Vibration",
   "settings.sfx":"Effets sonores",
+  "settings.sfx_vol":"Volume",
   "settings.fx":"Animation de réussite",
   "settings.tap":"Toucher pour placer",
   "settings.hconf":"Confirmer avant un indice",
@@ -42473,7 +42487,7 @@ const shareText=p=>t("share.text",{code:codeOf(p)});
 
 /* ═══ 進捗（端末に保存） ═══ */
 const SAVE_KEY="make10.progress.v4";
-const G={ci:0,cleared:0,tap:false,fact:false,vib:true,sfx:true,fx:true,hconf:true,easy:false,theme:'ai',
+const G={ci:0,cleared:0,tap:false,fact:false,vib:true,sfx:true,sfxVol:80,fx:true,hconf:true,easy:false,theme:'ai',
   stats:{n:0,sec:0,band:{}},hist:[],seen:[],swap:{},chalDone:[],
   // 挑戦モードで「出題した」問題のコード。クリアしたかは問わない。chalDone（クリア済み）
   // と同じ形の配列。抽選はこちらを除外するので、解かずに送った問題も二度は出ない
@@ -42540,6 +42554,8 @@ function loadFields(s){
   take("cleared",isCnt,v=>{G.cleared=v|0});
   // スイッチ。効果音（11.5）などが無い保存データはオン（既定のまま）
   for(const k of ["tap","fact","vib","sfx","fx","hconf","easy","dev"])take(k,v=>typeof v==="boolean",v=>{G[k]=v});
+  // 設定の音量（11.30）。無い保存データは 80%。数でない・0〜100 の外は、この項目だけ 80% に戻す
+  take("sfxVol",v=>typeof v==="number"&&v>=0&&v<=100,v=>{G.sfxVol=v});
   take("theme",v=>typeof v==="string"&&v!=="",v=>{G.theme=v});
   // 9.8 で「いちばん速かった」を消した。統計の best は読み捨てる（次の save() で JSON からも消える）。n・sec・band は 1 つずつ確かめる
   take("stats",isObj,v=>{const {best,n,sec,band,...r}=v;Object.assign(G.stats,r);
@@ -43260,7 +43276,7 @@ const SFX_GAP={hover:70};      // 同じ場面を続けて鳴らさない間（m
    （マウス 4〜19ms・タッチ 20〜26ms）で起き、トレイの記号では指が枠から遠いので起きなかった。実機の指は最初の動きまでもう少しかかるので、
    余裕を見て 100ms。これより後の吸着は、指を動かして別の枠に来たもので、2 つの短い音として聞き分けられる */
 const SFX_PICK_QUIET=100;
-const SFX_BASE=.5;             // 音量 100% のときの全体の大きさ（devVars.sfxVol を掛ける。既定の 100% で 0.5。11.13 で、低音の厚み 100% でも出口が 1 を超えないことを確かめた）
+const SFX_BASE=.5;             // 音量 100% のときの全体の大きさ（devVars.sfxVol と設定の音量 G.sfxVol を掛ける。11.13 で、低音の厚み 100% でも出口が 1 を超えないことを確かめた）
 const sfxKey=k=>"sfx"+k[0].toUpperCase()+k.slice(1);   // devVars の案のキー（sfxPick など）
 let sfxCtx=null,sfxNoise=null,sfxLast={};
 /* 全体の調整（11.12・D1.13。開発者パネルの 4 本。値は devVars。既定は DEV_DEFAULT（11.13・D1.14 でユーザーが決めた値））。
@@ -43269,13 +43285,37 @@ let sfxCtx=null,sfxNoise=null,sfxLast={};
    11.13・D1.14 から、正解（win）には 4 本とも掛けない（いつも段階 3 の声を元の高さ・長さで、出口に直接つなぐ。音量 sfxVol だけは掛ける） */
 const SFX_TUNE={sfxPitch:[.5,1.5],sfxBright:[400,20000],sfxLen:[.5,2],sfxSub:[0,100]};   // 範囲（外の値は端に寄せる）
 const SFX_BRIGHT_MAX=20000;
-let sfxOut=null,sfxOutCtx=null;   // 明るさの low-pass。全体で 1 つだけ作って使い回す（AudioContext ごとに 1 つ）
-function sfxTune(dv,key){
+let sfxOut=null,sfxOutCtx=null,sfxOutTo=null;   // 明るさの low-pass。全体で 1 つだけ作って使い回す（AudioContext ごとに 1 つ）。sfxOutTo はつないでいる先
+/* 音量（11.30・D1.26）。実際の大きさ ＝ 全体の基準（開発者パネルの devVars.sfxVol。0〜200%。開発者でない人は DEV_DEFAULT）
+   × 設定の音量（G.sfxVol。0〜100%。既定 80%）× SFX_BASE。基準 150%・音量 80% なら、11.29 までの 120% の大きさ。
+   合わせて 100% 以下なら、11.29 と同じく出口に直接つなぐ（声の大きさ・つなぐ先が 1 つも変わらない）。
+   100% を超えるときだけ、出口のリミッター（sfxLimiter()）を通す */
+const SFX_VOL_MAX=200, SFX_USER_VOL=80;
+/* 出口のリミッター（11.30・D1.26）。DynamicsCompressorNode を、しきい値 -6dB・ratio 20・knee 0・attack 1ms・release 100ms で使う。
+   全体で 1 つだけ作って使い回す（AudioContext ごとに 1 つ）。DynamicsCompressorNode は、しきい値より小さい音も一律に大きくする
+   （自動のメイクアップ。この設定で 1.4825 倍。11.30 に Chrome の OfflineAudioContext で実測）ので、後ろの GainNode（SFX_LIM_GAIN）で打ち消す。
+   しきい値より小さい音は同じ大きさで通り、大きい音だけが約 0.55 で頭打ちになる。11.30 の既定の声は、基準 200%・音量 100% でも
+   いちばん大きい場面で 0.47 なので、1 つの声ではリミッターは効かない（重なったときの保険） */
+const SFX_LIM={threshold:-6,knee:0,ratio:20,attack:.001,release:.1}, SFX_LIM_GAIN=1/1.4825;
+let sfxLim=null,sfxLimCtx=null;
+function sfxLimiter(){
+  if(!sfxLim||sfxLimCtx!==sfxCtx){
+    const k=sfxCtx.createDynamicsCompressor(),g=sfxCtx.createGain();
+    for(const [n,v] of Object.entries(SFX_LIM))k[n].value=v;
+    g.gain.value=SFX_LIM_GAIN;k.connect(g);g.connect(sfxCtx.destination);sfxLim=k;sfxLimCtx=sfxCtx;
+  }
+  return sfxLim;
+}
+/* 設定の音量（0〜1）。保存から読むときに確かめているが、ここでも範囲の外・数でない値は既定（80%）にする */
+const sfxUserVol=()=>{const v=G.sfxVol;return (typeof v==="number"&&v>=0&&v<=100?v:SFX_USER_VOL)/100};
+/* out は出口（sfxCtx.destination）かリミッター。明るさの low-pass も out へつなぐ（つなぐ先が変わったら、つなぎ直す） */
+function sfxTune(dv,key,out){
   const v=k=>{const [lo,hi]=SFX_TUNE[k],n=dv[k]??DEV_DEFAULT[k];return Math.max(lo,Math.min(hi,Number.isFinite(n)?n:DEV_DEFAULT[k]))};
-  if(key==="win")return {p:1,l:1,sub:0,dst:sfxCtx.destination};
-  const hz=v("sfxBright");let dst=sfxCtx.destination;
+  if(key==="win")return {p:1,l:1,sub:0,dst:out};
+  const hz=v("sfxBright");let dst=out;
   if(hz<SFX_BRIGHT_MAX){
-    if(!sfxOut||sfxOutCtx!==sfxCtx){sfxOut=sfxCtx.createBiquadFilter();sfxOut.type="lowpass";sfxOut.connect(sfxCtx.destination);sfxOutCtx=sfxCtx}
+    if(!sfxOut||sfxOutCtx!==sfxCtx){sfxOut=sfxCtx.createBiquadFilter();sfxOut.type="lowpass";sfxOutCtx=sfxCtx;sfxOutTo=null}
+    if(sfxOutTo!==out){if(sfxOutTo)sfxOut.disconnect();sfxOut.connect(out);sfxOutTo=out}
     sfxOut.frequency.setValueAtTime(hz,sfxCtx.currentTime);dst=sfxOut;
   }
   return {p:v("sfxPitch"),l:v("sfxLen"),sub:v("sfxSub")/100,dst};
@@ -43287,6 +43327,9 @@ function sfxInit(){
   const A=window.AudioContext||window.webkitAudioContext;
   if(!A)return;
   try{sfxCtx=new A()}catch(e){sfxCtx=null}
+  // 出口のリミッターは、AudioContext を作ったときに作っておく（11.30）。DynamicsCompressorNode は作ってから約 0.1 秒、
+  // しきい値より小さい音も小さく出す（立ち上がりの間。OfflineAudioContext で実測）ので、最初の音より前に無音で回しておく
+  if(sfxCtx)try{sfxLimiter()}catch(e){}
 }
 document.addEventListener("pointerdown",sfxInit,true);
 /* 画面が隠れたら止め、戻ったら再開する */
@@ -43323,11 +43366,11 @@ function sfxPlay(key,i){
   let voices=pick(key,i);
   if(typeof voices==="string")voices=pick(voices);
   if(!Array.isArray(voices))return false;
-  const m=Math.max(0,Math.min(100,+(dv.sfxVol??DEV_DEFAULT.sfxVol)||0))/100*SFX_BASE;
+  const vol=Math.max(0,Math.min(SFX_VOL_MAX,+(dv.sfxVol??DEV_DEFAULT.sfxVol)||0))/100*sfxUserVol(),m=vol*SFX_BASE;   // 11.30: 基準 × 設定の音量
   if(!(m>0))return false;
   const t0=sfxCtx.currentTime+.005;
   try{
-    const x=sfxTune(dv,key);
+    const x=sfxTune(dv,key,vol>1?sfxLimiter():sfxCtx.destination);   // 100% を超えるときだけリミッターを通す（11.30）
     for(const o of voices){
       sfxVoice(o,t0,m,x);
       if(x.sub>0&&o.w!=="noise")sfxVoice({...o,f:o.f/2,e:o.e&&o.e/2,g:o.g*x.sub},t0,m,x);   // 低音の厚み: 1 オクターブ下を重ねる
@@ -43906,11 +43949,59 @@ function applyTheme(){
   if(!THEME_IDS.includes(G.theme)){G.theme="ai";save()}
   document.body.dataset.theme=G.theme;
 }
+/* スライダーを、指の縦のスワイプで動かさない（11.9 の開発者パネルの仕掛けを、11.30・D1.26 で関数にした。本編と Web で同じ文）。
+   root の中の input[type=range] は CSS で pointer-events:none にし、root（touch-action:pan-y）の pointerdown がスライダーの箱の上かを見て動かす。
+   - 指（タッチ）: 押しても値は変わらない。横に SW_ENGAGE（6px）以上・縦より大きく動いたときだけ、押した所からの横の動きのぶんだけ
+     値を動かす（つまみの動く幅 = 箱の幅 − つまみ 16px と 1:1。押した所へ飛ばない）。ブラウザーが縦のスクロールを始めたら
+     （pointercancel）、元の値に戻す
+   - マウス: ブラウザーのスライダーと同じく、押した所へ値を合わせ、そのまま動かせる
+   値を変えたら、スライダーに input（離したら change）を送る。離したときに値が変わっていなければ、onUp(el) を呼ぶ（無ければ何もしない）。
+   動かせないスライダー（disabled）は受けない */
+const SW_ENGAGE=6, SW_THUMB=16;
+function swipeRange(root,onUp){
+  let sw=null;
+  const fire=(el,t)=>el.dispatchEvent(new Event(t,{bubbles:true}));
+  const setV=(el,raw)=>{const min=+el.min,max=+el.max,st=+el.step||1;
+    const v=Math.min(max,Math.max(min,min+Math.round((raw-min)/st)*st));
+    const was=el.value;el.value=+v.toFixed(6);if(el.value!==was)fire(el,"input")};
+  const at=(x,y)=>{for(const el of root.querySelectorAll("input[type=range]")){if(el.disabled)continue;const b=el.getBoundingClientRect();
+    if(b.height&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom)return el}return null};
+  const abs=(el,x)=>{const b=el.getBoundingClientRect();
+    return +el.min+(x-b.left-SW_THUMB/2)/Math.max(1,b.width-SW_THUMB)*(el.max-el.min)};
+  root.addEventListener("pointerdown",e=>{
+    if(sw)return;
+    const el=at(e.clientX,e.clientY);if(!el)return;
+    const touch=e.pointerType==="touch";
+    if(!touch&&e.button!==0)return;
+    sw={el,id:e.pointerId,touch,x0:e.clientX,y0:e.clientY,v0:el.value,on:!touch,
+        w:Math.max(1,el.getBoundingClientRect().width-SW_THUMB)};
+    if(!touch){e.preventDefault();root.setPointerCapture(e.pointerId);el.focus({preventScroll:true});setV(el,abs(el,e.clientX))}
+  });
+  root.addEventListener("pointermove",e=>{
+    if(!sw||e.pointerId!==sw.id)return;
+    const {el}=sw;
+    if(!sw.touch){setV(el,abs(el,e.clientX));return}
+    const dx=e.clientX-sw.x0, dy=e.clientY-sw.y0;
+    if(!sw.on){if(Math.abs(dx)<SW_ENGAGE||Math.abs(dx)<=Math.abs(dy))return;sw.on=true}
+    setV(el,+sw.v0+dx/sw.w*(el.max-el.min));
+  });
+  const end=cancel=>e=>{
+    if(!sw||e.pointerId!==sw.id)return;
+    const {el,v0}=sw;sw=null;
+    if(el.value===v0){if(!cancel&&onUp)onUp(el);return}
+    if(cancel){el.value=v0;fire(el,"input")}else fire(el,"change");
+  };
+  root.addEventListener("pointerup",end(false));
+  root.addEventListener("pointercancel",end(true));
+}
 function renderSettings(){
   $("dv-open-row").classList.toggle("hide",!G.dev);   // パネル本体は #app 直下にある
   $("t-easy").classList.toggle("on",G.easy);
   $("t-vib").classList.toggle("on",G.vib);
   $("t-sfx").classList.toggle("on",G.sfx);
+  // 音量（11.30）。効果音がオフなら薄くして動かせない
+  {const r=$("sfxvol");r.value=sfxUserVol()*100;r.disabled=!G.sfx;r.setAttribute("aria-valuetext",Math.round(sfxUserVol()*100)+"%");
+   $("t-sfxvol").classList.toggle("off",!G.sfx)}
   $("t-fx").classList.toggle("on",G.fx);
   $("t-hconf").classList.toggle("on",G.hconf);
   $("t-tap").classList.toggle("on",G.tap);
@@ -43965,6 +44056,11 @@ $("t-easy").onclick=()=>{G.easy=!G.easy;save();renderSettings();playDirty=true};
 // オンにしたときだけ振動し、オフにしたときは振動しない）
 $("t-vib").onclick=()=>{G.vib=!G.vib;save();renderSettings()};
 $("t-sfx").onclick=()=>{G.sfx=!G.sfx;save();renderSettings()};   // 効果音（11.5）。振動とは別
+/* 設定の音量（11.30）。動かしている間は値だけ変え、離したら保存して置く音を 1 回鳴らす（大きさが分かるように）。
+   値が変わらずに離したとき（押しただけ）も 1 回鳴らす。0% なら鳴らない */
+$("sfxvol").addEventListener("input",e=>{G.sfxVol=+e.target.value;e.target.setAttribute("aria-valuetext",G.sfxVol+"%")});
+$("sfxvol").addEventListener("change",()=>{save();sfxLast.drop=0;sfx("drop")});
+swipeRange($("t-sfxvol"),()=>{sfxLast.drop=0;sfx("drop")});
 $("t-fx").onclick=()=>{G.fx=!G.fx;save();renderSettings()};
 $("t-hconf").onclick=()=>{G.hconf=!G.hconf;save();renderSettings()};   // ヒント前の確認（11.20）      // 正解の演出（11.14）。光り方だけ。振動・効果音とは別
 // タップ配置を切ったら、選んでいた記号を放す（8.2）。切った後はドラッグの操作なので、選んだままの記号は
@@ -44000,7 +44096,7 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   // 開発者でない人と Web のデイリーはこの既定で鳴る
   // 全体の調整（11.12・D1.13）: 高さ（倍）・明るさ（Hz。20000 はフィルターなし）・長さ（倍）・低音の厚み（%）。正解の音には効かない（11.13）
   sfxPitch:.82,sfxBright:20000,sfxLen:.95,sfxSub:100,
-  sfxVol:100,sfxPick:4,sfxHover:3,sfxDrop:3,sfxRemove:1,sfxSwap:3,sfxWin:4,sfxHint:1,sfxDeny:2,sfxClear:2,
+  sfxVol:150,sfxPick:4,sfxHover:3,sfxDrop:3,sfxRemove:1,sfxSwap:3,sfxWin:4,sfxHint:1,sfxDeny:2,sfxClear:2,
   devTop:0};         // 開発者パネルを上側に付けるか（0=下 / 1=上）。開き直しても維持する
 const VIB_KEYS=["vibPick","vibHover","vibDrop","vibBtn"];   // 開発者パネルの振動の節
 /* 開発者パネルの節の開閉（4.1）。devVars は「調整した値」だけを持たせたいので別のキーにする
@@ -44091,49 +44187,12 @@ $("devbody").addEventListener("click",e=>{
   applySecs(); save();
 });
 /* 開発者パネルのスライダーを、指で縦にスワイプしても動かさない（11.9。GAME-SPEC 4-5。CSS は #devpanel input[type=range] の所）。
-   - 指: 押しただけでは値を変えない。横に DEV_SW_ENGAGE px 動き、縦より横の動きが大きくなったら、押した所からの横の動きのぶんだけ
+   - 指: 押しただけでは値を変えない。横に SW_ENGAGE px 動き、縦より横の動きが大きくなったら、押した所からの横の動きのぶんだけ
      値を動かす（つまみの動く幅 = 箱の幅 − つまみ 16px と 1:1。押した所へ飛ばない）。ブラウザーが縦のスクロールを始めたら
      （pointercancel）、元の値に戻す
    - マウス: ブラウザーのスライダーと同じく、押した所へ値を合わせ、そのまま動かせる
    値を変えたら、スライダーに input（離したら change）を送る。値を受ける処理（devVarInput など）は今までどおり */
-const DEV_SW_ENGAGE=6, DEV_SW_THUMB=16;
-{
-  const body=$("devbody");
-  let sw=null;
-  const fire=(el,t)=>el.dispatchEvent(new Event(t,{bubbles:true}));
-  const setV=(el,raw)=>{const min=+el.min,max=+el.max,st=+el.step||1;
-    const v=Math.min(max,Math.max(min,min+Math.round((raw-min)/st)*st));
-    const was=el.value;el.value=+v.toFixed(6);if(el.value!==was)fire(el,"input")};
-  const at=(x,y)=>{for(const el of body.querySelectorAll("input[type=range]")){const b=el.getBoundingClientRect();
-    if(b.height&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom)return el}return null};
-  const abs=(el,x)=>{const b=el.getBoundingClientRect();
-    return +el.min+(x-b.left-DEV_SW_THUMB/2)/Math.max(1,b.width-DEV_SW_THUMB)*(el.max-el.min)};
-  body.addEventListener("pointerdown",e=>{
-    if(sw)return;
-    const el=at(e.clientX,e.clientY);if(!el)return;
-    const touch=e.pointerType==="touch";
-    if(!touch&&e.button!==0)return;
-    sw={el,id:e.pointerId,touch,x0:e.clientX,y0:e.clientY,v0:el.value,on:!touch,
-        w:Math.max(1,el.getBoundingClientRect().width-DEV_SW_THUMB)};
-    if(!touch){e.preventDefault();body.setPointerCapture(e.pointerId);el.focus({preventScroll:true});setV(el,abs(el,e.clientX))}
-  });
-  body.addEventListener("pointermove",e=>{
-    if(!sw||e.pointerId!==sw.id)return;
-    const {el}=sw;
-    if(!sw.touch){setV(el,abs(el,e.clientX));return}
-    const dx=e.clientX-sw.x0, dy=e.clientY-sw.y0;
-    if(!sw.on){if(Math.abs(dx)<DEV_SW_ENGAGE||Math.abs(dx)<=Math.abs(dy))return;sw.on=true}
-    setV(el,+sw.v0+dx/sw.w*(el.max-el.min));
-  });
-  const end=cancel=>e=>{
-    if(!sw||e.pointerId!==sw.id)return;
-    const {el,v0}=sw;sw=null;
-    if(el.value===v0)return;
-    if(cancel){el.value=v0;fire(el,"input")}else fire(el,"change");
-  };
-  body.addEventListener("pointerup",end(false));
-  body.addEventListener("pointercancel",end(true));
-}
+swipeRange($("devbody"));   // 11.30 から関数（swipeRange()。設定の音量と同じ）
 /* ═══ 寸法のスライダー（11.1）═══
    4.3 で撤去した SIZE-TRIAL（3.3〜4.2）を、今のコードに合わせて組み直したもの。**値を決めるための一時的な仕掛けで、
    決まったら撤去する**（決まった値は TOKEN_METRICS に書き、Web のデイリーへ写す。GAME-SPEC 3-4・DESIGN.md 3-1）。
@@ -44781,7 +44840,7 @@ const DAILY_DAYS=DAILY?DAILY.split("\n").map(ln=>{
 const DATE_FMT={ja:{month:"long",day:"numeric"},en:{month:"short",day:"numeric"},es:{month:"short",day:"numeric"},"pt-BR":{month:"short",day:"numeric"},de:{month:"short",day:"numeric"},fr:{month:"short",day:"numeric"}};
 const DAILY_KEY="make10.daily.v1";
 const DAY_KEY_RE=/^[1-9][0-9]{0,5}$/;      // 記録の日の番号（1〜999999）
-let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,sfx:1,fx:1,lang:"auto"}};
+let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,sfx:1,sfxVol:SFX_USER_VOL,fx:1,lang:"auto"}};
 function keptDays(src){
   const out={};
   if(!src||typeof src!=="object"||Array.isArray(src))return out;

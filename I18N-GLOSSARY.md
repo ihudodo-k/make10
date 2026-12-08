@@ -79,6 +79,7 @@
 | 途中の値（設定） | Show intermediate values | Valores intermedios | Valores intermediários | Zwischenwerte zeigen | Valeurs intermédiaires | 設定の行に収まるよう、名詞の形 |
 | タップで配置 | Tap to place | Tocar para colocar | Tocar para posicionar | Tippen zum Platzieren | Toucher pour placer | 遊び方の文の中でも同じ形で呼ぶ |
 | 効果音 | Sound effects | Efectos de sonido | Efeitos sonoros | Soundeffekte | Effets sonores | |
+| 音量（設定。11.30） | Volume | Volumen | Volume | Lautstärke | Volume | 効果音の行のすぐ下。1 語の名詞。320×568 で行に収まる |
 | 振動 | Vibration | Vibración | Vibração | Vibration | Vibration | |
 | 正解の演出 | Solve animation | Animación al resolver | Animação ao resolver | Lösungsanimation | Animation de réussite | |
 | ヒント前の確認 | Confirm before hints | Confirmar antes de una pista | Confirmar antes da dica | Tipp bestätigen | Confirmer avant un indice | de は 11.29 で「Vor Tipps nachfragen」から短くした（スイッチの名前として、するかどうかが分かる形） |

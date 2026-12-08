@@ -126,7 +126,7 @@ def run(ui):
         time.sleep(0.5)                                               # スイッチの色の遷移（0.2 秒）が終わるのを待つ
         ui.check("ダークモードを入れると、その場で黒と白（幕 78%・影なし）・スイッチが入る・保存される",
                  [ui.ev(IS_DARK), ui.ev(COLS), ui.ev(POPDIM), ui.ev(SHADOW), ui.ev(SW)[2][2:], ui.saved(raw=True)["set"]],
-                 [True, DARK, "78%", "none", [True, "true"], {"easy": 0, "tap": 0, "dark": 1, "sfx": 1, "fx": 1, "lang": "auto"}])
+                 [True, DARK, "78%", "none", [True, "true"], {"easy": 0, "tap": 0, "dark": 1, "sfx": 1, "sfxVol": 80, "fx": 1, "lang": "auto"}])
         ui.check("ダークモードを入れても、盤は描き直さない（置いた式がそのまま）", ui.ev("expr.innerHTML"), before)
         scan_dark = ui.ev(SCAN)
         ui.check("黒と白の設定: 見えている文字は、どれも地との比が 2 以上", scan_dark["low"], [])
@@ -144,7 +144,7 @@ def run(ui):
         ui.check("開き直した設定: ダークモードのスイッチが入っている", ui.ev(SW)[2][2:], [True, "true"])
         ui.ev("document.getElementById('t-dark').click()")
         ui.check("ダークモードを切ると白に戻り、保存も 0", [ui.ev(IS_DARK), ui.ev(COLS), ui.saved(raw=True)["set"]],
-                 [False, LIGHT, {"easy": 0, "tap": 0, "dark": 0, "sfx": 1, "fx": 1, "lang": "auto"}])
+                 [False, LIGHT, {"easy": 0, "tap": 0, "dark": 0, "sfx": 1, "sfxVol": 80, "fx": 1, "lang": "auto"}])
         ui.ev("document.getElementById('dset-close').click()")
 
         # ══ ?date=（テスト表示）は保存を読まない ══

@@ -14,7 +14,7 @@ import time
 
 from uiharness import daily_ui as dui
 from uiharness.cases.origin_zone import PLACE
-from uiharness.cases.sfx import FAKE, clear_checks, common, default_fp
+from uiharness.cases.sfx import FAKE, clear_checks, common, default_fp, vol_checks, vol_ui
 
 NAME = "効果音（本編と同じ音）"
 
@@ -55,7 +55,23 @@ def run(ui):
     prep(start)
     default_fp(ui, "デイリー ")
     ui.check("デイリー: 全体の調整の既定（DEV_DEFAULT。本編と同じ文）", ui.ev("[DEV_DEFAULT.sfxPitch,DEV_DEFAULT.sfxBright,DEV_DEFAULT.sfxLen,DEV_DEFAULT.sfxSub]"), [0.82, 20000, 0.95, 100])
+    # 音量（D1.26。本編 11.30 と同じ確かめ）
+    prep(start)
+    vol_checks(ui, "デイリー ")
     ui.check_no_errors("デイリー: JS エラー 0")
+
+    # 設定の音量の行（D1.26）。保存はデイリーの保存の set.sfxVol（?date= を付けないと保存する）
+    def page(ui, store=None, lang="ja"):
+        ui.open(store=store if store is not None else {"v": 1, "days": {}, "set": {"easy": 0, "tap": 0, "dark": 0, "lang": "auto"}}, lang=lang)
+        ui.ev("$('dset').click()")
+        time.sleep(0.25)
+    io = {"saved": "JSON.parse(localStorage.getItem(DAILY_KEY)).set.sfxVol", "vol": "G.sfxVol",
+          "store": lambda v: {"v": 1, "days": {}, "set": {"easy": 0, "tap": 0, "dark": 1, "lang": "auto", "sfxVol": v}},
+          "store_old": lambda: {"v": 1, "days": {}, "set": {"easy": 0, "tap": 0, "dark": 1, "lang": "auto"}},
+          "kept": "DATA.set.dark", "kept_want": 1, "reset": False,
+          "rows": ["t-easy", "t-tap", "t-dark", "t-sfx", "t-sfxvol", "t-fx", "t-lang"], "root": "dsetsheet"}
+    vol_ui(ui, "デイリー ", page, io)
+    ui.check_no_errors("デイリー: 音量の行で JS エラー 0")
 
     # 設定の行と保存（?date= を付けないと保存する）
     old = {"v": 1, "days": {}, "set": {"easy": 0, "tap": 0, "dark": 0, "lang": "auto"}}
@@ -65,7 +81,7 @@ def run(ui):
     ui.check("デイリー: 設定の「効果音」の行はダークモードの次・古い保存（set.sfx が無い）はオン",
              [ui.ev("[...$('dsetsheet').querySelectorAll('.toggle:not(.langlist .toggle)')].map(b=>b.id)"), ui.ev("$('t-sfx').textContent"),
               ui.ev("$('t-sfx').classList.contains('on')"), ui.ev("G.sfx")],
-             [["t-easy", "t-tap", "t-dark", "t-sfx", "t-fx", "t-lang", "t-move"], "効果音", True, True])
+             [["t-easy", "t-tap", "t-dark", "t-sfx", "t-sfxvol", "t-fx", "t-lang", "t-move"], "効果音", True, True])
     ui.ev("$('t-sfx').click()")
     time.sleep(0.2)
     saved = ui.saved()

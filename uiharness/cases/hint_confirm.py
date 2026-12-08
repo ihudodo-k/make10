@@ -114,7 +114,7 @@ def run(ui):
              [ui.ev("[...$('settings').querySelector('.group').querySelectorAll('.toggle')].map(b=>b.id)"), ui.ev("$('t-hconf').textContent"),
               ui.ev("$('t-hconf').classList.contains('on')"),
               ui.ev("['t-tap','t-hconf'].map(id=>{const b=$(id),c=getComputedStyle(b);return [b.getBoundingClientRect().height,c.fontSize,c.fontWeight]})")],
-             [["t-easy", "t-vib", "t-sfx", "t-fx", "t-tap", "t-hconf"], "ヒント前の確認", True,
+             [["t-easy", "t-vib", "t-sfx", "t-sfxvol", "t-fx", "t-tap", "t-hconf"], "ヒント前の確認", True,
               [ui.ev("(b=>{const c=getComputedStyle(b);return [b.getBoundingClientRect().height,c.fontSize,c.fontWeight]})($('t-tap'))")] * 2])
     ui.click("t-hconf")
     time.sleep(0.4)

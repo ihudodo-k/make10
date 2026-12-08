@@ -168,7 +168,7 @@ def run(ui):
     # 送る端末: #2 解いた・#3 ギブアップ・#4 ギブアップ（送れていない）・#5 解いた・今日 #6 解いた。設定は全部入れた形
     a_days = {"2": rec(2, t=75, h=1, sh=1), "3": rec(3, "g", h=2, sh=2), "4": rec(4, "g", sent=0), "5": rec(5, t=33),
               "6": rec(6, t=120, h=2, sh=3)}
-    a_set = {"easy": 1, "tap": 1, "dark": 1, "sfx": 1, "fx": 1, "lang": "en"}   # 効果音（D1.9）も設定として預ける
+    a_set = {"easy": 1, "tap": 1, "dark": 1, "sfx": 1, "sfxVol": 35, "fx": 1, "lang": "en"}   # 効果音（D1.9）と音量（D1.26）も設定として預ける
     store_a = {"v": 1, "days": a_days, "cur": None, "set": a_set}
 
     # ══ 設定の行と、移す画面を開く ══
@@ -178,7 +178,7 @@ def run(ui):
              ui.ev("(function(){const r=[...dsetbody.querySelectorAll('.toggle:not(.langlist .toggle)')].map(b=>b.id);const g=$('t-move-g');"
                    "const l=getComputedStyle(g,'::before'),a=$('t-lang').getBoundingClientRect(),m=$('t-move').getBoundingClientRect();"
                    "return [r,$('t-move').textContent,l.height,l.left,l.right,Math.round(m.top-a.bottom),g.offsetHeight>0]})()"),
-             [["t-easy", "t-tap", "t-dark", "t-sfx", "t-fx", "t-lang", "t-move"], "データ移行›", "1px", "14px", "14px", 0, True])
+             [["t-easy", "t-tap", "t-dark", "t-sfx", "t-sfxvol", "t-fx", "t-lang", "t-move"], "データ移行›", "1px", "14px", "14px", 0, True])
     ui.ev("$('t-move').click()")
     st = ui.ev(STATE)
     ui.check("押すと移す画面が開き（設定は閉じる）、「コードを出す」だけが見える",

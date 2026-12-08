@@ -355,6 +355,12 @@ body.pop #app{z-index:3}
 .toggle{position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;
  padding:14px;min-height:48px;font-size:13.5px;font-weight:700;margin-bottom:0;
  background:none;border:0;border-radius:0}
+/* 設定の音量の行（11.30・D1.26）。効果音の行のすぐ下。見た目はスイッチの行と同じ（行の高さ 48px・左に名前）。右にスライダー。
+   スライダーは pointer-events:none で、行の swipeRange() が動かす（縦のスワイプで値が変わらない。11.9）。効果音がオフなら薄くして動かせない */
+.toggle.volrow{cursor:default;touch-action:pan-y;gap:16px;padding-top:10.5px;padding-bottom:10.5px}
+.toggle.volrow:active{background:none}
+.volrow input[type=range]{flex:0 1 52%;width:52%;min-width:0;height:32px;margin:0;accent-color:var(--paper);pointer-events:none}
+.volrow input[type=range]:disabled{accent-color:var(--slate);opacity:.5}
 .toggle:active{background:color-mix(in srgb,var(--paper) 10%,transparent)}
 .toggle span.sw{width:44px;height:25px;border-radius:13px;background:var(--edge);
  position:relative;transition:background .18s;flex:0 0 auto}
@@ -680,6 +686,8 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
       <button class="toggle" id="t-tap"><span data-i18n="daily.set_tap"></span><span class="sw"></span></button>
       <button class="toggle" id="t-dark"><span data-i18n="daily.set_dark"></span><span class="sw"></span></button>
       <button class="toggle" id="t-sfx"><span data-i18n="daily.set_sfx"></span><span class="sw"></span></button>
+      <!-- 音量（D1.26）。効果音の行のすぐ下。0〜100%（5 刻み）。既定 80% -->
+      <div class="toggle volrow" id="t-sfxvol"><span data-i18n="daily.set_sfx_vol"></span><input type="range" id="sfxvol" min="0" max="100" step="5" data-i18n-label="daily.set_sfx_vol"></div>
       <button class="toggle" id="t-fx"><span data-i18n="daily.set_fx"></span><span class="sw"></span></button>
       <button class="toggle" id="t-lang" aria-expanded="false" aria-controls="t-lang-list"><span data-i18n="daily.set_lang"></span><span class="tv" id="t-lang-v"></span></button>
       <div id="t-lang-list" class="langlist" hidden></div>
@@ -726,7 +734,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.25";
+const DAILY_VERSION="1.26";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -963,6 +971,7 @@ const STR_DAILY={ja:{
   "daily.set_tap":"タップで配置",
   "daily.set_dark":"ダークモード",
   "daily.set_sfx":"効果音",
+  "daily.set_sfx_vol":"音量",
   "daily.set_fx":"正解の演出",
   // 言語の行（D0.36。本編 7.6 の設定の言語の行と同じ文。見出しはどちらの言語でも両方の言葉で出す ―― 読めない言語になっていても見つけられるように）
   "daily.set_lang":"言語 / Language",
@@ -1082,6 +1091,7 @@ en:{
   "daily.set_tap":"Tap to place",
   "daily.set_dark":"Dark mode",
   "daily.set_sfx":"Sound effects",
+  "daily.set_sfx_vol":"Volume",
   "daily.set_fx":"Solve animation",
   "daily.set_lang":"言語 / Language",
   "daily.lang_auto":"Auto",
@@ -1197,6 +1207,7 @@ es:{
   "daily.set_tap":"Tocar para colocar",
   "daily.set_dark":"Modo oscuro",
   "daily.set_sfx":"Efectos de sonido",
+  "daily.set_sfx_vol":"Volumen",
   "daily.set_fx":"Animación al resolver",
   "daily.set_lang":"言語 / Language",
   "daily.lang_auto":"Automático",
@@ -1312,6 +1323,7 @@ es:{
   "daily.set_tap":"Tocar para posicionar",
   "daily.set_dark":"Modo escuro",
   "daily.set_sfx":"Efeitos sonoros",
+  "daily.set_sfx_vol":"Volume",
   "daily.set_fx":"Animação ao resolver",
   "daily.set_lang":"言語 / Language",
   "daily.lang_auto":"Automático",
@@ -1427,6 +1439,7 @@ de:{
   "daily.set_tap":"Tippen zum Platzieren",
   "daily.set_dark":"Dunkelmodus",
   "daily.set_sfx":"Soundeffekte",
+  "daily.set_sfx_vol":"Lautstärke",
   "daily.set_fx":"Lösungsanimation",
   "daily.set_lang":"言語 / Language",
   "daily.lang_auto":"Automatisch",
@@ -1542,6 +1555,7 @@ fr:{
   "daily.set_tap":"Toucher pour placer",
   "daily.set_dark":"Mode sombre",
   "daily.set_sfx":"Effets sonores",
+  "daily.set_sfx_vol":"Volume",
   "daily.set_fx":"Animation de réussite",
   "daily.set_lang":"言語 / Language",
   "daily.lang_auto":"Automatique",
@@ -1614,7 +1628,7 @@ function applyI18n(){
 /* 本編の関数が読む項目だけを持つ、同じ名前の小さい G（DAILY-SPEC 2 章）。記録はここに入れない。
    lang は固定で "auto"（切り替えを持たない。16-1）。devVars は持たない ―― 複製した関数は
    G.devVars||DEV_DEFAULT と書いてあり、既定値を使う */
-const G={lang:"auto",vib:true,sfx:true,fx:true,easy:false,dev:false};
+const G={lang:"auto",vib:true,sfx:true,sfxVol:80,fx:true,easy:false,dev:false};   // sfxVol は設定の音量（D1.26。既定は SFX_USER_VOL と同じ 80）
 
 /* ═══ 問題の列 ═══
    起点日（#1 の日。月曜）と列は、python make10.py daily が下の 2 つの印の間を書き換える（DAILY-SPEC 6 章）。
@@ -3217,7 +3231,7 @@ const SFX_GAP={hover:70};      // 同じ場面を続けて鳴らさない間（m
    （マウス 4〜19ms・タッチ 20〜26ms）で起き、トレイの記号では指が枠から遠いので起きなかった。実機の指は最初の動きまでもう少しかかるので、
    余裕を見て 100ms。これより後の吸着は、指を動かして別の枠に来たもので、2 つの短い音として聞き分けられる */
 const SFX_PICK_QUIET=100;
-const SFX_BASE=.5;             // 音量 100% のときの全体の大きさ（devVars.sfxVol を掛ける。既定の 100% で 0.5。11.13 で、低音の厚み 100% でも出口が 1 を超えないことを確かめた）
+const SFX_BASE=.5;             // 音量 100% のときの全体の大きさ（devVars.sfxVol と設定の音量 G.sfxVol を掛ける。11.13 で、低音の厚み 100% でも出口が 1 を超えないことを確かめた）
 const sfxKey=k=>"sfx"+k[0].toUpperCase()+k.slice(1);   // devVars の案のキー（sfxPick など）
 let sfxCtx=null,sfxNoise=null,sfxLast={};
 /* 全体の調整（11.12・D1.13。開発者パネルの 4 本。値は devVars。既定は DEV_DEFAULT（11.13・D1.14 でユーザーが決めた値））。
@@ -3226,13 +3240,37 @@ let sfxCtx=null,sfxNoise=null,sfxLast={};
    11.13・D1.14 から、正解（win）には 4 本とも掛けない（いつも段階 3 の声を元の高さ・長さで、出口に直接つなぐ。音量 sfxVol だけは掛ける） */
 const SFX_TUNE={sfxPitch:[.5,1.5],sfxBright:[400,20000],sfxLen:[.5,2],sfxSub:[0,100]};   // 範囲（外の値は端に寄せる）
 const SFX_BRIGHT_MAX=20000;
-let sfxOut=null,sfxOutCtx=null;   // 明るさの low-pass。全体で 1 つだけ作って使い回す（AudioContext ごとに 1 つ）
-function sfxTune(dv,key){
+let sfxOut=null,sfxOutCtx=null,sfxOutTo=null;   // 明るさの low-pass。全体で 1 つだけ作って使い回す（AudioContext ごとに 1 つ）。sfxOutTo はつないでいる先
+/* 音量（11.30・D1.26）。実際の大きさ ＝ 全体の基準（開発者パネルの devVars.sfxVol。0〜200%。開発者でない人は DEV_DEFAULT）
+   × 設定の音量（G.sfxVol。0〜100%。既定 80%）× SFX_BASE。基準 150%・音量 80% なら、11.29 までの 120% の大きさ。
+   合わせて 100% 以下なら、11.29 と同じく出口に直接つなぐ（声の大きさ・つなぐ先が 1 つも変わらない）。
+   100% を超えるときだけ、出口のリミッター（sfxLimiter()）を通す */
+const SFX_VOL_MAX=200, SFX_USER_VOL=80;
+/* 出口のリミッター（11.30・D1.26）。DynamicsCompressorNode を、しきい値 -6dB・ratio 20・knee 0・attack 1ms・release 100ms で使う。
+   全体で 1 つだけ作って使い回す（AudioContext ごとに 1 つ）。DynamicsCompressorNode は、しきい値より小さい音も一律に大きくする
+   （自動のメイクアップ。この設定で 1.4825 倍。11.30 に Chrome の OfflineAudioContext で実測）ので、後ろの GainNode（SFX_LIM_GAIN）で打ち消す。
+   しきい値より小さい音は同じ大きさで通り、大きい音だけが約 0.55 で頭打ちになる。11.30 の既定の声は、基準 200%・音量 100% でも
+   いちばん大きい場面で 0.47 なので、1 つの声ではリミッターは効かない（重なったときの保険） */
+const SFX_LIM={threshold:-6,knee:0,ratio:20,attack:.001,release:.1}, SFX_LIM_GAIN=1/1.4825;
+let sfxLim=null,sfxLimCtx=null;
+function sfxLimiter(){
+  if(!sfxLim||sfxLimCtx!==sfxCtx){
+    const k=sfxCtx.createDynamicsCompressor(),g=sfxCtx.createGain();
+    for(const [n,v] of Object.entries(SFX_LIM))k[n].value=v;
+    g.gain.value=SFX_LIM_GAIN;k.connect(g);g.connect(sfxCtx.destination);sfxLim=k;sfxLimCtx=sfxCtx;
+  }
+  return sfxLim;
+}
+/* 設定の音量（0〜1）。保存から読むときに確かめているが、ここでも範囲の外・数でない値は既定（80%）にする */
+const sfxUserVol=()=>{const v=G.sfxVol;return (typeof v==="number"&&v>=0&&v<=100?v:SFX_USER_VOL)/100};
+/* out は出口（sfxCtx.destination）かリミッター。明るさの low-pass も out へつなぐ（つなぐ先が変わったら、つなぎ直す） */
+function sfxTune(dv,key,out){
   const v=k=>{const [lo,hi]=SFX_TUNE[k],n=dv[k]??DEV_DEFAULT[k];return Math.max(lo,Math.min(hi,Number.isFinite(n)?n:DEV_DEFAULT[k]))};
-  if(key==="win")return {p:1,l:1,sub:0,dst:sfxCtx.destination};
-  const hz=v("sfxBright");let dst=sfxCtx.destination;
+  if(key==="win")return {p:1,l:1,sub:0,dst:out};
+  const hz=v("sfxBright");let dst=out;
   if(hz<SFX_BRIGHT_MAX){
-    if(!sfxOut||sfxOutCtx!==sfxCtx){sfxOut=sfxCtx.createBiquadFilter();sfxOut.type="lowpass";sfxOut.connect(sfxCtx.destination);sfxOutCtx=sfxCtx}
+    if(!sfxOut||sfxOutCtx!==sfxCtx){sfxOut=sfxCtx.createBiquadFilter();sfxOut.type="lowpass";sfxOutCtx=sfxCtx;sfxOutTo=null}
+    if(sfxOutTo!==out){if(sfxOutTo)sfxOut.disconnect();sfxOut.connect(out);sfxOutTo=out}
     sfxOut.frequency.setValueAtTime(hz,sfxCtx.currentTime);dst=sfxOut;
   }
   return {p:v("sfxPitch"),l:v("sfxLen"),sub:v("sfxSub")/100,dst};
@@ -3244,6 +3282,9 @@ function sfxInit(){
   const A=window.AudioContext||window.webkitAudioContext;
   if(!A)return;
   try{sfxCtx=new A()}catch(e){sfxCtx=null}
+  // 出口のリミッターは、AudioContext を作ったときに作っておく（11.30）。DynamicsCompressorNode は作ってから約 0.1 秒、
+  // しきい値より小さい音も小さく出す（立ち上がりの間。OfflineAudioContext で実測）ので、最初の音より前に無音で回しておく
+  if(sfxCtx)try{sfxLimiter()}catch(e){}
 }
 document.addEventListener("pointerdown",sfxInit,true);
 /* 画面が隠れたら止め、戻ったら再開する */
@@ -3280,11 +3321,11 @@ function sfxPlay(key,i){
   let voices=pick(key,i);
   if(typeof voices==="string")voices=pick(voices);
   if(!Array.isArray(voices))return false;
-  const m=Math.max(0,Math.min(100,+(dv.sfxVol??DEV_DEFAULT.sfxVol)||0))/100*SFX_BASE;
+  const vol=Math.max(0,Math.min(SFX_VOL_MAX,+(dv.sfxVol??DEV_DEFAULT.sfxVol)||0))/100*sfxUserVol(),m=vol*SFX_BASE;   // 11.30: 基準 × 設定の音量
   if(!(m>0))return false;
   const t0=sfxCtx.currentTime+.005;
   try{
-    const x=sfxTune(dv,key);
+    const x=sfxTune(dv,key,vol>1?sfxLimiter():sfxCtx.destination);   // 100% を超えるときだけリミッターを通す（11.30）
     for(const o of voices){
       sfxVoice(o,t0,m,x);
       if(x.sub>0&&o.w!=="noise")sfxVoice({...o,f:o.f/2,e:o.e&&o.e/2,g:o.g*x.sub},t0,m,x);   // 低音の厚み: 1 オクターブ下を重ねる
@@ -3531,7 +3572,7 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   // 開発者でない人と Web のデイリーはこの既定で鳴る
   // 全体の調整（11.12・D1.13）: 高さ（倍）・明るさ（Hz。20000 はフィルターなし）・長さ（倍）・低音の厚み（%）。正解の音には効かない（11.13）
   sfxPitch:.82,sfxBright:20000,sfxLen:.95,sfxSub:100,
-  sfxVol:100,sfxPick:4,sfxHover:3,sfxDrop:3,sfxRemove:1,sfxSwap:3,sfxWin:4,sfxHint:1,sfxDeny:2,sfxClear:2,
+  sfxVol:150,sfxPick:4,sfxHover:3,sfxDrop:3,sfxRemove:1,sfxSwap:3,sfxWin:4,sfxHint:1,sfxDeny:2,sfxClear:2,
   devTop:0};         // 開発者パネルを上側に付けるか（0=下 / 1=上）。開き直しても維持する
 const btnOf=e=>e.target.closest?.("button,[role=button]");
 /* 押した瞬間の手応え（8.0）。ボタンに指が触れた瞬間に .pressed を付け、離す・取り消されると外す。
@@ -3654,7 +3695,7 @@ function applyLang(){
 const DAILY_KEY="make10.daily.v1";
 const DAILY_KEY_TRY="make10.daily.v1.try";
 const DAY_KEY_RE=/^[1-9][0-9]{0,5}$/;      // 記録の日の番号（1〜999999）
-let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,sfx:1,fx:1,lang:"auto"}};
+let DATA={v:1,days:{},cur:null,set:{easy:0,tap:0,dark:0,sfx:1,sfxVol:SFX_USER_VOL,fx:1,lang:"auto"}};
 function loadDaily(){
   if(TEST_MODE&&!TRY_MODE)return;
   try{
@@ -3662,10 +3703,12 @@ function loadDaily(){
     // 読んだ記録と途中の分は、データ移行で受け取るときと同じ確かめに通す（形の違う日・null・__proto__ は捨てる。D0.46）
     if(x&&typeof x==="object"&&x.days&&typeof x.days==="object")
       DATA={v:1,days:keptDays(x.days),cur:keptCur(x.cur),
-        set:{easy:x.set&&x.set.easy?1:0,tap:x.set&&x.set.tap?1:0,dark:x.set&&x.set.dark?1:0,sfx:x.set&&x.set.sfx===0?0:1,fx:x.set&&x.set.fx===0?0:1,
+        set:{easy:x.set&&x.set.easy?1:0,tap:x.set&&x.set.tap?1:0,dark:x.set&&x.set.dark?1:0,sfx:x.set&&x.set.sfx===0?0:1,sfxVol:volOk(x.set),fx:x.set&&x.set.fx===0?0:1,
           lang:x.set&&LANGS.includes(x.set.lang)?x.set.lang:"auto"}};
   }catch(e){}
 }
+/* 設定の音量（D1.26）。0〜100 の数ならそのまま、無い・数でない・範囲の外なら 80%（その項目だけ） */
+const volOk=s=>s&&typeof s.sfxVol==="number"&&s.sfxVol>=0&&s.sfxVol<=100?s.sfxVol:SFX_USER_VOL;
 /* 保存から読んだ記録を、1 日ずつ確かめる（D0.46）。番号の形が違う日・形の違う記録は捨て、正しい日は残す。送れたかの印 sent はそのまま */
 function keptDays(src){
   const out={};
@@ -4337,13 +4380,16 @@ const ICON_SET=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="
 $("dset").innerHTML=ICON_SET;
 $("dset-close").innerHTML=ICON_HCLOSE;
 /* 保存してある設定を、盤が読む 2 つの値に当てる */
-function applySet(){G.easy=!!DATA.set.easy;tapMode=!!DATA.set.tap;G.sfx=DATA.set.sfx!==0;G.fx=DATA.set.fx!==0;G.lang=DATA.set.lang}   // 効果音（D1.9）・正解の演出（D1.15）は、無ければオン
+function applySet(){G.easy=!!DATA.set.easy;tapMode=!!DATA.set.tap;G.sfx=DATA.set.sfx!==0;G.sfxVol=DATA.set.sfxVol;G.fx=DATA.set.fx!==0;G.lang=DATA.set.lang}   // 効果音（D1.9）・正解の演出（D1.15）は、無ければオン
 /* 色（15 章。D0.31）。白が既定で、ダークモードのときだけ html に dark。読み込んだ時と、ダークモードを切り替えた時にだけ当てる */
 function applyDark(){document.documentElement.classList.toggle("dark",!!DATA.set.dark)}
 function drawSet(){
   for(const k of ["easy","tap","dark","sfx","fx"]){
     $("t-"+k).classList.toggle("on",!!DATA.set[k]);$("t-"+k).setAttribute("aria-pressed",DATA.set[k]?"true":"false");
   }
+  // 音量（D1.26）。効果音がオフなら薄くして動かせない
+  {const r=$("sfxvol");r.value=sfxUserVol()*100;r.disabled=!G.sfx;r.setAttribute("aria-valuetext",Math.round(sfxUserVol()*100)+"%");
+   $("t-sfxvol").classList.toggle("off",!G.sfx)}
   // 言語の名前は、どの言語のときもその言語自身の言葉。自動は、今どの言語になっているかを括弧で出す（本編 7.7・11.27 と同じ）
   const names={ja:t("daily.lang_ja"),en:t("daily.lang_en"),es:t("daily.lang_es"),"pt-BR":t("daily.lang_pt_br"),
     de:t("daily.lang_de"),fr:t("daily.lang_fr")};
@@ -4377,6 +4423,55 @@ $("t-easy").onclick=()=>toggleSet("easy");
 $("t-tap").onclick=()=>toggleSet("tap");
 $("t-dark").onclick=()=>toggleSet("dark");
 $("t-sfx").onclick=()=>toggleSet("sfx");
+/* スライダーを、指の縦のスワイプで動かさない（11.9 の開発者パネルの仕掛けを、11.30・D1.26 で関数にした。本編と Web で同じ文）。
+   root の中の input[type=range] は CSS で pointer-events:none にし、root（touch-action:pan-y）の pointerdown がスライダーの箱の上かを見て動かす。
+   - 指（タッチ）: 押しても値は変わらない。横に SW_ENGAGE（6px）以上・縦より大きく動いたときだけ、押した所からの横の動きのぶんだけ
+     値を動かす（つまみの動く幅 = 箱の幅 − つまみ 16px と 1:1。押した所へ飛ばない）。ブラウザーが縦のスクロールを始めたら
+     （pointercancel）、元の値に戻す
+   - マウス: ブラウザーのスライダーと同じく、押した所へ値を合わせ、そのまま動かせる
+   値を変えたら、スライダーに input（離したら change）を送る。離したときに値が変わっていなければ、onUp(el) を呼ぶ（無ければ何もしない）。
+   動かせないスライダー（disabled）は受けない */
+const SW_ENGAGE=6, SW_THUMB=16;
+function swipeRange(root,onUp){
+  let sw=null;
+  const fire=(el,t)=>el.dispatchEvent(new Event(t,{bubbles:true}));
+  const setV=(el,raw)=>{const min=+el.min,max=+el.max,st=+el.step||1;
+    const v=Math.min(max,Math.max(min,min+Math.round((raw-min)/st)*st));
+    const was=el.value;el.value=+v.toFixed(6);if(el.value!==was)fire(el,"input")};
+  const at=(x,y)=>{for(const el of root.querySelectorAll("input[type=range]")){if(el.disabled)continue;const b=el.getBoundingClientRect();
+    if(b.height&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom)return el}return null};
+  const abs=(el,x)=>{const b=el.getBoundingClientRect();
+    return +el.min+(x-b.left-SW_THUMB/2)/Math.max(1,b.width-SW_THUMB)*(el.max-el.min)};
+  root.addEventListener("pointerdown",e=>{
+    if(sw)return;
+    const el=at(e.clientX,e.clientY);if(!el)return;
+    const touch=e.pointerType==="touch";
+    if(!touch&&e.button!==0)return;
+    sw={el,id:e.pointerId,touch,x0:e.clientX,y0:e.clientY,v0:el.value,on:!touch,
+        w:Math.max(1,el.getBoundingClientRect().width-SW_THUMB)};
+    if(!touch){e.preventDefault();root.setPointerCapture(e.pointerId);el.focus({preventScroll:true});setV(el,abs(el,e.clientX))}
+  });
+  root.addEventListener("pointermove",e=>{
+    if(!sw||e.pointerId!==sw.id)return;
+    const {el}=sw;
+    if(!sw.touch){setV(el,abs(el,e.clientX));return}
+    const dx=e.clientX-sw.x0, dy=e.clientY-sw.y0;
+    if(!sw.on){if(Math.abs(dx)<SW_ENGAGE||Math.abs(dx)<=Math.abs(dy))return;sw.on=true}
+    setV(el,+sw.v0+dx/sw.w*(el.max-el.min));
+  });
+  const end=cancel=>e=>{
+    if(!sw||e.pointerId!==sw.id)return;
+    const {el,v0}=sw;sw=null;
+    if(el.value===v0){if(!cancel&&onUp)onUp(el);return}
+    if(cancel){el.value=v0;fire(el,"input")}else fire(el,"change");
+  };
+  root.addEventListener("pointerup",end(false));
+  root.addEventListener("pointercancel",end(true));
+}
+/* 設定の音量（D1.26。本編 11.30 と同じ）。動かしている間は値だけ変え、離したら保存して置く音を 1 回鳴らす。0% なら鳴らない */
+$("sfxvol").addEventListener("input",e=>{DATA.set.sfxVol=+e.target.value;applySet();e.target.setAttribute("aria-valuetext",G.sfxVol+"%")});
+$("sfxvol").addEventListener("change",()=>{saveDaily();sfxLast.drop=0;sfx("drop")});
+swipeRange($("t-sfxvol"),()=>{sfxLast.drop=0;sfx("drop")});
 $("t-fx").onclick=()=>toggleSet("fx");
 /* 言語を回す（D0.36）。辞書を当て直し、JS が後から書いた文（上のバー・読み出し行・ヒントの箱・丸ボタンの読み上げ・
    結果の並び・みんなの結果・設定の行）も引き直す。統計・カレンダーは開くたびに描くので、ここでは描かない */
@@ -4473,7 +4568,7 @@ function moveMerge(x){
   }
   const s=x&&x.set;
   if(s&&typeof s==="object")
-    DATA.set={easy:s.easy?1:0,tap:s.tap?1:0,dark:s.dark?1:0,sfx:s.sfx===0?0:1,fx:s.fx===0?0:1,lang:LANGS.includes(s.lang)?s.lang:"auto"};
+    DATA.set={easy:s.easy?1:0,tap:s.tap?1:0,dark:s.dark?1:0,sfx:s.sfx===0?0:1,sfxVol:volOk(s),fx:s.fx===0?0:1,lang:LANGS.includes(s.lang)?s.lang:"auto"};
   if(DATA.cur&&DATA.days[DATA.cur.no])DATA.cur=null;
   saveDaily();
   return n;

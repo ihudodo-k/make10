@@ -69,7 +69,7 @@ def run(ui):
     ui.ev("go('settings')")
     ui.check("設定: 「正解の演出」の行は効果音のすぐ後・オンの見た目",
              [ui.ev("[...$('settings').querySelectorAll('.toggle')].map(b=>b.id).slice(0,5)"), ui.ev("$('t-fx').textContent"),
-              ui.ev("$('t-fx').classList.contains('on')")], [["t-easy", "t-vib", "t-sfx", "t-fx", "t-tap"], "正解の演出", True])
+              ui.ev("$('t-fx').classList.contains('on')")], [["t-easy", "t-vib", "t-sfx", "t-sfxvol", "t-fx"], "正解の演出", True])
     ui.check("設定: 行の高さと文字は効果音の行と同じ",
              ui.ev("['t-sfx','t-fx'].map(id=>{const b=$(id),c=getComputedStyle(b);return [b.getBoundingClientRect().height,c.fontSize,c.fontWeight]})"),
              [ui.ev("(b=>{const c=getComputedStyle(b);return [b.getBoundingClientRect().height,c.fontSize,c.fontWeight]})($('t-sfx'))")] * 2)
