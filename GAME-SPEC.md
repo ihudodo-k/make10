@@ -467,6 +467,17 @@ CSS 変数への流し込みと `tokensWidth()` の算術は同じ `TOKEN_METRIC
 - **値が決まったら**: `TOKEN_METRICS` を書き換え、Web のデイリーの `TOKEN_METRICS` にも同じ文を写す（`sync` が照合）。11.2 で階乗の 3 項目をこの形で写した。
   スライダーは、詰め終わったら撤去する（別の版）
 
+**数字のフォント（11.35。数字のフォントを決めるための一時的な仕掛けで、決まったら撤去する。ユーザーの指示）。**
+開発者パネルの節「数字のフォント（仮・比べるため）」で、今の Zen Kaku Gothic New と候補 9 つ（Saira Condensed（Omnibus-Type。RFN「Saira」）・Oswald（Vernon Adams ほか）・Orbitron（Matt McInerney。RFN「Orbitron」）・Michroma（Vernon Adams）・Chakra Petch（Cadson Demak）・Exo 2（Natanael Gama）・Inter（Rasmus Andersson）・IBM Plex Sans（IBM。RFN「Plex」）・Space Grotesk（Florian Karsten））から選ぶ。
+選ぶと、**式の中の数字 `.num` と正解の「10」（`.eq.hit`）だけ**がその字になる（`html.numfont` と CSS 変数 `--numFont`）。演算子・括弧・トレイ・上のバー・ほかの文字は今のまま。
+- 字は外から読み込まず、`docs/fonts/（キー）/digits.woff2`（数字 0〜9 だけの woff2。1.0〜1.7KB）を `@font-face` で読む。ライセンスの文は同じ所の `OFL.txt`。
+  どれも SIL Open Font License 1.1（google/fonts のコミット `1179807` の `OFL.txt` と `METADATA.pb` で確かめた）。数字だけに絞ったのは OFL の「改変版」にあたるので、
+  Reserved Font Name のある字（Saira・Orbitron・Plex）を含め、どれも字の中の名前と CSS の名前を中立の `M10 Digits A`〜`I` にした（元の名前はパネルの表示だけ）
+- 番号は `devVars.numFont`（1〜9。0・無しは今の字）。**開発者（`G.dev`）のときだけ**効く。`DEV_DEFAULT` には入れない（Web のデイリーと同じ文のため。`sizeN` と同じ扱い）ので、
+  `load()` が 1〜9 の整数のときだけ拾う（壊れた値は持たない）。書き出しの 1 行 `#dv-copyline` の最後に `numFont:N` を足す。「既定値に戻す」で今の字に戻る
+- 字が届いたら、式の縮小（`fit()`）と 10 の位置（`tenPlace()`）を決め直す。寸法（`TOKEN_METRICS`）と、式の縮小の計算（`digitInk()` の字・`HINT_GLYPH`）は今の字のまま
+- **11.35 で測った崩れ**（数字の字の幅の最大と、数字の箱 `num` の比べ。normal 32px・compact 29px）: **Orbitron（39px・33px）と Michroma（48px・40px）は箱からはみ出し**、式の中で隣の記号に食い込む（normal で 7px・14px、compact で 4px・10px）。ほかの 7 つは箱の中（Exo 2・Inter・Space Grotesk は normal でちょうど 32px）。字の高さはどれも `h` の中（いちばん高い Oswald で 44px / 59px）。正解の「10」の位置は、どの候補でも上の段の字の下端と式の字の上端の真ん中から 1px 以内で、重ならない（クラシックの 1 問目・いちばん長い解答例。ケース `ten_y` と同じ画素の測り方）。崩れは直していない（決めるための仕掛けなので、ユーザーの指示で報告だけ）
+
 節（見出し）を押すとその節だけ折りたためる。節の並びは DESIGN.md 6-5（11.1 で、寸法の 3 節をいちばん上に足した）。パネルには「縮小せずに済む隙間幅の上限」「数字 0〜9 の実描画幅
 
 **スライダーを指で縦にスワイプしても、値は変わらない（11.9）。** パネルは画面の下 40dvh の窓で、指で縦にスクロールして使う。

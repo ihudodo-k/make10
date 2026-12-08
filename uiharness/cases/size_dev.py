@@ -10,6 +10,8 @@
 - スライダーで動かすと、MET・CSS 変数・箱の幅・保存・受け渡しの 2 行が変わり、式の縮小・枠の配置・外す判定（10.5）・
   ヒントの箱・正解の「10」と線が、新しい寸法で描き直される
 - 「寸法を初期値に戻す」で TOKEN_METRICS と同じになる。枠・吸着の「既定値に戻す」は寸法を残す
+- 数字のフォント（11.35。数字のフォントを決めるための一時的な仕掛け）: 開発者でないと効かない・選ぶと式の数字と正解の「10」だけが変わる・
+  候補の 9 つの字が docs/fonts/ から読めて数字の形が今の字と違う・保存と書き出しの 1 行・既定値に戻す・古い／壊れた保存データ
 - つまめる範囲（11.2 から既定 3px。全員に効く）: 開発者でなければ保存した値は効かず、TOKEN_METRICS の値で広がる。
   スライダーを 0 にすると広げない（指の真下の記号をつまむ）。8 にすると 8px 広がる。決め方はケース fac_size と同じ道具で見る
 操作は本物のマウス（CDP）で行う。
@@ -118,7 +120,7 @@ def run(ui):
              ["%s · " % mode, True])
     ui.check("寸法の 3 節は既定で開く（節の並びは、寸法の 3 節の後に今までの節）",
              ui.ev("[...document.querySelectorAll('#devbody h3.sec')].map(h=>h.dataset.sec+(h.querySelector('.mk').textContent==='▾'?'+':'-'))"),
-             ["tok+", "tray+", "btn+", "basic+", "vib+", "ten+", "ring+", "sfx+", "meas+", "copy-"])   # 効果音の節（11.11 で常設）
+             ["tok+", "tray+", "btn+", "basic+", "vib+", "ten+", "numfont+", "ring+", "sfx+", "meas+", "copy-"])   # 効果音の節（11.11 で常設）・数字のフォント（11.35）
     for k, v in TRY.items():
         slide(ui, k, v)
     st = ui.ev(STATE)
@@ -225,4 +227,66 @@ def run(ui):
     ui.ev("go('home');start('free')")
     ui.check("開発者でない: つまめる範囲 20 を保存していても、つまむ判定は TOKEN_METRICS の値のまま（上と同じ）",
              [r[3] for r in probe(ui)["rows"]], base)
+
+    # ══ 数字のフォント（11.35。一時的な仕掛け）══
+    FAM = "(s=>{const e=document.querySelector(s);return e?getComputedStyle(e).fontFamily:null})"
+    OTHERS = ["body", "#expr .tok.op", "#tray .chip", "#pcode", "#pdiff", "#hint", "#home"]
+    OTH = "[%s].map(%s)" % (",".join(json.dumps(x) for x in OTHERS), FAM)
+    NF = "[document.documentElement.classList.contains('numfont'),%s('#expr .num'),%s('#eq')]" % (FAM, FAM)
+    ui.open({"ci": 0, "cleared": 0, "dev": False, "devVars": {"numFont": 2}})
+    ui.ev("go('home');start('free')")
+    body = ui.ev(FAM + "('body')")
+    ui.solve(wait=1.2)
+    ui.check("数字のフォント: 開発者でないと、保存に numFont 2 があっても今の字（式の数字も正解の 10 も body と同じ）",
+             [ui.ev("$('eq').classList.contains('hit')"), ui.ev(NF)], [True, [False, body, body]])
+    ui.open({"ci": 0, "cleared": 0, "dev": True})
+    ui.ev("go('home');start('free')")
+    others0 = ui.ev(OTH)
+    ui.ev("devPanelShow(true)")
+    ui.check("数字のフォント: パネルの選びは 10 個（今の字 ＋ 候補 9）・今は「Zen Kaku Gothic New（今）」",
+             [ui.ev("document.querySelectorAll('#dv-numFonts button').length"), ui.text("dv-numFont-v")], [10, "Zen Kaku Gothic New（今）"])
+    ui.ev("document.querySelector('#dv-numFonts button[data-nf=\"2\"]').click()")
+    time.sleep(0.5)
+    ui.check("数字のフォント: Oswald を選ぶと、式の数字だけが M10 Digits B（元は Oswald）",
+             [ui.ev(NF)[:2], ui.text("dv-numFont-v")], [[True, '"M10 Digits B", "Zen Kaku Gothic New", system-ui, -apple-system, "Hiragino Sans", sans-serif'], "Oswald"])
+    ui.check("数字のフォント: ほかの字（body・演算子・トレイ・上のバーのコードと難易度・丸ボタン・ホーム）は今のまま", ui.ev(OTH), others0)
+    ui.ev("devPanelShow(false)")
+    ui.solve(wait=1.2)
+    ui.check("数字のフォント: 正解の「10」も同じ字（.eq.hit）", ui.ev("[$('eq').classList.contains('hit'),%s('#eq').startsWith('\"M10 Digits B\"')]" % FAM), [True, True])
+    sv = saved(ui)
+    ui.ev("devPanelShow(true)")
+    ui.check("数字のフォント: 保存の devVars.numFont は 2・書き出しの 1 行の最後に numFont:2・DEV_DEFAULT には入れない",
+             [sv.get("devVars", {}).get("numFont"), ui.ev("$('dv-copyline').value.split(' ').pop()"), ui.ev("'numFont' in DEV_DEFAULT")], [2, "numFont:2", False])
+    ui.ev("devPanelShow(false)")
+    ui.open(sv)
+    ui.ev("go('home');start('free')")
+    ui.check("数字のフォント: 読み直しても Oswald のまま", ui.ev(NF)[:2], [True, '"M10 Digits B", "Zen Kaku Gothic New", system-ui, -apple-system, "Hiragino Sans", sans-serif'])
+    # 候補の 9 つ: docs/fonts/ から読めて（外から読み込まない）、数字の形が今の字と違う
+    ui.ev("window.__nf=null;Promise.all(NUM_FONTS.slice(1).map(([,f])=>document.fonts.load('700 52px \"'+f+'\"','0123456789'))).then(r=>{window.__nf=r.map(x=>x.length)},e=>{window.__nf=String(e)})")
+    for _ in range(40):
+        if ui.ev("window.__nf"):
+            break
+        time.sleep(0.1)
+    got = ui.ev("(()=>{const c=document.createElement('canvas').getContext('2d'),w=f=>{c.font='700 100px '+f;return Math.round(c.measureText('0123456789').width)};"
+                "const z=w('\"Zen Kaku Gothic New\"');return NUM_FONTS.slice(1).map(([n,f])=>{const ff=[...document.fonts].find(x=>x.family.replace(/\"/g,'')===f);"
+                "return [n,ff?ff.status:null,w('\"'+f+'\"')!==z]})})()")
+    ui.check("数字のフォント: 候補の 9 つがどれも読めて（status loaded）、数字の幅が今の字と違う",
+             [ui.ev("window.__nf"), got],
+             [[1] * 9, [[n, "loaded", True] for n in ui.ev("NUM_FONTS.slice(1).map(x=>x[0])")]])
+    ui.check("数字のフォント: 字は docs/fonts/ から読む（外のサーバーから読まない。@font-face の src）",
+             ui.ev("[...document.styleSheets].flatMap(s=>{try{return [...s.cssRules]}catch(e){return []}}).filter(r=>r instanceof CSSFontFaceRule&&/M10 Digits/.test(r.style.fontFamily)).map(r=>/^url\\(\"?fonts\\/[a-z0-9]+\\/digits\\.woff2/.test(r.style.getPropertyValue('src')))"),
+             [True] * 9)
+    # 既定値に戻すと今の字
+    ui.ev("devPanelShow(true);$('dv-reset').click()")
+    time.sleep(0.3)
+    ui.check("数字のフォント: 「既定値に戻す」で今の字（numFont を持たない）", [ui.ev(NF)[0], ui.ev("'numFont' in G.devVars")], [False, False])
+    ui.ev("devPanelShow(false)")
+    # 古い・壊れた保存データ
+    for v in (None, 0, -1, 99, 1.5, "3", [2]):
+        dv = {"dur": 300} if v is None else {"dur": 300, "numFont": v}
+        ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": dv})
+        ui.ev("go('home');start('free')")
+        ui.check("数字のフォント: 古い・壊れた保存データ（numFont %s）は今の字・numFont を持たない" % ("無し" if v is None else json.dumps(v)),
+                 [ui.ev(NF)[0], ui.ev("'numFont' in G.devVars"), ui.ev(FAM + "('#expr .num')") == body], [False, False, True])
+    ui.check_no_errors("数字のフォントで JS エラー 0")
     ui.check_no_errors("JS エラー 0")
