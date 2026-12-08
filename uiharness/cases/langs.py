@@ -153,6 +153,28 @@ def run(ui):
             time.sleep(0.3)
             ui.check("%s（%s）: 字が枠からはみ出さない" % (scr, lg), ui.ev(FIT % "null"), [])
 
+    # ── 統計の難易度別クリア数の名前（11.34）: 6 つの言語のどれでも EASY・NORMAL・HARD・CHALLENGE。名前と数が重ならず、行に収まる
+    BAND = ["EASY", "NORMAL", "HARD", "CHALLENGE"]
+    BARS = ("[...document.querySelectorAll('#statbars .row')].map(r=>{const a=r.querySelector('span'),b=r.querySelector('b'),"
+            "ra=r.getBoundingClientRect(),x=a.getBoundingClientRect(),y=b.getBoundingClientRect();"
+            "return [a.textContent,x.left>=ra.left-0.5&&y.right<=ra.right+0.5&&x.right<=y.left,a.scrollWidth<=a.clientWidth+1]})")
+    for size in sizes:
+        tag = "" if size is None else "・%d×%d" % size
+        if size:
+            ui.c.metrics(*size)
+        try:
+            for lg in ["ja", "en"] + LANGS4:
+                ui.open(lang=lg)
+                ui.ev("G.stats={n:99999,sec:999999,band:{'3-8':99999,'9-13':99999,'14-16':99999,'17+':99999}};go('stats')")
+                time.sleep(0.3)
+                ui.check("統計の難易度の名前（%s%s）: EASY・NORMAL・HARD・CHALLENGE（英語の大文字）。数（5 桁）と重ならず、行に収まる" % (lg, tag),
+                         ui.ev(BARS), [[b, True, True] for b in BAND])
+        finally:
+            if size:
+                ui.c.metrics(360, 690)
+    ui.check("難易度の名前の辞書のキー（stats の band）は、どの言語にも無い",
+             ui.ev("[STR_CORE,STR_APP].flatMap(o=>Object.values(o)).flatMap(d=>Object.keys(d)).filter(k=>/^stats\.band_/.test(k))"), [])
+
     # ── 共有の文（この問題を共有）
     for lg in LANGS4:
         ui.open(lang=lg)

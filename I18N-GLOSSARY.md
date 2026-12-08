@@ -69,7 +69,7 @@
 | 遊び方 | How to play | Cómo jugar | Como jogar | Anleitung | Comment jouer | de の Spielanleitung は長いので Anleitung |
 | 統計 | Stats | Estadísticas | Estatísticas | Statistik | Statistiques | |
 | 全部消す | Clear all | Borrar todo | Limpar tudo | Alles löschen | Tout effacer | |
-| 難易度 EASY / NORMAL / HARD（統計の帯） | Easy / Normal / Hard | Fácil / Normal / Difícil | Fácil / Normal / Difícil | Leicht / Mittel / Schwer | Facile / Normal / Difficile | **訳す**（英語のまま大文字で出すと、ここだけ強く見える。英語も今は Easy の形） |
+| 難易度 EASY / NORMAL / HARD / CHALLENGE（統計の帯） | EASY / NORMAL / HARD / CHALLENGE | 同じ | 同じ | 同じ | 同じ | **訳さない**（11.34。ユーザーの指示。上のバーの `TIER_NAME` と同じ英語の大文字。辞書ではなく定数 `BAND_NAME`。11.27〜11.33 は訳していた（Easy・Fácil・Leicht・Facile など）） |
 | 累乗 | power | potencia | potência | Potenz | puissance | 学校の言葉 |
 | 階乗 | factorial | factorial | fatorial | Fakultät | factorielle | |
 | 括弧 | parentheses | paréntesis | parênteses | Klammer(n) | parenthèses | |
@@ -123,7 +123,7 @@
 | 「問題」の訳 | es acertijo・pt enigma・de Rätsel・fr énigme | 数学の「problema」は「問題ない」と読める文が出る（「Hoy no hay problema」）。pt・fr の「挑戦」に当たる語（desafio・défi）は挑戦モードの名前に使うので、問題の意味には使わない |
 | 「デイリー」の訳 | 「その日の問題」の形（Acertijo del día・Enigma do dia・Tagesrätsel・Énigme du jour） | es の Diario・pt の Diário は「日記・新聞」と読める。どの言語でも「今日の 1 問」の言い方が毎日のパズルでふつう。共有の文の `Make10 DAILY` は訳さない（名前の一部として扱う） |
 | 挑戦モード（de） | Herausforderung | 英語の Challenge をそのまま使う案もあったが、ゲームの画面でもふつうの語を選んだ。上のバーで「Herausforderung 123/456」が収まらなければ短くする（そのときはこの表も直す） |
-| 難易度の名前 | 訳す | 英語のまま大文字（EASY）で出すと、統計の中でそこだけ強く見える |
+| 難易度の名前 | **訳さない**（11.34。英語の大文字 EASY・NORMAL・HARD・CHALLENGE） | 上のバーの難易度（`TIER_NAME`）と同じ形にそろえる（ユーザーの指示）。11.27〜11.33 は「英語のまま大文字で出すと、統計の中でそこだけ強く見える」として訳していた |
 | 言語の行の名前 | 「言語 / Language」のまま | 7.6 の「読めない言語になっていても見つけられる」を守る。各言語の語を足すと行に収まらない |
 | ギブアップ（es） | Rendirse／Rendido | 「Me rindo」も多いが、ボタンと印の形をほかの言語と同じ（動詞の原形・過去分詞）にそろえた |
 | 未達成（pt） | Perdido | 「Não jogado」は「遊んでいない」（カレンダーの日の説明）に使い、凡例は短くした |

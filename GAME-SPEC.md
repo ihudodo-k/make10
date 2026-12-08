@@ -888,7 +888,9 @@ CSS 変数への流し込みと `tokensWidth()` の算術は同じ `TOKEN_METRIC
 `#pdiff` と正解演出の段階（`winLevel()`）がどちらもそれを呼ぶ（片方だけ直してずれないように）。
 挑戦モードは全部 17 以上なので、すべて「HARD」になる（それでよい）。
 統計の「難易度べつのクリア数」の帯（やさしい／ふつう／むずかしい／挑戦）は別の表示で、
-6.5 では変えていない。
+6.5 では変えていない。**11.34 から、帯の名前も 6 つの言語のどれでも `EASY`・`NORMAL`・`HARD`・`CHALLENGE`**（英語の大文字。
+定数 `BAND_NAME`。最初の 3 つは `TIER_NAME` から取る。辞書の `stats.band_easy`・`band_normal`・`band_hard`・`band_chal` は消した。ユーザーの指示）。
+区切り（3〜8・9〜13・14〜16・17 以上）は変えていない。最近解いた問題の「難易度 {d}」（数字）も今のまま
 フリープレイの出題の重み `FREE9`（`d>=9`）は別の用途なので `TIER_AT` には寄せていない。
 数値の難易度は、統計の履歴の各行（「難易度 N・N秒」。9-2）に出る。
 （8.6 までは、点数を表示する設定のときの正解カードの詳細行 `#wmeta` にも出ていた。8.7 でカードごと消した。8-1）
@@ -2181,7 +2183,7 @@ JS が後から書き換える要素（残数・問題番号など）は、そ�
 | 本編 | **Classic** | ホーム・上のバーの「Classic 12/1000」・統計・遊び方。日本語も 9.4 から「クラシック」（7 章） |
 | フリープレイ／挑戦 | Free Play／Challenge | |
 | 難易度 | **Difficulty** | 統計の履歴 |
-| 統計の帯（やさしい／ふつう／むずかしい／挑戦） | **Easy / Normal / Hard / Challenge** | 上のバーの `EASY` / `NORMAL` / `HARD`（`TIER_NAME`）は 6.5 から英語で、辞書の外 |
+| 統計の帯（やさしい／ふつう／むずかしい／挑戦） | **Easy / Normal / Hard / Challenge**（11.34 からは辞書の外で、どの言語でも `EASY` / `NORMAL` / `HARD` / `CHALLENGE`。5-3） | 上のバーの `EASY` / `NORMAL` / `HARD`（`TIER_NAME`）は 6.5 から英語で、辞書の外 |
 | 秒 | **s**（数字に続けて書く。`12s`） | 単位だけの `unit.sec` も `s` |
 | 問／回（統計の単位） | puzzle(s)／hint(s) | 単数・複数で変わる |
 | 解答例：／形：／使う記号： | **Solution／Shape／Uses**（コロンなし） | ヒントの箱のラベル。中身との間は文字ではなく CSS の余白 6px で空ける（下の「ヒントのラベル」） |
@@ -2274,7 +2276,8 @@ JS が後から書き換える要素（残数・問題番号など）は、そ�
 - **本編の中のデイリーの「みんなの結果」の見出し（`daily.agg_rate`）は短い語**（11.29）: `Aciertos`・`Acertos`・`Gelöst`・`Réussite`。数字の下の枠は 68px で 1 行（`white-space:nowrap`）。`Tasa de acierto` などは 71〜84px で枠からはみ出し、隣の「ヒントなし」にかかっていた。2 行に折り返す形は、その言語だけ箱が高くなり、解いた後の画面が 1 画面に収まるかの計算（`dlyLayout()`）が変わるので選ばなかった。字の大きさは変えていない
 - ドイツ語の「ヒント前の確認」は `Tipp bestätigen`（11.29。11.28 は `Vor Tipps nachfragen`）
 - コピーできなかったときのトーストは短くした（`No se copió`・`Não copiado`・`Nicht kopiert`。`Kopieren fehlgeschlagen · XXXXX` が 320px で 1 行に収まらなかったため）
-- 難易度の帯（やさしい／ふつう／むずかしい）は訳す。上のバーの `EASY`・`NORMAL`・`HARD`（`TIER_NAME`）は今までどおり辞書の外で、どの言語でも英語
+- 難易度の帯（やさしい／ふつう／むずかしい）は訳す。上のバーの `EASY`・`NORMAL`・`HARD`（`TIER_NAME`）は今までどおり辞書の外で、どの言語でも英語。
+  **11.34 から、統計の帯も訳さず、どの言語でも `EASY`・`NORMAL`・`HARD`・`CHALLENGE`**（定数 `BAND_NAME`。上のバーと同じ形。ユーザーの指示）
 - 言語の行の名前は、どの言語でも `言語 / Language`（言葉が分からなくなった人が見つけられるように。13-7）
 - 日付は `Intl.DateTimeFormat`（`DATE_FMT`）: `lun, 7 dic`・`seg., 7 de dez.`・`Mo, 7. Dez.`・`lun. 7 déc.`（曜日と月日。Chrome の実測）
 - 単数・複数は `Intl.PluralRules`。フランス語とポルトガル語（ブラジル）は 0 も単数（`0 indice`・`0 dica`）
