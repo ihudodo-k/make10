@@ -43300,7 +43300,7 @@ const SFX_TUNE={sfxPitch:[.5,1.5],sfxBright:[400,20000],sfxLen:[.5,2],sfxSub:[0,
 const SFX_BRIGHT_MAX=20000;
 let sfxOut=null,sfxOutCtx=null,sfxOutTo=null;   // 明るさの low-pass。全体で 1 つだけ作って使い回す（AudioContext ごとに 1 つ）。sfxOutTo はつないでいる先
 /* 音量（11.30・D1.26）。実際の大きさ ＝ 全体の基準（開発者パネルの devVars.sfxVol。0〜300%（11.31・D1.27。11.30 は 0〜200%）。開発者でない人は DEV_DEFAULT）
-   × 設定の音量（G.sfxVol。0〜100%。既定 80%）× SFX_BASE。基準 150%・音量 80% なら、11.29 までの 120% の大きさ。
+   × 設定の音量（G.sfxVol。0〜100%。既定 80%）× SFX_BASE。既定（11.32 の続きから基準 300%）・音量 80% なら、11.29 までの 240% の大きさ（11.30〜11.32 の既定 150% では 120%）。
    合わせて 100% 以下なら、11.29 と同じく出口に直接つなぐ（声の大きさ・つなぐ先が 1 つも変わらない）。
    100% を超えるときだけ、出口のリミッター（sfxLimiter()）を通す */
 const SFX_VOL_MAX=300, SFX_USER_VOL=80;
@@ -44110,7 +44110,7 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   // 開発者でない人と Web のデイリーはこの既定で鳴る
   // 全体の調整（11.12・D1.13）: 高さ（倍）・明るさ（Hz。20000 はフィルターなし）・長さ（倍）・低音の厚み（%）。正解の音には効かない（11.13）
   sfxPitch:.82,sfxBright:20000,sfxLen:.95,sfxSub:100,
-  sfxVol:150,sfxPick:4,sfxHover:3,sfxDrop:3,sfxRemove:1,sfxSwap:3,sfxWin:4,sfxHint:1,sfxDeny:2,sfxClear:2,
+  sfxVol:300,sfxPick:4,sfxHover:3,sfxDrop:3,sfxRemove:1,sfxSwap:3,sfxWin:4,sfxHint:1,sfxDeny:2,sfxClear:2,
   devTop:0};         // 開発者パネルを上側に付けるか（0=下 / 1=上）。開き直しても維持する
 const VIB_KEYS=["vibPick","vibHover","vibDrop","vibBtn"];   // 開発者パネルの振動の節
 /* 開発者パネルの節の開閉（4.1）。devVars は「調整した値」だけを持たせたいので別のキーにする

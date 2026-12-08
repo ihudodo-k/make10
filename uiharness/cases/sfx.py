@@ -80,7 +80,7 @@ CLEAR_C = [["noise", "bandpass", 3000 * P], ["noise", "bandpass", 2300 * P], ["n
 CLEAR_A = [["sine", 700]]
 # 今の案の 1 行の既定（11.13 でユーザーが決めた。開発者パネルの書き出しの 1 行のまま）
 # 11.23: 全部消す（sfxClear）を足した。既定は C 木の粒が 3 つ下がる（2）
-LINE0 = ("sfxVol:150 sfxPitch:0.82 sfxBright:20000 sfxLen:0.95 sfxSub:100 "
+LINE0 = ("sfxVol:300 sfxPitch:0.82 sfxBright:20000 sfxLen:0.95 sfxSub:100 "
          "sfxPick:4 sfxHover:3 sfxDrop:3 sfxRemove:1 sfxSwap:3 sfxWin:4 sfxHint:1 sfxDeny:2 sfxClear:2")
 DEFAULT_DV = {k: (float(v) if "." in v else int(v)) for k, v in (x.split(":") for x in LINE0.split())}
 # 11.11 の音の値（音量 40%・全体の調整なし）。これを入れると 11.11 と同じ記録（FP_1111）になる
@@ -545,7 +545,7 @@ def dev_panel(ui):
     ui.check("パネル: 既定の案に輪・音量 100%・今の案の 1 行（ユーザーが決めた 1 行のまま）",
              [ui.ev("[...document.querySelectorAll('#dv-sfxrows button[data-sfx]')].filter(b=>b.style.outline).map(b=>b.dataset.sfx+b.dataset.i)"),
               ui.ev("$('dv-sfxVol').value"), ui.ev("$('dv-sfxVol-v').textContent"), ui.ev("$('dv-sfxline').value")],
-             [["%s%d" % (k, DEFAULTS[k][0]) for k in PANEL], "150", "150%",
+             [["%s%d" % (k, DEFAULTS[k][0]) for k in PANEL], "300", "300%",
               LINE0])
     ui.check("パネル: 全体の音量のスライダーは 0〜300%（5 刻み。11.30 で 200・11.31 で 300）",
              ui.ev("[$('dv-sfxVol').min,$('dv-sfxVol').max,$('dv-sfxVol').step]"), ["0", "300", "5"])
@@ -609,10 +609,10 @@ def dev_panel(ui):
     ui.ev("G.dev=true")
     # 既定値に戻す
     ui.ev("$('dv-reset').click()")
-    ui.check("既定値に戻すと、効果音も既定の案と音量 150% に戻る",
+    ui.check("既定値に戻すと、効果音も既定の案と音量 300% に戻る",
              [ui.ev("['sfxVol','sfxPick','sfxHover','sfxDrop','sfxRemove','sfxSwap','sfxWin','sfxHint','sfxDeny','sfxClear'].map(k=>G.devVars[k])"),
               ui.ev("$('dv-sfxline').value")],
-             [[150, 4, 3, 3, 1, 3, 4, 1, 2, 2], LINE0])
+             [[300, 4, 3, 3, 1, 3, 4, 1, 2, 2], LINE0])
     ui.ev("devPanelShow(false)")
     # 古い保存データ: 効果音のキーが無い（11.6〜11.10）・範囲の外・数でない
     for label, dv in (("効果音のキーが無い（11.6〜11.10）", {"dur": 300, "tenScale": 2.8}),
@@ -627,9 +627,9 @@ def dev_panel(ui):
             ui.check("古い保存データ（%s。全部消すの sfxClear も無い。11.22 まで）: 壊れず、全部消すは既定の案（C）で鳴る" % label,
                      [ui.ev("G.devVars.sfxClear"), dev_sound(ui, "sfxLast={};sfx('clear')")], [2, CLEAR_C])
         else:
-            ui.check("古い保存データ（%s）: 壊れず、数でない値は既定（音量 150・つまむ 短い木の粒）、範囲の外の番号は端の案（押せない記号 99 → なし・正解 -3 → 最初の案）" % label,
+            ui.check("古い保存データ（%s）: 壊れず、数でない値は既定（音量 300・つまむ 短い木の粒）、範囲の外の番号は端の案（押せない記号 99 → なし・正解 -3 → 最初の案）" % label,
                      [got, ui.ev("[G.devVars.sfxVol,G.devVars.sfxPick]"), ui.ev("devPanelShow(true),$('dv-sfxrows').children.length")],
-                     [[[], WIN_A, WOOD], [150, 4], 9])
+                     [[[], WIN_A, WOOD], [300, 4], 9])
             ui.ev("devPanelShow(false)")
 
 
@@ -685,8 +685,8 @@ def vol_checks(ui, where):
     100% 以下は 11.29 と同じ声（大きさ・つなぐ先）・100% を超えるときだけリミッター（全体で 1 つ）を通す。開発者でない人（DEV_DEFAULT）で見る"""
     ui.ev(FAKE)
     ui.ev("sfxCtx=new AudioContext();window.__gd=G.dev;window.__gv=G.sfxVol;G.dev=false;window.__dd={...DEV_DEFAULT}")
-    ui.check("%s音量: 全体の基準の既定は 150%%・上限 300%%（11.31）・設定の音量の既定は 80%%" % where,
-             ui.ev("[DEV_DEFAULT.sfxVol,SFX_VOL_MAX,SFX_USER_VOL]"), [150, 300, 80])
+    ui.check("%s音量: 全体の基準の既定は 300%%（11.32 の続き。11.30〜11.32 は 150）・上限 300%%（11.31）・設定の音量の既定は 80%%" % where,
+             ui.ev("[DEV_DEFAULT.sfxVol,SFX_VOL_MAX,SFX_USER_VOL]"), [300, 300, 80])
     ui.ev("Object.assign(DEV_DEFAULT,{%s})" % NEUTRAL)
 
     def at(base, user):
@@ -702,7 +702,7 @@ def vol_checks(ui, where):
     ui.check("%s音量: 基準 125%% × 設定 80%% = 100%% は、基準 100%% × 設定 100%% と 1 つも変わらない（リミッターを通さない）" % where,
              [fp(at(125, 80)) == fp(d100), fp(at(200, 50)) == fp(d100), ui.ev("__au.lim")], [True, True, 0])
     d120 = at(150, 80)
-    ui.check("%s音量: 既定（基準 150%% × 設定 80%% = 120%%）は、40%% の 3 倍の大きさで、どの声もリミッターへつなぐ・リミッターは 1 つ" % where,
+    ui.check("%s音量: 基準 150%% × 設定 80%% = 120%%（11.30〜11.32 の既定）は、40%% の 3 倍の大きさで、どの声もリミッターへつなぐ・リミッターは 1 つ" % where,
              [[k for k in b40 if not gscaled(b40[k], lim_out(d120[k]), 3)], tos(d120), ui.ev("__au.lim")], [[], ["lim"], 1])
     d200 = at(200, 100)
     ui.check("%s音量: 基準 200%% × 設定 100%% は 40%% の 5 倍・同じリミッターを使い回す（作るのは 1 つだけ）" % where,
@@ -783,8 +783,8 @@ def default_fp(ui, where):
     ui.ev("Object.assign(DEV_DEFAULT,__dd);G.dev=__gd;G.sfxVol=__gv")
     ui.check("%s11.11 の値（音量 40%%・高さ 1・長さ 1・低音の厚み 0）: 43 の案すべてで、声の高さ・終わりの高さ・大きさ・時刻・つなぐ先が 11.11 と 1 つも変わらない（記録の SHA-256 が一致）・フィルターも作らない" % where,
              [fp(base), sum(len(v) for v in base.values()), ui.ev("__au.filters.filter(f=>f.out).length")], [FP_1111, 504, 0])
-    ui.check("%s既定（11.13。基準は 11.30 から 150%%）: 正解の 11 の案は、元の高さ・長さ・声の数のまま、音量だけ 40%% → 150%%（大きさ 3.75 倍）で、100%% を超えるのでリミッターへつなぐ" % where,
-             [[k for k in base if k.startswith("win") and not gscaled(base[k], lim_out(dd[k]), 3.75)],
+    ui.check("%s既定（11.13。基準は 11.30 から 150%%・11.32 の続きから 300%%）: 正解の 11 の案は、元の高さ・長さ・声の数のまま、音量だけ 40%% → 300%%（大きさ 7.5 倍）で、100%% を超えるのでリミッターへつなぐ" % where,
+             [[k for k in base if k.startswith("win") and not gscaled(base[k], lim_out(dd[k]), 7.5)],
               sorted({e[1] for k in dd if k.startswith("win") for e in dd[k] if e[0] == "to"})], [[], ["lim"]])
     ui.check("%s既定（11.13）: 正解でない場面には 4 本が効く（ヒント B・押せない記号 低い 2 回: 高さ 0.82 倍と 1 オクターブ下・長さ 0.95 倍でヒント B は 0.122 秒で消える・明るさはフィルターなし）" % where,
              [osc(dd["hint1"]), osc(dd["deny2"]), [round(x, 6) for x in ends(dd["hint1"])], nf],
@@ -885,7 +885,7 @@ def tune(ui):
              [ui.ev("['sfxPitch','sfxBright','sfxLen','sfxSub'].map(k=>G.devVars[k])"), ui.ev("$('dv-sfxBright-v').textContent"),
               ui.ev("$('dv-sfxline').value.split(' ').slice(0,5).join(' ')"),
               ui.ev("(s=>[s.sfxPitch,s.sfxBright,s.sfxLen,s.sfxSub])(JSON.parse(localStorage.getItem('make10.progress.v4')).devVars)")],
-             [[0.7, 400, 1.5, 30], "400Hz", "sfxVol:150 sfxPitch:0.7 sfxBright:400 sfxLen:1.5 sfxSub:30", [0.7, 400, 1.5, 30]])
+             [[0.7, 400, 1.5, 30], "400Hz", "sfxVol:300 sfxPitch:0.7 sfxBright:400 sfxLen:1.5 sfxSub:30", [0.7, 400, 1.5, 30]])
     ui.ev("$('dv-sfxBright').value=500;$('dv-sfxBright').dispatchEvent(new Event('input'))")
     ui.check("パネル: 明るさのつまみは対数（真ん中で 400 × 50^0.5 ≒ 2828Hz）", ui.ev("G.devVars.sfxBright"), 2828)
     ui.ev("devPanelShow(false)")
