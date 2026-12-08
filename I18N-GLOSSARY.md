@@ -73,6 +73,7 @@
 | 累乗 | power | potencia | potência | Potenz | puissance | 学校の言葉 |
 | 階乗 | factorial | factorial | fatorial | Fakultät | factorielle | |
 | 括弧 | parentheses | paréntesis | parênteses | Klammer(n) | parenthèses | |
+| グレーの括弧（遊び方。11.32） | Gray parentheses have no effect | Los paréntesis grises no cambian nada | Parênteses cinza não fazem diferença | Graue Klammern ändern nichts | Les parenthèses grises ne changent rien | 文は 11.31 まで式の下に出していたものと同じ（日本語だけ体言止めに）。Web のデイリーで 1 行に収まる長さ |
 | 演算子（演算） | operations | operaciones | operações | Rechenarten | opérations | 画面では「演算」の意味でしか使わない |
 | 記号（盤の上の部品） | symbol | símbolo | símbolo | Zeichen | signe | |
 | 式 | expression | expresión | expressão | Term | expression | de は学校の言葉 Term |

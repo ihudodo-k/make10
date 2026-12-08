@@ -606,6 +606,8 @@ body.rings #hint::before{border-color:var(--ring)}
  42%,46%{opacity:1;transform:translate(calc(-50% + var(--gx1)),-50%) scale(1.22)}
  50%,100%{opacity:0;transform:translate(calc(-50% + var(--gx1)),-50%) scale(1)}}
 @keyframes hd-pick{0%,8%{opacity:1}12%,48%{opacity:.22}54%,100%{opacity:1}}
+/* グレーの括弧の見本（11.32。本編だけ。Web のデイリーは見本の図を置かず文だけ）。計算に効いていない括弧は盤の .tok.dead と同じ --slate・.45 */
+.hdemo .dtok.par.ddead{color:var(--slate);opacity:.45}
 /* 赤い括弧の見本（10.7。本編だけ。Web のデイリーには無い）。相手のいない括弧は盤の .tok.lone と同じ --coral。
    見本の盤と同じ部品で、上の決まり（Web から写した部分）には足さない */
 .hdpar .dtok.par.dlone{color:var(--coral)}
@@ -1043,6 +1045,11 @@ button.pressed,[role="button"].pressed{opacity:.5}
         <div class="hdemo hdpar" role="img" data-i18n-label="help.red_paren_alt"><div class="dexpr" aria-hidden="true"><span class="dtok par dlone">(</span><span class="dnum">8</span><span class="dtok op">−</span><span class="dnum">7</span><span class="dtok op">×</span><span class="dnum">5</span><span class="dtok op">×</span><span class="dnum">2</span></div></div>
         <p class="hcap" data-i18n="help.red_paren"></p>
       </div>
+    <!-- グレーの括弧の見本（11.32）。赤い括弧の見本と同じ形（図の名前 help.dead_paren_alt は本編だけ）。説明の文は Web のデイリーと同じ（daily.help_dead_paren）-->
+      <div class="hfig hfdead">
+        <div class="hdemo hddead" role="img" data-i18n-label="help.dead_paren_alt"><div class="dexpr" aria-hidden="true"><span class="dnum">8</span><span class="dtok op">−</span><span class="dtok par ddead">(</span><span class="dnum">7</span><span class="dtok op">×</span><span class="dnum">5</span><span class="dtok par ddead">)</span><span class="dtok op">×</span><span class="dnum">2</span></div></div>
+        <p class="hcap" data-i18n="daily.help_dead_paren"></p>
+      </div>
     <h3 data-i18n="help.sec_hint"></h3>
     <p data-i18n="help.hint"></p>
     <p data-i18n="help.hint_sols"></p>
@@ -1227,7 +1234,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.31";
+const APP_VERSION="11.32";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1247,7 +1254,6 @@ const STR_CORE={ja:{
   "read.no_calc":"この式は計算できません",
   "read.no_calc_why":"0 で割る、階乗が大きすぎる、などの理由です",
   "read.banned":"{op} は使えません",
-  "read.dead_paren":"グレーの括弧は計算に効いていません",
   "read.no_hint":"ヒントの残りがありません",
   "rule.none":"使える演算子に制限はありません",
   "rule.banned_html":"<b>{op}</b> は使えません",
@@ -1271,7 +1277,6 @@ en:{
   "read.no_calc":"This can't be calculated",
   "read.no_calc_why":"e.g. dividing by 0 or a factorial that's too big",
   "read.banned":"{op} isn't allowed",
-  "read.dead_paren":"Gray parentheses have no effect",
   "read.no_hint":"No hints left",
   "rule.none":"No restrictions on operations",
   "rule.banned_html":"<b>{op}</b> isn't allowed",
@@ -1295,7 +1300,6 @@ es:{
   "read.no_calc":"No se puede calcular",
   "read.no_calc_why":"p. ej., dividir entre 0 o un factorial demasiado grande",
   "read.banned":"No se puede usar {op}",
-  "read.dead_paren":"Los paréntesis grises no cambian nada",
   "read.no_hint":"No quedan pistas",
   "rule.none":"Sin restricciones de operaciones",
   "rule.banned_html":"No se puede usar <b>{op}</b>",
@@ -1319,7 +1323,6 @@ es:{
   "read.no_calc":"Não dá para calcular",
   "read.no_calc_why":"ex.: divisão por 0 ou fatorial grande demais",
   "read.banned":"{op} não é permitido",
-  "read.dead_paren":"Parênteses cinza não fazem diferença",
   "read.no_hint":"Sem dicas restantes",
   "rule.none":"Sem restrições de operações",
   "rule.banned_html":"<b>{op}</b> não é permitido",
@@ -1343,7 +1346,6 @@ de:{
   "read.no_calc":"Nicht berechenbar",
   "read.no_calc_why":"z. B. Division durch 0 oder zu große Fakultät",
   "read.banned":"{op} ist nicht erlaubt",
-  "read.dead_paren":"Graue Klammern ändern nichts",
   "read.no_hint":"Keine Tipps mehr",
   "rule.none":"Keine Einschränkung der Rechenarten",
   "rule.banned_html":"<b>{op}</b> ist nicht erlaubt",
@@ -1367,7 +1369,6 @@ fr:{
   "read.no_calc":"Calcul impossible",
   "read.no_calc_why":"p. ex. division par 0 ou factorielle trop grande",
   "read.banned":"{op} n’est pas autorisé",
-  "read.dead_paren":"Les parenthèses grises ne changent rien",
   "read.no_hint":"Plus d’indice",
   "rule.none":"Aucune restriction d’opération",
   "rule.banned_html":"<b>{op}</b> n’est pas autorisé",
@@ -1540,6 +1541,8 @@ const STR_APP={ja:{
   "daily.help_1":"4 つの数字を順番どおりに全部使って 10 を作る",
   "daily.help_place":"記号を数字のあいだへドラッグして置く\n（設定でタップ配置にもできる）",
   "daily.help_solve":"括弧の中から先に計算。10 になれば正解",
+  "daily.help_dead_paren":"グレーの括弧は、計算に効いていない括弧",
+  "help.dead_paren_alt":"見本: 8 − ( 7 × 5 ) × 2 の ( と ) がグレー。外しても計算は同じ",
   "daily.help_demo1_alt":"見本: 8 7 5 2 の、8 と 7 のあいだに − を置く",
   "daily.help_demo2_alt":"見本: ( 8 − 7 ) × 5 × 2 は、括弧の中から計算して 10。正解",
   "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
@@ -1728,6 +1731,8 @@ en:{
   "daily.help_1":"Make 10 using all four numbers in order",
   "daily.help_place":"Drag a symbol between the numbers\n(or turn on Tap to place in Settings)",
   "daily.help_solve":"Parentheses first. Make 10 and it's solved",
+  "daily.help_dead_paren":"Gray parentheses have no effect",
+  "help.dead_paren_alt":"Example: in 8 − ( 7 × 5 ) × 2, the ( and ) are gray because the calculation is the same without them",
   "daily.help_demo1_alt":"Example: placing − between 8 and 7 in 8 7 5 2",
   "daily.help_demo2_alt":"Example: ( 8 − 7 ) × 5 × 2 is calculated from the parentheses and makes 10. Solved",
   "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
@@ -1916,6 +1921,8 @@ es:{
   "daily.help_1":"Haz 10 usando los cuatro números en orden",
   "daily.help_place":"Arrastra un símbolo entre los números\n(o activa Tocar para colocar en Ajustes)",
   "daily.help_solve":"Primero los paréntesis. Si da 10, está resuelto",
+  "daily.help_dead_paren":"Los paréntesis grises no cambian nada",
+  "help.dead_paren_alt":"Ejemplo: en 8 − ( 7 × 5 ) × 2, el ( y el ) están en gris porque sin ellos el cálculo es el mismo",
   "daily.help_demo1_alt":"Ejemplo: colocar − entre el 8 y el 7 en 8 7 5 2",
   "daily.help_demo2_alt":"Ejemplo: ( 8 − 7 ) × 5 × 2 se calcula empezando por los paréntesis y da 10. Resuelto",
   "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
@@ -2104,6 +2111,8 @@ es:{
   "daily.help_1":"Faça 10 usando os quatro números na ordem",
   "daily.help_place":"Arraste um símbolo entre os números\n(ou ative Tocar para posicionar em Configurações)",
   "daily.help_solve":"Parênteses primeiro. Deu 10, está resolvido",
+  "daily.help_dead_paren":"Parênteses cinza não fazem diferença",
+  "help.dead_paren_alt":"Exemplo: em 8 − ( 7 × 5 ) × 2, o ( e o ) estão em cinza porque sem eles o cálculo é o mesmo",
   "daily.help_demo1_alt":"Exemplo: colocar − entre o 8 e o 7 em 8 7 5 2",
   "daily.help_demo2_alt":"Exemplo: ( 8 − 7 ) × 5 × 2 é calculado a partir dos parênteses e dá 10. Resolvido",
   "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
@@ -2292,6 +2301,8 @@ de:{
   "daily.help_1":"Bilde 10 mit allen vier Zahlen in ihrer Reihenfolge",
   "daily.help_place":"Zieh ein Zeichen zwischen die Zahlen\n(oder schalte Tippen zum Platzieren in den Einstellungen ein)",
   "daily.help_solve":"Klammern zuerst. Ergibt es 10, ist es gelöst",
+  "daily.help_dead_paren":"Graue Klammern ändern nichts",
+  "help.dead_paren_alt":"Beispiel: In 8 − ( 7 × 5 ) × 2 sind ( und ) grau, weil die Rechnung ohne sie gleich bleibt",
   "daily.help_demo1_alt":"Beispiel: − zwischen 8 und 7 in 8 7 5 2 setzen",
   "daily.help_demo2_alt":"Beispiel: ( 8 − 7 ) × 5 × 2 wird ab der Klammer gerechnet und ergibt 10. Gelöst",
   "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
@@ -2480,6 +2491,8 @@ fr:{
   "daily.help_1":"Fais 10 avec les quatre nombres, dans l’ordre",
   "daily.help_place":"Glisse un signe entre les nombres\n(ou active Toucher pour placer dans les Paramètres)",
   "daily.help_solve":"Les parenthèses d’abord. Si ça fait 10, c’est résolu",
+  "daily.help_dead_paren":"Les parenthèses grises ne changent rien",
+  "help.dead_paren_alt":"Exemple : dans 8 − ( 7 × 5 ) × 2, la ( et la ) sont grises car le calcul est le même sans elles",
   "daily.help_demo1_alt":"Exemple : placer − entre 8 et 7 dans 8 7 5 2",
   "daily.help_demo2_alt":"Exemple : ( 8 − 7 ) × 5 × 2 se calcule en commençant par les parenthèses et fait 10. Résolu",
   "daily.help_zero_pow_html":"<code>0 ^ 0 = 1</code>",
@@ -43087,7 +43100,7 @@ function render(closing){
       else if(ten){eq.classList.add("ban");su.className="sub warn";   // 10 だが使えない記号（7.3。75%）
         su.textContent=t("read.banned",{op:GLYPH[c.op]})}
       else{eq.classList.add("miss");su.className="sub";
-        su.textContent=dead.size?t("read.dead_paren"):""}
+        su.textContent=""}   // 11.32・D1.28: 「グレーの括弧は計算に効いていません」の文は出さない。括弧をグレーにするだけ（遊び方で説明する）
     }
   }
     $("trayhead").textContent=t(tapMode?"tray.head_tap":"tray.head_drag");

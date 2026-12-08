@@ -18,6 +18,7 @@ LINES = {
     "ja": ["4 つの数字を順番どおりに全部使って 10 を作る",
            "記号を数字のあいだへドラッグして置く\n（設定でタップ配置にもできる）",
            "括弧の中から先に計算。10 になれば正解",
+           "グレーの括弧は、計算に効いていない括弧",   # D1.28
            "0 ^ 0 = 1",
            "0! = 1",
            "ヒント：共有して獲得。1 日 2 回まで",
@@ -26,6 +27,7 @@ LINES = {
     "en": ["Make 10 using all four numbers in order",
            "Drag a symbol between the numbers\n(or turn on Tap to place in Settings)",
            "Parentheses first. Make 10 and it's solved",
+           "Gray parentheses have no effect",   # D1.28
            "0 ^ 0 = 1",
            "0! = 1",
            "Hint · Share to get one. Up to 2 a day",
@@ -121,7 +123,7 @@ def run(ui):
     ui.check("ページの保存データの形に help が無い", ui.ev("Object.keys(DATA).sort().join(' ')"), "cur days set v")
     click("dhelp")
     ui.check("「?」を押すと出る", ui.ev(SHOWN), True)
-    ui.check("見出しと、8 の文（最初の 1 行・見本の説明 2 つ・0 ^ 0・0!・ヒント・ギブアップ・毎日 0 時。D1.4 で言い切りの形に。D1.18 で ^ と ! の行を消した）",
+    ui.check("見出しと、9 の文（最初の 1 行・見本の説明 2 つ・グレーの括弧（D1.28）・0 ^ 0・0!・ヒント・ギブアップ・毎日 0 時。D1.4 で言い切りの形に。D1.18 で ^ と ! の行を消した）",
              [ui.ev("document.querySelector('#dhelpsheet h2').textContent"), ui.ev(PS)],
              ["遊び方", LINES["ja"]])
     ui.check("太字と式（「^ とは」「! とは」の説明の 8 つと、0 ^ 0 = 1・0! = 1。D1.18）",
@@ -284,7 +286,7 @@ def run(ui):
     # ══ 英語 ══
     ui.open(now=at(no), tz=TZ, lang="en")
     click("dhelp")
-    ui.check("英語: 見出しと 10 の文",
+    ui.check("英語: 見出しと 11 の文（D1.28 でグレーの括弧の 1 行を足した）",
              [ui.ev("document.querySelector('#dhelpsheet h2').textContent"),
               ui.ev(PS),
               ui.ev("[...document.querySelectorAll('#dhelpbody b')].map(e=>e.textContent)"),
@@ -357,4 +359,19 @@ def run(ui):
              "p=r.nextElementSibling;return r.previousElementSibling===f&&p.getAttribute('data-i18n-html')==='daily.help_zero_pow_html'})()")
     H.more_checks(ui, "#dhelpbody", "#dhelpbody", open_help, where, SHOWN)
     H.more_fit(ui, "#dhelpbody", "#dhelpbody", open_help, "%dx%d" % tuple(ui.size))
+    # ══ グレーの括弧の説明（D1.28。本編 11.32 と同じ文）: 手順 2 の説明のすぐ下に 1 行。見本の図は置かない ══
+    for sz in (tuple(ui.size), (320, 568)):
+        ui.resize(*sz)
+        try:
+            for lg, cap in H.DEAD_CAP.items():
+                open_help(lg)
+                ui.check("グレーの括弧の説明（%s・%dx%d）: 手順 2 の説明のすぐ下に「%s」・1 行・カードの中に収まる（横にはみ出さない）" % ((lg,) + sz + (cap,)),
+                         ui.ev("(()=>{const e=document.querySelector('#dhelpbody .hcdead'),f=e&&e.closest('.hfig'),b=dhelpbody.getBoundingClientRect();"
+                               "if(!e)return null;const r=e.getBoundingClientRect(),lh=parseFloat(getComputedStyle(e).lineHeight);"
+                               "return [e.textContent,f.querySelector('.hstep').textContent,e.previousElementSibling.getAttribute('data-i18n'),"
+                               "Math.round(r.height/lh),r.left>=b.left&&r.right<=b.right,document.documentElement.scrollWidth<=innerWidth,"
+                               "dhelpbody.querySelectorAll('.hfig').length]})()"),
+                         [cap, "2", "daily.help_solve", 1, True, True, 2])
+        finally:
+            ui.restore()
     ui.check_no_errors()

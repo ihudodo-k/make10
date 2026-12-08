@@ -91,6 +91,14 @@ HELP_FIGS = {"ja": [["1", "見本: 8 7 5 2 の、8 と 7 のあいだに − を
                      "Parentheses first. Make 10 and it's solved"],
                     [None, "Example: in ( 8 − 7 × 5 × 2, the ( is red because it has no )", "A red parenthesis has no match"]]}
 HELP_FIGS["ja"].append([None, "見本: ( 8 − 7 × 5 × 2 の ( が赤い。対応する ) が無い", "赤い括弧は対応が取れていない"])
+# グレーの括弧の見本（11.32）: 赤い括弧の見本のすぐ後。説明の文は Web のデイリーと同じ（daily.help_dead_paren）
+HELP_FIGS["ja"].append([None, "見本: 8 − ( 7 × 5 ) × 2 の ( と ) がグレー。外しても計算は同じ", "グレーの括弧は、計算に効いていない括弧"])
+HELP_FIGS["en"].append([None, "Example: in 8 − ( 7 × 5 ) × 2, the ( and ) are gray because the calculation is the same without them",
+                        "Gray parentheses have no effect"])
+# 6 つの言語のグレーの括弧の説明（11.32・D1.28。本編と Web で同じ文）
+DEAD_CAP = {"ja": "グレーの括弧は、計算に効いていない括弧", "en": "Gray parentheses have no effect",
+            "es": "Los paréntesis grises no cambian nada", "pt-BR": "Parênteses cinza não fazem diferença",
+            "de": "Graue Klammern ändern nichts", "fr": "Les parenthèses grises ne changent rien"}
 # 赤い括弧の見本（10.7）の位置: 操作の節の最後の文（タップで置く）のすぐ後で、次はヒントの節の見出し
 RED_FIG_POS = ("(()=>{const f=document.querySelector('#help .hdpar').closest('.hfig'),p=f.previousElementSibling,n=f.nextElementSibling;"
                "return [p.getAttribute('data-i18n-html'),n.tagName+':'+n.getAttribute('data-i18n')]})()")
@@ -170,8 +178,11 @@ def sheet(ui):
                         "f.querySelector('.hdemo').getAttribute('aria-label'),f.querySelector('.hcap').textContent])"),
                   ui.ev("[1,2,3].map(i=>$('help').children[i].tagName+'.'+$('help').children[i].className).join('|')")],
                  [HELP_FIGS[lang], "P.|DIV.hfig|DIV.hfig"])
-        ui.check("遊び方（%s）: 赤い括弧の見本は操作の節の最後（10.7）" % lang, ui.ev(RED_FIG_POS),
-                 ["help.c_tap_html", "H3:help.sec_hint"])
+        ui.check("遊び方（%s）: 赤い括弧の見本は操作の節の最後の文のすぐ後（10.7）で、その次がグレーの括弧の見本・その次はヒントの節（11.32）" % lang,
+                 [ui.ev(RED_FIG_POS),
+                  ui.ev("(()=>{const f=document.querySelector('#help .hddead').closest('.hfig'),p=f.previousElementSibling,n=f.nextElementSibling;"
+                        "return [!!p.querySelector('.hdpar'),n.tagName+':'+n.getAttribute('data-i18n')]})()")],
+                 [["help.c_tap_html", "DIV:null"], [True, "H3:help.sec_hint"]])
         rows = ui.ev(SEP_ROWS)
         sep = {"ja": "：", "en": " · "}[lang]
         bad = [r for r in rows
@@ -236,8 +247,9 @@ def sheet(ui):
                    "[...document.querySelectorAll('#help .hd1 .dchip')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('#help .hd2 .deq,#help .hd2 .dsub')].map(e=>e.textContent).join(' '),"
                    "[...document.querySelectorAll('#help .hd2 .dexpr>*')].map(e=>e.textContent).join(' '),"
-                   "[...document.querySelectorAll('#help .hdpar .dexpr>*')].map(e=>e.textContent).join(' ')]"),
-             ["8 − 7 5 2", "+ − × ÷ ^ ! ( )", "10", "( 8 − 7 ) × 5 × 2", "( 8 − 7 × 5 × 2"])
+                   "[...document.querySelectorAll('#help .hdpar .dexpr>*')].map(e=>e.textContent).join(' '),"
+                   "[...document.querySelectorAll('#help .hddead .dexpr>*')].map(e=>e.textContent).join(' ')]"),
+             ["8 − 7 5 2", "+ − × ÷ ^ ! ( )", "10", "( 8 − 7 ) × 5 × 2", "( 8 − 7 × 5 × 2", "8 − ( 7 × 5 ) × 2"])
     ui.check("開いている間: 見本の動きは 12 個。どれも 5 秒で繰り返し、動かすのは transform と opacity だけ",
              ui.ev("(function(){const a=" + HD + ";const keys=new Set();"
                    "a.forEach(x=>x.effect.getKeyframes().forEach(k=>Object.keys(k).forEach(p=>keys.add(p))));"
@@ -283,6 +295,19 @@ def sheet(ui):
                    "for(const s of ['.dnum','.dtok.op'])for(const p of k)if(cs(a.querySelector(s))[p]!==cs(b.querySelector(s))[p])bad.push(s+'.'+p);"
                    "for(const p of ['fontWeight','fontSize','width','height'])if(cs(a.querySelector('.dtok.par'))[p]!==cs(b.querySelector('.dlone'))[p])bad.push('(.'+p);"
                    "return [bad,b.getAnimations({subtree:true}).length]})()"), [[], 0])
+    ui.check("グレーの括弧の見本（11.32）: グレーなのは ( と ) の 2 つだけで、盤の計算に効いていない括弧（.tok.dead）と同じ色と薄さ・ほかは赤い括弧の見本と同じ見た目・動きは無い",
+             ui.ev("(()=>{const cs=e=>getComputedStyle(e),b=document.querySelector('#help .hddead'),a=document.querySelector('#help .hdpar'),"
+                   "d=[...b.querySelectorAll('.ddead')],t=document.createElement('span');t.className='tok lp dead';t.textContent='(';$('expr').append(t);"
+                   "const w=[cs(t).color,cs(t).opacity];t.remove();const bad=[];"
+                   "for(const s of ['.dnum','.dtok.op'])for(const p of ['color','fontWeight','fontSize','width','height'])if(cs(a.querySelector(s))[p]!==cs(b.querySelector(s))[p])bad.push(s+'.'+p);"
+                   "return [d.map(e=>e.textContent).join(''),d.every(e=>cs(e).color===w[0]&&cs(e).opacity===w[1]),w[1],bad,b.getAnimations({subtree:true}).length]})()"),
+             ["()", True, "0.45", [], 0])
+    ui.open()
+    ui.ev("go('home');start('free')")
+    ui.check("グレーの括弧の見本の式（8 − ( 7 × 5 ) × 2）は、盤でも ( と ) がグレーになる式（ゲームの deadParens で確かめる）",
+             ui.ev("(()=>{let id=0;const tk=[...'8-(7*5)*2'].map(ch=>({id:++id,...(/[0-9]/.test(ch)?{t:'num',v:+ch}:ch==='('?{t:'lp'}:ch===')'?{t:'rp'}:{t:'op',v:ch})}));"
+                   "const tt=T(),old=tt.splice(0);tt.push(...tk);const d=[...deadParens(parse(tk))].map(i=>tk[i-1].t);tt.splice(0,tt.length,...old);return d})()"),
+             ["lp", "rp"])
     # 動きを減らす設定: 動かさず、置いた後の形で止まっている
     ui.c.ws.call("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
     try:
@@ -490,6 +515,25 @@ def stats_section(ui):
     ui.check("統計: 最近解いた問題の一覧は 30 件（遊び方の文と同じ）", ui.ev("$('stathist').querySelectorAll('.toggle').length"), 30)
 
 
+def dead_langs(ui):
+    """グレーの括弧の説明（11.32）が 6 つの言語にあり、320×568 でも操作の節に収まる（横にはみ出さない・見本が画面の中）"""
+    ui.c.metrics(320, 568)
+    try:
+        for lg, cap in DEAD_CAP.items():
+            ui.open(lang=lg)
+            ui.ev("go('help')")
+            time.sleep(0.2)
+            ui.check("遊び方（%s・320×568）: グレーの括弧の説明は「%s」・操作の節の中（ヒントの節の見出しより前）・横にはみ出さない" % (lg, cap),
+                     ui.ev("(()=>{const f=document.querySelector('#help .hddead').closest('.hfig'),c=f.querySelector('.hcap'),d=f.querySelector('.hdemo'),"
+                           "h=[...document.querySelectorAll('#help h3')].find(e=>e.getAttribute('data-i18n')==='help.sec_hint'),"
+                           "r=c.getBoundingClientRect(),q=d.getBoundingClientRect(),hb=$('help').getBoundingClientRect();"
+                           "return [c.textContent,!!(f.compareDocumentPosition(h)&Node.DOCUMENT_POSITION_FOLLOWING),c.scrollWidth<=c.clientWidth+1,"
+                           "r.left>=hb.left&&r.right<=hb.right,q.left>=hb.left&&q.right<=hb.right,document.documentElement.scrollWidth<=innerWidth]})()"),
+                     [cap, True, True, True, True, True])
+    finally:
+        ui.c.metrics(*((430, 900) if ui.viewport == "normal" else (360, 690)))
+
+
 def run(ui):
     ui.open()
     ui.ev("go('help')")
@@ -507,6 +551,7 @@ def run(ui):
              ui.ev("['#settings h3','#stats h3'].map(s=>{const c=getComputedStyle(document.querySelector(s));return c.fontSize+'/'+c.fontWeight})"),
              ["12px/500", "12px/500"])
     sheet(ui)
+    dead_langs(ui)
     more(ui)
     title_row(ui, None)
     if ui.viewport == "compact":

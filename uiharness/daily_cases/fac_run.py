@@ -176,6 +176,13 @@ def run(ui):
     ui.check("( 6! ) + 8 + 2 + 3: 要らない括弧は、今までどおり薄くなる",
              [ui.text("eq"), ui.ev("document.querySelectorAll('#expr .tok.dead').length")], ["733", 2])
 
+    # ══ グレーの括弧の文は、式の下に出さない（11.32・D1.28。遊び方で説明する）══
+    ui.check("グレーの括弧があっても、式の下（#sub）は空・注意の色でもない。括弧のグレーは今のまま（11.32）",
+             [ui.text("sub"), ui.ev("$('sub').className"), ui.ev("document.querySelectorAll('#expr .tok.dead.lp,#expr .tok.dead.rp').length")],
+             ["", "sub", 2])
+    ui.check("グレーの括弧の文のキー（read.dead_paren）は、6 つの言語のどの辞書にも無い（11.32）",
+             ui.ev("Object.entries(STR_CORE).filter(([,d])=>'read.dead_paren' in d).map(([l])=>l)"), [])
+
     # ══ 数万手ぶん歩いて、どの列も決まりを満たす ══
     w = ui.ev(WALK.replace("__STEPS__", "40000"))
     ui.check("置く・外す・運ぶを 4 万手: 決まりに反する列（!! など）が 1 つも出ない", w["broken"], [])

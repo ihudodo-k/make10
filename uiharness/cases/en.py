@@ -114,7 +114,7 @@ def measure(ui, width):
     bad = []
     for k, vars_ in [("read.paren_mismatch", "{}"), ("read.no_calc", "{}"),
                      ("read.no_calc_why", "{}"), ("read.banned", "{op:'×'}"),
-                     ("read.dead_paren", "{}"), ("read.no_hint", "{}")]:
+                     ("read.no_hint", "{}")]:
         el = "eq" if k in ("read.paren_mismatch", "read.no_calc") else "sub"
         r = ui.ev("(()=>{const e=$(%s);e.className=%s;e.textContent=t(%s,%s);"
                   "const x=__tx(e),p=e.parentElement.getBoundingClientRect();"
