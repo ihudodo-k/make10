@@ -1070,7 +1070,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
     <p data-i18n="help.daily_once"></p>
     <p class="hico"><span class="hi" id="hi-hint" aria-hidden="true"></span><span data-i18n-html="daily.help_hint_html"></span></p>
     <p class="hico"><span class="hi" id="hi-giveup" aria-hidden="true"></span><span data-i18n-html="daily.help_giveup_html"></span></p>
-    <!-- 3 日連続でヒント（10.8。本編だけ。Web のデイリーの遊び方には無い）-->
+    <!-- 3 日連続でヒント（10.8。11.33 から続くほど増え、最大 5 つ。本編だけ。Web のデイリーの遊び方には無い）-->
     <p data-i18n="help.daily_reward"></p>
     <p data-i18n="daily.help_4"></p>
     <!-- 共有コード（9.5。9.4 までホームの欄の下にあった注記の文を、ここへ移した）-->
@@ -1234,7 +1234,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.32";
+const APP_VERSION="11.33";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1470,7 +1470,7 @@ const STR_APP={ja:{
   "toast.copy_failed":"コピーできません　{code}",
   "toast.hint_reward":"ヒント +1（残り {stock}）",
   "toast.daily_reward":{other:"ヒント +{n}"},
-  "help.daily_reward":"3 日連続で解くごとに、クラシックのヒントを 1 つ獲得",
+  "help.daily_reward":"3 日連続ごとに、クラシックのヒントを獲得。3 日で 1 つ、6 日で 2 つと増え、最大 5 つ。解かなかった日やギブアップで 1 つに戻る",
   "toast.chal_end":"挑戦モードは全問出題しました（クリア {done}/{total}）",
   "toast.chal_locked":{other:"あと {n} 問解くと解放されます\n（クラシック・フリープレイ）"},
   "toast.reset":"リセットしました",
@@ -1661,7 +1661,7 @@ en:{
   "toast.copy_failed":"Couldn't copy · {code}",
   "toast.hint_reward":"Hint +1 ({stock} left)",
   "toast.daily_reward":{one:"Hint +{n}",other:"Hint +{n}"},
-  "help.daily_reward":"Get one Classic hint for every 3-day streak",
+  "help.daily_reward":"Get Classic hints for every 3-day streak: 1 at 3 days, 2 at 6 days, up to 5. A missed day or a give-up resets it to 1",
   "toast.chal_end":"All Challenge puzzles played ({done}/{total} cleared)",
   "toast.chal_locked":{one:"Solve {n} more puzzle to unlock\n(Classic or Free Play)",other:"Solve {n} more puzzles to unlock\n(Classic or Free Play)"},
   "toast.reset":"Progress reset",
@@ -1851,7 +1851,7 @@ es:{
   "toast.copy_failed":"No se copió · {code}",
   "toast.hint_reward":"Pista +1 (quedan {stock})",
   "toast.daily_reward":{one:"Pista +{n}",other:"Pista +{n}"},
-  "help.daily_reward":"Cada racha de 3 días da una pista para Clásico",
+  "help.daily_reward":"Cada racha de 3 días da pistas para Clásico: 1 a los 3 días, 2 a los 6, hasta 5. Un día sin resolver o rendirte vuelve a 1",
   "toast.chal_end":"Desafío completado ({done}/{total} resueltos)",
   "toast.chal_locked":{one:"Resuelve {n} acertijo más para desbloquearlo\n(Clásico o Juego libre)",other:"Resuelve {n} acertijos más para desbloquearlo\n(Clásico o Juego libre)"},
   "toast.reset":"Progreso restablecido",
@@ -2041,7 +2041,7 @@ es:{
   "toast.copy_failed":"Não copiado · {code}",
   "toast.hint_reward":"Dica +1 (restam {stock})",
   "toast.daily_reward":{one:"Dica +{n}",other:"Dica +{n}"},
-  "help.daily_reward":"A cada 3 dias seguidos, ganhe uma dica no Clássico",
+  "help.daily_reward":"A cada 3 dias seguidos, ganhe dicas no Clássico: 1 com 3 dias, 2 com 6, até 5. Um dia sem resolver ou desistir volta a 1",
   "toast.chal_end":"Desafio concluído ({done}/{total} resolvidos)",
   "toast.chal_locked":{one:"Resolva mais {n} enigma para desbloquear\n(Clássico ou Jogo livre)",other:"Resolva mais {n} enigmas para desbloquear\n(Clássico ou Jogo livre)"},
   "toast.reset":"Progresso redefinido",
@@ -2231,7 +2231,7 @@ de:{
   "toast.copy_failed":"Nicht kopiert · {code}",
   "toast.hint_reward":"Tipp +1 (noch {stock})",
   "toast.daily_reward":{one:"Tipp +{n}",other:"Tipp +{n}"},
-  "help.daily_reward":"Je 3 Tage in Folge gibt es einen Tipp für Klassisch",
+  "help.daily_reward":"Je 3 Tage in Folge gibt es Tipps für Klassisch: 1 nach 3 Tagen, 2 nach 6, bis zu 5. Ein ausgelassener Tag oder Aufgeben setzt auf 1 zurück",
   "toast.chal_end":"Herausforderung beendet ({done}/{total} gelöst)",
   "toast.chal_locked":{one:"Löse noch {n} Rätsel zum Freischalten\n(Klassisch oder Freies Spiel)",other:"Löse noch {n} Rätsel zum Freischalten\n(Klassisch oder Freies Spiel)"},
   "toast.reset":"Fortschritt zurückgesetzt",
@@ -2421,7 +2421,7 @@ fr:{
   "toast.copy_failed":"Copie impossible · {code}",
   "toast.hint_reward":"Indice +1 (restants : {stock})",
   "toast.daily_reward":{one:"Indice +{n}",other:"Indice +{n}"},
-  "help.daily_reward":"Chaque série de 3 jours rapporte un indice pour Classique",
+  "help.daily_reward":"Chaque série de 3 jours rapporte des indices pour Classique : 1 à 3 jours, 2 à 6, jusqu’à 5. Un jour manqué ou un abandon ramène à 1",
   "toast.chal_end":"Défi terminé ({done}/{total} résolues)",
   "toast.chal_locked":{one:"Résous encore {n} énigme pour débloquer\n(Classique ou Jeu libre)",other:"Résous encore {n} énigmes pour débloquer\n(Classique ou Jeu libre)"},
   "toast.reset":"Progression réinitialisée",
@@ -42482,7 +42482,7 @@ function conOf(p){
 const CHAL_AT=100;
 /* ヒントの残数の初期値。**テスト期間の暫定値**（GAME-SPEC 9）。
    初期値も丸めの閾値も、書くのはここ 1 箇所だけにする */
-const HINT_START=100, HINT_K=1000;
+const HINT_START=10, HINT_K=1000;   // 11.33: 最初のヒントの数は 10（11.32 までは 100）。今の保存の残数は変えない
 /* 挑戦モードの報酬（5.0）。この問題数をクリアするごとにヒントを 1 個配る。
    上限は無い。配るのはクリア時だけで、出題（chalShown）では配らない */
 const CHAL_REWARD_N=2;
@@ -42521,7 +42521,7 @@ const G={ci:0,cleared:0,tap:false,fact:false,vib:true,sfx:true,sfxVol:80,fx:true
   hints:{},
   // ヒントの残数。段階を「初めて」開くたびに 1 減る（見返しは無料。GAME-SPEC 5-4）
   hintStock:HINT_START,
-  // デイリーの連続でもう渡した数（10.8）。デイリーの記録から数えた「達成」（DREW_EVERY 日連続に届いた回数）のうち、
+  // デイリーの連続でもう渡したヒントの数の合計（10.8。11.32 までは 1 回 1 つなので、渡した回数と同じ）。dlyRewardDue() の合計のうち、
   // ヒントに替えた分。null は「まだ数えていない」―― 最初に数えたときの達成をそのまま入れて、それより前の分は渡さない
   // （chalRem と同じ「導入時点より後だけ」）。「進捗をリセット」では戻さない（デイリーの記録は消えないので、戻すと二度渡す）
   dRew:null,
@@ -45020,19 +45020,25 @@ function dlyStreak(no){
   return k;
 }
 /* ── デイリーの連続でヒント（10.8。試作。本編だけ。Web のデイリーは何もしない）──
-   達成 = デイリーの記録の、解いた日（r="s"）が続いた区間ごとの「長さ ÷ DREW_EVERY（切り捨て）」の合計。
-   連続日数が 3・6・9… 日に届いた回数と同じ。ギブアップの日・解いていない日で区間は切れる。Web で解いた日も同じ記録なので数える。
+   到達 = デイリーの記録の、解いた日（r="s"）が続いた区間の中で、連続日数が 3・6・9… 日に届いた日。
+   ギブアップの日・解いていない日で区間は切れる。Web で解いた日も同じ記録なので数える。
    数えるのは今日（端末の日付）までの日だけ（時計を進めて解いた先の日は、時計を戻すと数えない）。
-   記録が増えても達成は減らない（区間がつながっても、切り捨ての合計は増えるか同じ）ので、渡した数 G.dRew との差だけを渡す。
-   達成が G.dRew より少なくなっても G.dRew は下げない（同じ達成を二度渡さない）*/
-const DREW_EVERY=3;
+   11.33 から、区間の中の m 回目の到達で min(m, DREW_MAX) 個（3 日目 1・6 日目 2・… 15 日目からは 5）。区間が切れたら 1 から。
+   さかのぼって渡さないため、DREW_V2_FROM より前の日の到達は、10.8〜11.32 と同じ 1 つと数える（m は区間の最初から数える）。
+   dlyRewardDue() はその合計（渡すべきヒントの数の合計）。記録が増えても合計は減らない（区間がつながると、後の到達の m は
+   増えるか同じ）ので、渡した数 G.dRew との差だけを渡す。合計が G.dRew より少なくなっても G.dRew は下げない（二度渡さない）*/
+const DREW_EVERY=3, DREW_MAX=5;
+// 新しい数え方（m 回目で min(m,5) 個）を使い始めるデイリーの番号。この番号の日から後に届いた分だけ（11.33）。
+// **main に取り込む日（日本時間）のデイリーの番号を入れる**（仮の値 44 = 2026-12-08。#1 は 2026-10-26）
+const DREW_V2_FROM=44;
 function dlyRewardDue(){
   const last=Math.min(dlyToday().no,DAILY_DAYS.length);
   let n=0,run=0;
-  for(let k=1;k<=last;k++){const r=DATA.days[k];if(r&&r.r==="s"){run++;if(run%DREW_EVERY===0)n++}else run=0}
+  for(let k=1;k<=last;k++){const r=DATA.days[k];
+    if(r&&r.r==="s"){run++;if(run%DREW_EVERY===0)n+=k<DREW_V2_FROM?1:Math.min(run/DREW_EVERY,DREW_MAX)}else run=0}
   return n;
 }
-/* まだ渡していない分を渡し、トースト「ヒント +1」で知らせる（前の区間の分を後から渡すときも同じ文。まとめて渡せば +n）。渡した数を返す。DATA は読んだ後で呼ぶ（dlyHome()・dlySolved()）*/
+/* まだ渡していない分を渡し、トースト「ヒント +N」で知らせる（N は渡した数。前の区間の分を後から渡すときも同じ文。まとめて渡せば合計）。渡した数を返す。DATA は読んだ後で呼ぶ（dlyHome()・dlySolved()）*/
 function dlyReward(){
   const due=dlyRewardDue();
   // 古い保存データ・初めて: 今の達成から数え始める。ここでは保存しない（読み込みで保存 JSON を書き換えない。9-1）。

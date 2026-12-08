@@ -34,7 +34,7 @@ BREAKS = [
     ("ci", None, ("ci", 0)), ("ci", "x", ("ci", 0)),
     ("swap", {"3": 5}, ("swap", {})), ("chalDone", [5, [1]], ("chalDone", [])),
     ("chalShown", [[1]], ("chalShown", [])), ("hist", [None], ("hist", [])),
-    ("hintStock", "x", ("hintStock", 100)), ("hints", {"a": "x"}, ("hints", {})),
+    ("hintStock", "x", ("hintStock", 10)), ("hints", {"a": "x"}, ("hints", {})),
     ("dRew", -1, ("dRew", 0)), ("stats", [1], ("stats", {"n": 0, "sec": 0, "band": {}})),
 ]
 
@@ -49,7 +49,7 @@ def run(ui):
     # 古い版の保存（項目が無い）は壊れたとはみなさない
     ui.open({"ci": 3, "cleared": 3})
     ui.check("古い版の保存（項目が無い）: 既定で始め、退避しない", [ui.ev("[G.ci,G.hintStock,G.chalRem,G.dRew]"), ui.ev(STORED % json.dumps(BROKEN))],
-             [[3, 100, 0, 0], None])
+             [[3, 10, 0, 0], None])
     # ── 項目ごとに壊す ─────────────────────────────────────
     for f, v, (k, exp) in BREAKS:
         s = dict(base)
@@ -73,7 +73,7 @@ def run(ui):
     for label, raw in [("途中で切れた JSON", json.dumps(base)[:200]), ("配列", "[1,2]"), ("文字", '"abc"')]:
         ui.open(raw)
         ui.check("%s: 既定で開き、ホームが出る・元の文字を退避" % label,
-                 [ui.ev("[G.ci,G.hintStock]"), ui.visible("m-course"), ui.ev(STORED % json.dumps(BROKEN)) == raw], [[0, 100], True, True])
+                 [ui.ev("[G.ci,G.hintStock]"), ui.visible("m-course"), ui.ev(STORED % json.dumps(BROKEN)) == raw], [[0, 10], True, True])
         ui.ev("go('home');start('course')")
         ui.solve()
         time.sleep(0.3)
@@ -97,8 +97,8 @@ def run(ui):
         ui.click("reset")
         ui.click("reset")
         time.sleep(0.3)
-        ui.check("localStorage が使えなくても、リセットは画面の上で済む（累計 0・解いた問題 0・ヒント 100）・JS エラー 0",
-                 [ui.ev("[G.ci,G.cleared,G.seen.length,G.hintStock]"), ui.errors()], [[0, 0, 0, 100], []])
+        ui.check("localStorage が使えなくても、リセットは画面の上で済む（累計 0・解いた問題 0・ヒント 10）・JS エラー 0",
+                 [ui.ev("[G.ci,G.cleared,G.seen.length,G.hintStock]"), ui.errors()], [[0, 0, 0, 10], []])
     finally:
         ui.c.remove_on_new_document(sid)
     # ── 開発者パネルの表示 ─────────────────────────────────

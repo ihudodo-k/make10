@@ -47,7 +47,7 @@ def run(ui):
     ui.check("リセットすると 解いた問題 seen も空になる（画面の上と保存の両方）",
              [ui.ev("[G.ci,G.cleared,G.seen.length,G.chalDone.length,G.freeChal.length,G.hist.length,G.hintStock]"),
               ui.ev("(s=>[s.ci,s.cleared,s.seen.length])(%s)" % SAVED)],
-             [[0, 0, 0, 0, 0, 0, 100], [0, 0, 0]])
+             [[0, 0, 0, 0, 0, 0, 10], [0, 0, 0]])   # ヒントは HINT_START（11.33 から 10）
     ui.check("リセットしても、デイリーの記録は残る", ui.ev(STORE), DAILY)
     ui.check("リセットすると クラシックの差し替え swap も空になる（画面の上と保存の両方）・開発者モードの印 dev は残る（10.4）",
              [ui.ev("JSON.stringify(G.swap)"), ui.ev("JSON.stringify(%s.swap)" % SAVED), ui.ev("G.dev")], ["{}", "{}", True])

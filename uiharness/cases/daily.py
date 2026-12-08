@@ -271,7 +271,7 @@ def run(ui):
     ui.check("英語: 解いた後の値", value(ui), "Solved %s · 1-day streak" % ui.ev("fmtTime(%d)" % t_en))
     ui.ev("go('help')")
     ui.check("英語: 遊び方のデイリーの節（9.5）", ui.ev(HELP_DAILY),
-             ["Daily", "One puzzle a day", "Hint · Share to get one. Up to 2 a day", "Give up · Shows a solution", "Get one Classic hint for every 3-day streak",
+             ["Daily", "One puzzle a day", "Hint · Share to get one. Up to 2 a day", "Give up · Shows a solution", "Get Classic hints for every 3-day streak: 1 at 3 days, 2 at 6 days, up to 5. A missed day or a give-up resets it to 1",
               "New puzzle every day at midnight (your local time)"])
     ui.check("英語: 遊び方のモードに 4 行目", ui.ev("document.querySelector('#help [data-i18n-html$=m4_html]').textContent"),
              "Daily · One puzzle a day")
@@ -425,7 +425,7 @@ def run(ui):
     # 遊び方（9.3）
     ui.ev("go('help')")
     ui.check("遊び方のデイリーの節（9.5 で Web の行を写して作り直した）", ui.ev(HELP_DAILY),
-             ["デイリー", "1 日 1 問", "ヒント：共有して獲得。1 日 2 回まで", "ギブアップ：解答例を表示", "3 日連続で解くごとに、クラシックのヒントを 1 つ獲得",
+             ["デイリー", "1 日 1 問", "ヒント：共有して獲得。1 日 2 回まで", "ギブアップ：解答例を表示", "3 日連続ごとに、クラシックのヒントを獲得。3 日で 1 つ、6 日で 2 つと増え、最大 5 つ。解かなかった日やギブアップで 1 つに戻る",
               "毎日 0 時に更新（端末時刻）"])
     ui.check("遊び方のモードに 4 行目", ui.ev("document.querySelector('#help [data-i18n-html$=m4_html]').textContent"),
              "デイリー：1 日 1 問")
