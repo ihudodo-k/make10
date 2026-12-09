@@ -477,6 +477,12 @@ CSS 変数への流し込みと `tokensWidth()` の算術は同じ `TOKEN_METRIC
   `load()` が 1〜9 の整数のときだけ拾う（壊れた値は持たない）。書き出しの 1 行 `#dv-copyline` の最後に `numFont:N` を足す。「既定値に戻す」で今の字に戻る
 - 字が届いたら、式の縮小（`fit()`）と 10 の位置（`tenPlace()`）を決め直す。寸法（`TOKEN_METRICS`）と、式の縮小の計算（`digitInk()` の字・`HINT_GLYPH`）は今の字のまま
 - **11.35 で測った崩れ**（数字の字の幅の最大と、数字の箱 `num` の比べ。normal 32px・compact 29px）: **Orbitron（39px・33px）と Michroma（48px・40px）は箱からはみ出し**、式の中で隣の記号に食い込む（normal で 7px・14px、compact で 4px・10px）。ほかの 7 つは箱の中（Exo 2・Inter・Space Grotesk は normal でちょうど 32px）。字の高さはどれも `h` の中（いちばん高い Oswald で 44px / 59px）。正解の「10」の位置は、どの候補でも上の段の字の下端と式の字の上端の真ん中から 1px 以内で、重ならない（クラシックの 1 問目・いちばん長い解答例。ケース `ten_y` と同じ画素の測り方）。崩れは直していない（決めるための仕掛けなので、ユーザーの指示で報告だけ）
+- **11.36: 候補に Aldrich（MADType の Matthew Desmond。RFN「Aldrich」。Regular だけ）と Oxanium（Severin Meyer。太さは 600）を足して 11**（`M10 Digits J`・`K`。SIL OFL 1.1。コミット `1179807`）。Oxanium の太さは、0〜9 の字の線の太さ（字の高さに対する比）を今の字の 700（0.147）と比べ、横の既定の倍率を掛けた後でいちばん近い 600（0.153）にした
+- **数字の字の倍率（11.36）**: パネルの「数字のフォント」の下に、横（0.6〜1.4）と縦（0.8〜1.6。既定 1）のスライダー（0.01 刻み。範囲は `NUM_SX`・`NUM_SY`）。`render()` の最後と `applyNumFont()` の `numGlyphs()` が、式の数字と正解の「10」の字を `.ng` で包み、`html.numsc .ng` の `transform: scale(var(--nfX),var(--nfY))` で伸ばす。倍率が 1・1 のとき（`numsc` が無い）は包まない。数字の箱（`TOKEN_METRICS` の `num`・`h`）・式の並び・式の縮小・吸着・外す判定（10.5）は変わらない（transform はレイアウトを起こさない）
+  - 横の既定は `NUM_FONTS` の 3 つ目: 0〜9 の見えている字の幅（700 の字。canvas の `actualBoundingBoxLeft + Right`）の平均が今の字と同じになる値（小数第 2 位）。Saira Condensed 1.08・Oswald 0.96・Orbitron 0.62・Michroma 0.6・Chakra Petch 0.82・Exo 2 0.83・Inter 0.77・IBM Plex Sans 0.78・Space Grotesk 0.78・Aldrich 0.81・Oxanium 0.88。Michroma だけは同じ幅になる値（0.51）が範囲の外なので範囲の端 0.6（今の字より約 17% 広い）。フォントを替えると横はその字の既定に戻り（`numX` を消す）、縦はそのまま
+  - 保存は `devVars.numX`・`numY`（`DEV_DEFAULT` の外。`load()` が範囲の中の数だけ拾う。11.35 までの保存は倍率が無いので、横はフォントの既定・縦 1）。書き出しの 1 行の最後は `numFont:N numX:x numY:y`。開発者のときだけ効き、「既定値に戻す」で無くなる
+  - 10 の位置は `tenPlace()` のまま、伸ばした後の見えている字で決まる（`tenInk()` は transform の入った字の箱を読む）
+- **11.36 で測ったこと**（11 の字と今の字・縦 1〜1.6・normal / compact・クラシックの 1 問目といちばん長い解答例。画面の写真の画素）: 10 の字の中心は真ん中から 2px 以内で、上の段にも式にも重ならない（10 と式の字の間は縦 1.6 でも normal 78px・compact 57px 以上）。**式の数字は、式の場所 `.exprwrap`（`overflow:hidden`。高さ `h`）で切れる**: 下の端から切れ始め、normal で縦 1.2〜1.4（字による。Saira Condensed は 1.6 で初めて）、compact で 1.2〜1.35（Saira は 1.5）から。Oswald は縦 1.5（compact）・1.6（normal）で上の端も切れる。切れるので、式の字がトレイへ近づくことは無い（normal 189px・compact 137px より狭くならない）。直していない（報告だけ）
 
 節（見出し）を押すとその節だけ折りたためる。節の並びは DESIGN.md 6-5（11.1 で、寸法の 3 節をいちばん上に足した）。パネルには「縮小せずに済む隙間幅の上限」「数字 0〜9 の実描画幅
 

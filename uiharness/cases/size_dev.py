@@ -11,7 +11,10 @@
   ヒントの箱・正解の「10」と線が、新しい寸法で描き直される
 - 「寸法を初期値に戻す」で TOKEN_METRICS と同じになる。枠・吸着の「既定値に戻す」は寸法を残す
 - 数字のフォント（11.35。数字のフォントを決めるための一時的な仕掛け）: 開発者でないと効かない・選ぶと式の数字と正解の「10」だけが変わる・
-  候補の 9 つの字が docs/fonts/ から読めて数字の形が今の字と違う・保存と書き出しの 1 行・既定値に戻す・古い／壊れた保存データ
+  候補の 11 の字（11.36 で Aldrich・Oxanium を足した）が docs/fonts/ から読めて数字の形が今の字と違う・保存と書き出しの 1 行・既定値に戻す・古い／壊れた保存データ
+- 数字の字の倍率（11.36。同じ仕掛け）: 横の倍率の既定で、0〜9 の見えている字の幅の平均が今の字と ±5% 以内（Michroma は範囲の端 0.6）・
+  縦の倍率で数字の字（.ng）だけが伸び、数字の箱・式の並び・枠・トレイの箱は 1px も変わらない・フォントを替えると横は既定に戻り縦はそのまま・
+  正解の「10」も同じ倍率・保存と書き出しの 1 行と読み直し・開発者でないと効かない（包みも無い）・倍率 1・1 なら包まない・古い／壊れた保存データ・既定値に戻す
 - つまめる範囲（11.2 から既定 3px。全員に効く）: 開発者でなければ保存した値は効かず、TOKEN_METRICS の値で広がる。
   スライダーを 0 にすると広げない（指の真下の記号をつまむ）。8 にすると 8px 広がる。決め方はケース fac_size と同じ道具で見る
 操作は本物のマウス（CDP）で行う。
@@ -243,8 +246,10 @@ def run(ui):
     ui.ev("go('home');start('free')")
     others0 = ui.ev(OTH)
     ui.ev("devPanelShow(true)")
-    ui.check("数字のフォント: パネルの選びは 10 個（今の字 ＋ 候補 9）・今は「Zen Kaku Gothic New（今）」",
-             [ui.ev("document.querySelectorAll('#dv-numFonts button').length"), ui.text("dv-numFont-v")], [10, "Zen Kaku Gothic New（今）"])
+    ui.check("数字のフォント: パネルの選びは 12 個（今の字 ＋ 候補 11。11.36 で Aldrich・Oxanium を足した）・今は「Zen Kaku Gothic New（今）」",
+             [ui.ev("document.querySelectorAll('#dv-numFonts button').length"), ui.text("dv-numFont-v"),
+              ui.ev("[...document.querySelectorAll('#dv-numFonts button')].slice(-2).map(b=>b.textContent)")],
+             [12, "Zen Kaku Gothic New（今）", ["Aldrich", "Oxanium"]])
     ui.ev("document.querySelector('#dv-numFonts button[data-nf=\"2\"]').click()")
     time.sleep(0.5)
     ui.check("数字のフォント: Oswald を選ぶと、式の数字だけが M10 Digits B（元は Oswald）",
@@ -255,8 +260,9 @@ def run(ui):
     ui.check("数字のフォント: 正解の「10」も同じ字（.eq.hit）", ui.ev("[$('eq').classList.contains('hit'),%s('#eq').startsWith('\"M10 Digits B\"')]" % FAM), [True, True])
     sv = saved(ui)
     ui.ev("devPanelShow(true)")
-    ui.check("数字のフォント: 保存の devVars.numFont は 2・書き出しの 1 行の最後に numFont:2・DEV_DEFAULT には入れない",
-             [sv.get("devVars", {}).get("numFont"), ui.ev("$('dv-copyline').value.split(' ').pop()"), ui.ev("'numFont' in DEV_DEFAULT")], [2, "numFont:2", False])
+    ui.check("数字のフォント: 保存の devVars.numFont は 2・書き出しの 1 行の最後に numFont:2（11.36 から、その後に横・縦の倍率）・DEV_DEFAULT には入れない",
+             [sv.get("devVars", {}).get("numFont"), ui.ev("$('dv-copyline').value.split(' ').slice(-3).join(' ')"), ui.ev("'numFont' in DEV_DEFAULT")],
+             [2, "numFont:2 numX:%s numY:1" % ui.ev("NUM_FONTS[2][2]"), False])
     ui.ev("devPanelShow(false)")
     ui.open(sv)
     ui.ev("go('home');start('free')")
@@ -270,12 +276,13 @@ def run(ui):
     got = ui.ev("(()=>{const c=document.createElement('canvas').getContext('2d'),w=f=>{c.font='700 100px '+f;return Math.round(c.measureText('0123456789').width)};"
                 "const z=w('\"Zen Kaku Gothic New\"');return NUM_FONTS.slice(1).map(([n,f])=>{const ff=[...document.fonts].find(x=>x.family.replace(/\"/g,'')===f);"
                 "return [n,ff?ff.status:null,w('\"'+f+'\"')!==z]})})()")
-    ui.check("数字のフォント: 候補の 9 つがどれも読めて（status loaded）、数字の幅が今の字と違う",
+    ui.check("数字のフォント: 候補の 11 がどれも読めて（status loaded）、数字の幅が今の字と違う",
              [ui.ev("window.__nf"), got],
-             [[1] * 9, [[n, "loaded", True] for n in ui.ev("NUM_FONTS.slice(1).map(x=>x[0])")]])
+             [[1] * 11, [[n, "loaded", True] for n in ui.ev("NUM_FONTS.slice(1).map(x=>x[0])")]])
     ui.check("数字のフォント: 字は docs/fonts/ から読む（外のサーバーから読まない。@font-face の src）",
              ui.ev("[...document.styleSheets].flatMap(s=>{try{return [...s.cssRules]}catch(e){return []}}).filter(r=>r instanceof CSSFontFaceRule&&/M10 Digits/.test(r.style.fontFamily)).map(r=>/^url\\(\"?fonts\\/[a-z0-9]+\\/digits\\.woff2/.test(r.style.getPropertyValue('src')))"),
-             [True] * 9)
+             [True] * 11)
+    numscale(ui, FAM, OTH, others0)
     # 既定値に戻すと今の字
     ui.ev("devPanelShow(true);$('dv-reset').click()")
     time.sleep(0.3)
@@ -290,3 +297,130 @@ def run(ui):
                  [ui.ev(NF)[0], ui.ev("'numFont' in G.devVars"), ui.ev(FAM + "('#expr .num')") == body], [False, False, True])
     ui.check_no_errors("数字のフォントで JS エラー 0")
     ui.check_no_errors("JS エラー 0")
+
+
+# ══ 数字の字の倍率（11.36。数字のフォントを決めるための一時的な仕掛け）══
+# .ng（字を包む span）の transform の横・縦の倍率。無ければ None
+NG = "(s=>{const e=document.querySelector(s+' .ng');return e?(m=>[+m.a.toFixed(3),+m.d.toFixed(3)])(new DOMMatrix(getComputedStyle(e).transform)):null})"
+# 式の中の要素（数字の箱・記号・枠）とトレイの記号の箱（画面の座標）
+RECTS = ("[...document.querySelectorAll('#expr>*,#tray .chip,#exprwrap,#play .readout')].map(e=>{const b=e.getBoundingClientRect();"
+         "return [e.classList[0],+b.left.toFixed(1),+b.top.toFixed(1),+b.width.toFixed(1),+b.height.toFixed(1)]})")
+LAYOUT = "[tokensWidth(),curExprScale,MET.num,MET.numF,[...document.querySelectorAll('#expr .num')].map(e=>[e.offsetWidth,e.offsetHeight])]"
+# 式の 1 つ目の数字の、字の箱（Range。transform が入る）の幅と高さ
+INKBOX = "(()=>{const t=document.querySelector('#expr .num').firstChild;const r=document.createRange();r.selectNodeContents(t.nodeType===3?t:t.firstChild);const b=r.getBoundingClientRect();return [b.width,b.height]})()"
+# 0〜9 の見えている字の幅の平均（canvas。ゲームのコードを通さない）
+AVGW = ("(f=>{const c=document.createElement('canvas').getContext('2d');c.font='700 1000px '+f;let s=0;"
+        "for(const ch of '0123456789'){const m=c.measureText(ch);s+=m.actualBoundingBoxLeft+m.actualBoundingBoxRight}return s/10})")
+
+
+def pick(ui, i):
+    ui.ev("document.querySelector('#dv-numFonts button[data-nf=\"%d\"]').click()" % i)
+    time.sleep(0.4)
+
+
+def numscale(ui, FAM, OTH, others0):
+    names = ui.ev("NUM_FONTS.map(x=>x[0])")
+    defs = ui.ev("NUM_FONTS.map(x=>x[2])")
+    # ── 既定の横の倍率: 見えている字の幅の平均が今の字と ±5% 以内（フォントはこの前で全部読んである）──
+    z = ui.ev(AVGW + "('\"Zen Kaku Gothic New\"')")
+    rows = ui.ev("NUM_FONTS.slice(1).map(([n,f,x])=>[n,x,%s('\"'+f+'\"')])" % AVGW)
+    ok = [[n, round(w * x / z, 3)] for n, x, w in rows if n != "Michroma"]
+    ui.check("数字の字の倍率: 横の倍率の既定で、0〜9 の見えている字の幅の平均が今の字と ±5%% 以内（%s）" % ok,
+             [abs(r - 1) <= 0.05 for _, r in ok], [True] * 10)
+    mi = [r for r in rows if r[0] == "Michroma"][0]
+    ui.check("数字の字の倍率: Michroma は同じ幅になる値（%.2f）が範囲より小さいので、範囲の端 0.6（幅は今の字の %.0f%%）" % (z / mi[2], mi[2] * 0.6 / z * 100),
+             [mi[1], ui.ev("NUM_SX[0]"), z / mi[2] < 0.6], [0.6, 0.6, True])
+    ui.check("数字の字の倍率: 範囲は横 0.6〜1.4・縦 0.8〜1.6", ui.ev("[NUM_SX,NUM_SY]"), [[0.6, 1.4], [0.8, 1.6]])
+    # ── 倍率 1・1（今の字・パネルを触る前）は包まない ──
+    ui.open({"ci": 0, "cleared": 0, "dev": True})
+    ui.ev("go('home');start('free')")
+    ui.ev(SETUP)
+    time.sleep(0.3)
+    ui.check("数字の字の倍率: 今の字・倍率 1・1 では包まない（.ng が無い・html に numsc が無い）",
+             [ui.ev("document.querySelectorAll('.ng').length"), ui.ev("document.documentElement.classList.contains('numsc')")], [0, False])
+    rects0, lay0, others0 = ui.ev(RECTS), ui.ev(LAYOUT), ui.ev(OTH)   # ほかの字は、記号を置いた式で比べる
+    ui.ev("devPanelShow(true)")
+    ui.check("数字の字の倍率: パネルのスライダーは横 0.6〜1.4・縦 0.8〜1.6（0.01 刻み）で、今の字では 1・1",
+             ui.ev("['numX','numY'].map(k=>{const e=$('dv-'+k);return [e.min,e.max,e.step,e.value,$('dv-'+k+'-v').textContent]})"),
+             [["0.6", "1.4", "0.01", "1", "1.00倍"], ["0.8", "1.6", "0.01", "1", "1.00倍"]])
+    # ── Aldrich を選ぶ: 横はその字の既定 ──
+    pick(ui, 10)
+    ui.check("数字の字の倍率: Aldrich を選ぶと、横の倍率はその字の既定（%s）・縦は 1・数字の字だけが包まれる" % defs[10],
+             [ui.ev("$('dv-numX').value"), ui.ev("$('dv-numY').value"), ui.ev(NG + "('#expr .num')"),
+              ui.ev("document.querySelectorAll('#expr .num .ng').length===document.querySelectorAll('#expr .num').length"),
+              ui.ev("document.querySelectorAll('.ng').length===document.querySelectorAll('#expr .num').length")],
+             [str(defs[10]), "1", [defs[10], 1], True, True])
+    ink0 = ui.ev(INKBOX)   # Aldrich・縦 1 の字の箱
+    # ── 縦の倍率 1.5: 字だけが伸びる ──
+    slide(ui, "numY", 1.5)
+    time.sleep(0.3)
+    ui.check("数字の字の倍率: 縦 1.5 にすると、数字の字（.ng）だけが横 %s・縦 1.5 に伸びる" % defs[10],
+             [ui.ev(NG + "('#expr .num')"), ui.text("dv-numY-v")], [[defs[10], 1.5], "1.50倍"])
+    ui.check("数字の字の倍率: 数字の箱・記号・枠・トレイの記号・式の場所・読み出し行の箱は 1px も変わらない（画面の座標）", ui.ev(RECTS), rects0)
+    ui.check("数字の字の倍率: 式の幅（tokensWidth）・縮小率・MET の num・numF・数字の箱の offset の幅と高さも同じ", ui.ev(LAYOUT), lay0)
+    ui.check("数字の字の倍率: ほかの字（body・演算子・トレイ・上のバー・丸ボタン・ホーム）のフォントは今のまま", ui.ev(OTH), others0)
+    ib = ui.ev(INKBOX)
+    ui.ev("devPanelShow(false)")
+    # ── Oxanium に替える: 横は Oxanium の既定・縦はそのまま ──
+    ui.ev("devPanelShow(true)")
+    slide(ui, "numX", 1.1)   # 横を動かしてから替える（替えると既定に戻ること）
+    ui.check("数字の字の倍率: Aldrich で横を 1.1 にする", ui.ev(NG + "('#expr .num')"), [1.1, 1.5])
+    pick(ui, 11)
+    ui.check("数字の字の倍率: Oxanium に替えると、横はその字の既定（%s）に戻り、縦は 1.5 のまま" % defs[11],
+             [ui.ev("$('dv-numX').value"), ui.ev("$('dv-numY').value"), ui.ev(NG + "('#expr .num')")],
+             [str(defs[11]), "1.5", [defs[11], 1.5]])
+    slide(ui, "numX", 1.2)
+    time.sleep(0.3)
+    ui.check("数字の字の倍率: 横を 1.2 にすると字が横 1.2 倍（表示も）", [ui.ev(NG + "('#expr .num')"), ui.text("dv-numX-v")], [[1.2, 1.5], "1.20倍"])
+    ui.check("数字の字の倍率: 横・縦を動かしても、数字の箱・並び・枠の箱は変わらない", [ui.ev(RECTS), ui.ev(LAYOUT)], [rects0, lay0])
+    sv = saved(ui)
+    ui.check("数字の字の倍率: 保存の devVars は numFont 11・numX 1.2・numY 1.5（DEV_DEFAULT には入れない）・書き出しの 1 行の最後に numFont:11 numX:1.2 numY:1.5",
+             [[sv.get("devVars", {}).get(k) for k in ("numFont", "numX", "numY")], ui.ev("$('dv-copyline').value.split(' ').slice(-3).join(' ')"),
+              ui.ev("['numX','numY'].some(k=>k in DEV_DEFAULT)")],
+             [[11, 1.2, 1.5], "numFont:11 numX:1.2 numY:1.5", False])
+    ui.ev("devPanelShow(false)")
+    ui.open(sv)
+    ui.ev("go('home');start('free')")
+    time.sleep(0.3)
+    ui.check("数字の字の倍率: 読み直しても Oxanium・横 1.2・縦 1.5", [ui.ev(NG + "('#expr .num')"), ui.ev(FAM + "('#expr .num')").startswith('"M10 Digits K"')], [[1.2, 1.5], True])
+    ui.solve(wait=1.2)
+    ui.check("数字の字の倍率: 正解の「10」も同じ字と倍率（.eq.hit の中の .ng。10 の倍率 3.5 は #eq のまま）",
+             [ui.ev("$('eq').className"), ui.ev("$('eq').textContent"), ui.ev(NG + "('#eq')"), ui.ev(FAM + "('#eq')").startswith('"M10 Digits K"'),
+              round(ui.ev("new DOMMatrix(getComputedStyle($('eq')).transform).a"), 3)],
+             ["eq hit", "10", [1.2, 1.5], True, 3.5])
+    # 縦 1.5 で、字の箱の高さが 1.5 倍（縦 1 のときと比べて）
+    ui.check("数字の字の倍率: 縦 1.5 のとき、字の箱（Range）の高さは縦 1 のときの 1.5 倍（%.1f → %.1f）" % (ink0[1], ib[1]),
+             abs(ib[1] / ink0[1] - 1.5) < 0.02, True)
+    # ── 開発者でないと効かない ──
+    ui.open({"ci": 0, "cleared": 0, "dev": False, "devVars": {"numFont": 11, "numX": 1.3, "numY": 1.5}})
+    ui.ev("go('home');start('free')")
+    ui.ev(SETUP)
+    time.sleep(0.3)
+    ui.check("数字の字の倍率: 開発者でないと、保存に numX 1.3・numY 1.5 があっても効かない（.ng が無い・numsc が無い・--nfX が無い・箱は同じ）",
+             [ui.ev("document.querySelectorAll('.ng').length"), ui.ev("document.documentElement.classList.contains('numsc')"),
+              ui.ev("document.documentElement.style.getPropertyValue('--nfX')"), ui.ev(RECTS)], [0, False, "", rects0])
+    ui.open({"ci": 0, "cleared": 0, "dev": False, "devVars": {"numFont": 11, "numX": 1.3, "numY": 1.5}})
+    ui.ev("go('home');start('free')")
+    ui.solve(wait=1.2)
+    ui.check("数字の字の倍率: 開発者でないと、正解の「10」も包まない（字だけ）", [ui.ev("$('eq').className"), ui.ev("$('eq').innerHTML")], ["eq hit", "10"])
+    # ── 古い保存データ（11.35。倍率が無い）と壊れた値 ──
+    ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "numFont": 2}})
+    ui.ev("go('home');start('free')")
+    time.sleep(0.3)
+    ui.check("数字の字の倍率: 古い保存データ（11.35 の numFont 2 だけ）は、横が Oswald の既定（%s）・縦 1・倍率を持たない" % defs[2],
+             [ui.ev(NG + "('#expr .num')"), ui.ev("['numX','numY'].filter(k=>k in G.devVars)")], [[defs[2], 1], []])
+    for x, y in (("1.2", "x"), (0.5, 1.7), (1.5, 0.7), (None, [1]), ({}, -1)):
+        ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "numFont": 2, "numX": x, "numY": y}})
+        ui.ev("go('home');start('free')")
+        time.sleep(0.2)
+        ui.check("数字の字の倍率: 壊れた値（numX %s・numY %s）は持たず、横は既定・縦 1" % (json.dumps(x), json.dumps(y)),
+                 [ui.ev(NG + "('#expr .num')"), ui.ev("['numX','numY'].filter(k=>k in G.devVars)")], [[defs[2], 1], []])
+    # ── 既定値に戻す ──
+    ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"numFont": 11, "numX": 1.3, "numY": 1.5}})
+    ui.ev("go('home');start('free')")
+    ui.ev("devPanelShow(true);$('dv-reset').click()")
+    time.sleep(0.3)
+    ui.check("数字の字の倍率: 「既定値に戻す」で倍率も無くなる（包みが無い・numX・numY を持たない）",
+             [ui.ev("document.querySelectorAll('.ng').length"), ui.ev("['numFont','numX','numY'].filter(k=>k in G.devVars)")], [0, []])
+    ui.ev("devPanelShow(false)")
+    ui.check_no_errors("数字の字の倍率で JS エラー 0")
