@@ -15,6 +15,10 @@
 - 数字の字の倍率（11.36。同じ仕掛け）: 横の倍率の既定で、0〜9 の見えている字の幅の平均が今の字と ±5% 以内（Michroma は範囲の端 0.6）・
   縦の倍率で数字の字（.ng）だけが伸び、数字の箱・式の並び・枠・トレイの箱は 1px も変わらない・フォントを替えると横は既定に戻り縦はそのまま・
   正解の「10」も同じ倍率・保存と書き出しの 1 行と読み直し・開発者でないと効かない（包みも無い）・倍率 1・1 なら包まない・古い／壊れた保存データ・既定値に戻す
+- 数字の太さ（11.37。同じ仕掛け）: スライダーは 200〜800・10 刻み・既定 600。Oxanium（可変フォント）は太さで数字の線の太さ（字の面積と「1」の縦の線の幅）が変わる・
+  今の字は読み込んでいる 400・500・700 のどれかに寄る（600 は 700 ＝今の見た目）・太さが 1 つしかない字ではスライダーが動かない（薄い・マウスで押しても値が変わらない）・
+  線を描き足さない（-webkit-text-stroke が 0）・箱と並びは変わらない・横・縦の倍率はそのまま効く・正解の「10」も同じ太さ・フォントを替えても太さを持ち越す・
+  保存と書き出しの 1 行と読み直し・開発者でないと効かない・古い保存データ（太さが無い）は 600・壊れた値・既定値に戻す
 - つまめる範囲（11.2 から既定 3px。全員に効く）: 開発者でなければ保存した値は効かず、TOKEN_METRICS の値で広がる。
   スライダーを 0 にすると広げない（指の真下の記号をつまむ）。8 にすると 8px 広がる。決め方はケース fac_size と同じ道具で見る
 操作は本物のマウス（CDP）で行う。
@@ -260,9 +264,9 @@ def run(ui):
     ui.check("数字のフォント: 正解の「10」も同じ字（.eq.hit）", ui.ev("[$('eq').classList.contains('hit'),%s('#eq').startsWith('\"M10 Digits B\"')]" % FAM), [True, True])
     sv = saved(ui)
     ui.ev("devPanelShow(true)")
-    ui.check("数字のフォント: 保存の devVars.numFont は 2・書き出しの 1 行の最後に numFont:2（11.36 から、その後に横・縦の倍率）・DEV_DEFAULT には入れない",
-             [sv.get("devVars", {}).get("numFont"), ui.ev("$('dv-copyline').value.split(' ').slice(-3).join(' ')"), ui.ev("'numFont' in DEV_DEFAULT")],
-             [2, "numFont:2 numX:%s numY:1" % ui.ev("NUM_FONTS[2][2]"), False])
+    ui.check("数字のフォント: 保存の devVars.numFont は 2・書き出しの 1 行の最後に numFont:2（11.36 から、その後に横・縦の倍率。11.37 から描く太さ）・DEV_DEFAULT には入れない",
+             [sv.get("devVars", {}).get("numFont"), ui.ev("$('dv-copyline').value.split(' ').slice(-4).join(' ')"), ui.ev("'numFont' in DEV_DEFAULT")],
+             [2, "numFont:2 numX:%s numY:1 numW:700" % ui.ev("NUM_FONTS[2][2]"), False])
     ui.ev("devPanelShow(false)")
     ui.open(sv)
     ui.ev("go('home');start('free')")
@@ -283,6 +287,7 @@ def run(ui):
              ui.ev("[...document.styleSheets].flatMap(s=>{try{return [...s.cssRules]}catch(e){return []}}).filter(r=>r instanceof CSSFontFaceRule&&/M10 Digits/.test(r.style.fontFamily)).map(r=>/^url\\(\"?fonts\\/[a-z0-9]+\\/digits\\.woff2/.test(r.style.getPropertyValue('src')))"),
              [True] * 11)
     numscale(ui, FAM, OTH, others0)
+    numweight(ui)
     # 既定値に戻すと今の字
     ui.ev("devPanelShow(true);$('dv-reset').click()")
     time.sleep(0.3)
@@ -309,7 +314,7 @@ LAYOUT = "[tokensWidth(),curExprScale,MET.num,MET.numF,[...document.querySelecto
 # 式の 1 つ目の数字の、字の箱（Range。transform が入る）の幅と高さ
 INKBOX = "(()=>{const t=document.querySelector('#expr .num').firstChild;const r=document.createRange();r.selectNodeContents(t.nodeType===3?t:t.firstChild);const b=r.getBoundingClientRect();return [b.width,b.height]})()"
 # 0〜9 の見えている字の幅の平均（canvas。ゲームのコードを通さない）
-AVGW = ("(f=>{const c=document.createElement('canvas').getContext('2d');c.font='700 1000px '+f;let s=0;"
+AVGW = ("((f,w=700)=>{const c=document.createElement('canvas').getContext('2d');c.font=w+' 1000px '+f;let s=0;"
         "for(const ch of '0123456789'){const m=c.measureText(ch);s+=m.actualBoundingBoxLeft+m.actualBoundingBoxRight}return s/10})")
 
 
@@ -323,7 +328,7 @@ def numscale(ui, FAM, OTH, others0):
     defs = ui.ev("NUM_FONTS.map(x=>x[2])")
     # ── 既定の横の倍率: 見えている字の幅の平均が今の字と ±5% 以内（フォントはこの前で全部読んである）──
     z = ui.ev(AVGW + "('\"Zen Kaku Gothic New\"')")
-    rows = ui.ev("NUM_FONTS.slice(1).map(([n,f,x])=>[n,x,%s('\"'+f+'\"')])" % AVGW)
+    rows = ui.ev("NUM_FONTS.slice(1).map(([n,f,x],i)=>[n,x,%s('\"'+f+'\"',numWeight(i+1,NUM_W0))])" % AVGW)   # 太さは既定の 600 で描く太さ（11.37）
     ok = [[n, round(w * x / z, 3)] for n, x, w in rows if n != "Michroma"]
     ui.check("数字の字の倍率: 横の倍率の既定で、0〜9 の見えている字の幅の平均が今の字と ±5%% 以内（%s）" % ok,
              [abs(r - 1) <= 0.05 for _, r in ok], [True] * 10)
@@ -374,10 +379,10 @@ def numscale(ui, FAM, OTH, others0):
     ui.check("数字の字の倍率: 横を 1.2 にすると字が横 1.2 倍（表示も）", [ui.ev(NG + "('#expr .num')"), ui.text("dv-numX-v")], [[1.2, 1.5], "1.20倍"])
     ui.check("数字の字の倍率: 横・縦を動かしても、数字の箱・並び・枠の箱は変わらない", [ui.ev(RECTS), ui.ev(LAYOUT)], [rects0, lay0])
     sv = saved(ui)
-    ui.check("数字の字の倍率: 保存の devVars は numFont 11・numX 1.2・numY 1.5（DEV_DEFAULT には入れない）・書き出しの 1 行の最後に numFont:11 numX:1.2 numY:1.5",
-             [[sv.get("devVars", {}).get(k) for k in ("numFont", "numX", "numY")], ui.ev("$('dv-copyline').value.split(' ').slice(-3).join(' ')"),
+    ui.check("数字の字の倍率: 保存の devVars は numFont 11・numX 1.2・numY 1.5（DEV_DEFAULT には入れない）・書き出しの 1 行の最後に numFont:11 numX:1.2 numY:1.5 numW:600",
+             [[sv.get("devVars", {}).get(k) for k in ("numFont", "numX", "numY")], ui.ev("$('dv-copyline').value.split(' ').slice(-4).join(' ')"),
               ui.ev("['numX','numY'].some(k=>k in DEV_DEFAULT)")],
-             [[11, 1.2, 1.5], "numFont:11 numX:1.2 numY:1.5", False])
+             [[11, 1.2, 1.5], "numFont:11 numX:1.2 numY:1.5 numW:600", False])
     ui.ev("devPanelShow(false)")
     ui.open(sv)
     ui.ev("go('home');start('free')")
@@ -424,3 +429,155 @@ def numscale(ui, FAM, OTH, others0):
              [ui.ev("document.querySelectorAll('.ng').length"), ui.ev("['numFont','numX','numY'].filter(k=>k in G.devVars)")], [0, []])
     ui.ev("devPanelShow(false)")
     ui.check_no_errors("数字の字の倍率で JS エラー 0")
+
+
+# ══ 数字の太さ（11.37。数字のフォントを決めるための一時的な仕掛け）══
+# 要素の今の字（計算された font-weight と font-family）で 0〜9 と「1」を canvas に描き、字の面積（濃さの合計）と「1」の縦の線の幅（真ん中の行の濃い画素）を測る。
+# 描くのはブラウザーが要素に選んだ字そのもの（ゲームのコードは通さない）
+INK = ("(sel=>{const e=document.querySelector(sel),cs=getComputedStyle(e),f=cs.fontWeight+' 100px '+cs.fontFamily;"
+       "const c=document.createElement('canvas');c.width=900;c.height=200;const x=c.getContext('2d',{willReadFrequently:true});x.font=f;x.textBaseline='alphabetic';"
+       "x.fillText('0123456789',10,150);let a=0;const d=x.getImageData(0,0,900,200).data;for(let i=3;i<d.length;i+=4)a+=d[i];"
+       "x.clearRect(0,0,900,200);x.fillText('1',10,150);const m=x.measureText('1'),y=Math.round(150-m.actualBoundingBoxAscent/2);"
+       "const r=x.getImageData(0,y,200,1).data;let st=0;for(let i=3;i<r.length;i+=4)if(r[i]>127)st++;"
+       "return [cs.fontWeight,Math.round(a/255),st]})")
+WSTATE = ("[document.documentElement.classList.contains('numwt'),document.documentElement.style.getPropertyValue('--nfW'),"
+          "getComputedStyle(document.querySelector('#expr .num')).fontWeight]")
+WSLIDER = "[$('dv-numW').min,$('dv-numW').max,$('dv-numW').step,$('dv-numW').value,$('dv-numW').disabled,$('dv-numW-v').textContent]"
+
+
+def fonts_ready(ui, spec):
+    ui.ev("window.__fl=null;document.fonts.load(%s,'0123456789').then(()=>{window.__fl=1},()=>{window.__fl=2})" % json.dumps(spec))
+    for _ in range(40):
+        if ui.ev("window.__fl"):
+            break
+        time.sleep(0.1)
+
+
+def numweight(ui):
+    ui.check("数字の太さ: 範囲は 200〜800・既定 600・Oxanium は可変フォントの 200〜800・今の字は 400・500・700・太さが 1 つの字は数",
+             ui.ev("[NUM_W,NUM_W0,NUM_WT[11],NUM_WT[0],NUM_WT.filter(x=>typeof x==='number').length]"),
+             [[200, 800], 600, {"min": 200, "max": 800}, [400, 500, 700], 10])
+    ui.check("数字の太さ: Oxanium の字は可変フォント（@font-face の太さ 200 800）",
+             ui.ev("[...document.styleSheets].flatMap(s=>{try{return [...s.cssRules]}catch(e){return []}}).filter(r=>r instanceof CSSFontFaceRule&&r.style.fontFamily.includes('M10 Digits K')).map(r=>r.style.getPropertyValue('font-weight'))"),
+             ["200 800"])
+    ui.open({"ci": 0, "cleared": 0, "dev": True})
+    ui.ev("go('home');start('free')")
+    ui.ev(SETUP)
+    time.sleep(0.3)
+    rects0, lay0 = ui.ev(RECTS), ui.ev(LAYOUT)
+    ui.ev("devPanelShow(true)")
+    ui.check("数字の太さ: 今の字・触る前は、スライダーが 200〜800・10 刻みで 700（既定の 600 は今の字では 700）・動かせる・html に numwt が無い・字は 700",
+             [ui.ev(WSLIDER), ui.ev(WSTATE)], [["200", "800", "10", "700", False, "700（400・500・700 から）"], [False, "", "700"]])
+    # ── 今の字: 読み込んでいる太さに寄る ──
+    for spec in ("400 52px \"Zen Kaku Gothic New\"", "500 52px \"Zen Kaku Gothic New\"", "700 52px \"Zen Kaku Gothic New\""):
+        fonts_ready(ui, spec)
+    ink = {}
+    for v, want in ((450, "500"), (620, "700"), (200, "400"), (800, "700"), (530, "500")):
+        slide(ui, "numW", v)
+        time.sleep(0.2)
+        got = [ui.ev("$('dv-numW').value"), ui.ev(WSTATE), ui.ev(RECTS) == rects0, ui.ev(LAYOUT) == lay0]
+        ui.check("数字の太さ: 今の字で %d にすると、読み込んでいる %s に寄り、数字の字がその太さ（箱と並びは同じ）" % (v, want),
+                 got, [want, [want != "700", want if want != "700" else "", want], True, True])
+        ink[want] = ui.ev(INK + "('#expr .num')")
+    ui.check("数字の太さ: 今の字は 400 < 500 < 700 の順に、数字の字の面積と「1」の縦の線が太い（%s）" % ink,
+             [ink["400"][1] < ink["500"][1] < ink["700"][1], ink["400"][2] < ink["500"][2] <= ink["700"][2], ink["400"][2] < ink["700"][2]], [True, True, True])
+    ui.check("数字の太さ: 線を描き足して太く見せない（数字の -webkit-text-stroke が 0）",
+             ui.ev("[getComputedStyle(document.querySelector('#expr .num')).webkitTextStrokeWidth,getComputedStyle($('eq')).webkitTextStrokeWidth]"), ["0px", "0px"])
+    # ── Oxanium: 200〜800 ──
+    slide(ui, "numW", 600)   # 今の字では 700 に寄る（保存は 700）
+    pick(ui, 11)
+    fonts_ready(ui, "600 52px \"M10 Digits K\"")
+    ui.check("数字の太さ: Oxanium を選ぶと、今の字で選んだ 700 を持ち越す（スライダー 700・動かせる・numwt・字は 700）",
+             [ui.ev(WSLIDER), ui.ev(WSTATE)], [["200", "800", "10", "700", False, "700"], [True, "700", "700"]])
+    oink = {}
+    for v in (600, 200, 300, 450, 800):
+        slide(ui, "numW", v)
+        time.sleep(0.2)
+        ui.check("数字の太さ: Oxanium で %d（字の太さ %d・表示・箱と並びは同じ・横・縦の倍率は既定のまま 1 なら包まない）" % (v, v),
+                 [ui.ev(WSTATE), ui.text("dv-numW-v"), ui.ev(RECTS) == rects0, ui.ev(LAYOUT) == lay0],
+                 [[True, str(v), str(v)], str(v), True, True])
+        oink[v] = ui.ev(INK + "('#expr .num')")
+    ui.check("数字の太さ: Oxanium の 800 でも、線を描き足して太く見せない（-webkit-text-stroke が 0）",
+             ui.ev("getComputedStyle(document.querySelector('#expr .num')).webkitTextStrokeWidth"), "0px")
+    a = [oink[v][1] for v in (200, 300, 450, 600, 800)]
+    st = [oink[v][2] for v in (200, 300, 450, 600, 800)]
+    ui.check("数字の太さ: Oxanium は 200 < 300 < 450 < 600 < 800 の順に、数字の字の面積と「1」の縦の線が太い（面積 %s・線 %s px）" % (a, st),
+             [all(a[i] < a[i + 1] for i in range(4)), all(st[i] <= st[i + 1] for i in range(4)), st[0] * 2 < st[4]], [True, True, True])
+    # 横・縦の倍率はそのまま効く
+    slide(ui, "numW", 300)
+    slide(ui, "numY", 1.4)
+    time.sleep(0.2)
+    ui.check("数字の太さ: 太さ 300 でも、横・縦の倍率が効く（横は Oxanium の既定・縦 1.4）・箱と並びは同じ",
+             [ui.ev(NG + "('#expr .num')"), ui.ev(WSTATE), ui.ev(RECTS) == rects0, ui.ev(LAYOUT) == lay0],
+             [[ui.ev("NUM_FONTS[11][2]"), 1.4], [True, "300", "300"], True, True])
+    # ── 太さが 1 つしかない字: 動かせない ──
+    pick(ui, 10)
+    ui.check("数字の太さ: Aldrich を選ぶと、スライダーは薄くて動かせない（disabled・400・この字は 1 つだけ）・numwt が無い・太さ 300 は保存に残る",
+             [ui.ev(WSLIDER), ui.ev("getComputedStyle($('dv-numW')).opacity"), ui.ev(WSTATE)[:2], ui.ev("G.devVars.numW")],
+             [["200", "800", "10", "400", True, "400（この字は 1 つだけ）"], "0.35", [False, ""], 300])
+    ui.ev("$('dv-numW').scrollIntoView({block:'center'})")
+    time.sleep(0.2)
+    b = ui.ev("(b=>[b.left,b.top,b.width,b.height])($('dv-numW').getBoundingClientRect())")
+    y = b[1] + b[3] / 2
+    mouse(ui, "mousePressed", b[0] + b[2] * 0.1, y)
+    mouse(ui, "mouseMoved", b[0] + b[2] * 0.9, y)
+    mouse(ui, "mouseReleased", b[0] + b[2] * 0.9, y)
+    time.sleep(0.3)
+    ui.check("数字の太さ: Aldrich では、スライダーをマウスで押して動かしても値が変わらない（400・保存の 300 のまま）",
+             [ui.ev("$('dv-numW').value"), ui.ev("G.devVars.numW")], ["400", 300])
+    dis = []
+    for i in range(1, 11):
+        pick(ui, i)
+        dis.append([ui.ev("NUM_FONTS[%d][0]" % i), ui.ev("$('dv-numW').disabled"), ui.ev("$('dv-numW').value")])
+    ui.check("数字の太さ: Oxanium と今の字のほかの 10 の字は、どれもスライダーを動かせない（値はその字の太さ）", dis,
+             [[n, True, "400" if n in ("Michroma", "Aldrich") else "700"] for n, _, _ in dis])
+    pick(ui, 11)
+    ui.check("数字の太さ: Oxanium に戻すと、太さ 300 のまま", [ui.ev(WSLIDER)[3:], ui.ev(WSTATE)], [["300", False, "300"], [True, "300", "300"]])
+    sv = saved(ui)
+    ui.check("数字の太さ: 保存の devVars.numW は 300（DEV_DEFAULT には入れない）・書き出しの 1 行の最後に numW:300",
+             [sv.get("devVars", {}).get("numW"), ui.ev("$('dv-copyline').value.split(' ').pop()"), ui.ev("'numW' in DEV_DEFAULT")],
+             [300, "numW:300", False])
+    ui.ev("devPanelShow(false)")
+    ui.open(sv)
+    ui.ev("go('home');start('free')")
+    time.sleep(0.3)
+    ui.check("数字の太さ: 読み直しても Oxanium の 300", ui.ev(WSTATE), [True, "300", "300"])
+    ui.solve(wait=1.2)
+    ui.check("数字の太さ: 正解の「10」も同じ太さ（.eq.hit の字は 300）",
+             [ui.ev("$('eq').className"), ui.ev("getComputedStyle($('eq')).fontWeight"), ui.ev(INK + "('#eq')")[0]], ["eq hit", "300", "300"])
+    # ── 開発者でないと効かない ──
+    for dv in ({"numFont": 11, "numW": 300}, {"numW": 400}):
+        ui.open({"ci": 0, "cleared": 0, "dev": False, "devVars": dv})
+        ui.ev("go('home');start('free')")
+        ui.ev(SETUP)
+        time.sleep(0.3)
+        ui.check("数字の太さ: 開発者でないと、保存に %s があっても効かない（numwt が無い・--nfW が無い・字は 700・箱は同じ）" % json.dumps(dv),
+                 [ui.ev(WSTATE), ui.ev(RECTS)], [[False, "", "700"], rects0])
+        ui.open({"ci": 0, "cleared": 0, "dev": False, "devVars": dv})   # 記号を置いた式の上では解かない
+        ui.ev("go('home');start('free')")
+        ui.solve(wait=1.2)
+        ui.check("数字の太さ: 開発者でないと、正解の「10」も 700（%s）" % json.dumps(dv),
+                 [ui.ev("$('eq').className"), ui.ev("getComputedStyle($('eq')).fontWeight")], ["eq hit", "700"])
+    # ── 古い保存データ（11.36 まで。太さが無い）と壊れた値 ──
+    ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "numFont": 11, "numX": 1.1, "numY": 1.2}})
+    ui.ev("go('home');start('free')")
+    time.sleep(0.3)
+    ui.check("数字の太さ: 古い保存データ（11.36 の Oxanium・横 1.1・縦 1.2。太さが無い）は 600 として読み、倍率はそのまま・numW を持たない",
+             [ui.ev(WSTATE), ui.ev(NG + "('#expr .num')"), ui.ev("'numW' in G.devVars")], [[True, "600", "600"], [1.1, 1.2], False])
+    ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300}})
+    ui.ev("go('home');start('free')")
+    time.sleep(0.3)
+    ui.check("数字の太さ: 古い保存データ（今の字。太さが無い）は今の字の 700 のまま（numwt が無い）", ui.ev(WSTATE), [False, "", "700"])
+    for v in ("300", 150, 900, None, [300], {}, -600):
+        ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "numFont": 11, "numW": v}})
+        ui.ev("go('home');start('free')")
+        time.sleep(0.2)
+        ui.check("数字の太さ: 壊れた値（numW %s）は持たず、600" % json.dumps(v), [ui.ev(WSTATE), ui.ev("'numW' in G.devVars")], [[True, "600", "600"], False])
+    # ── 既定値に戻す ──
+    ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"numFont": 11, "numW": 300}})
+    ui.ev("go('home');start('free')")
+    ui.ev("devPanelShow(true);$('dv-reset').click()")
+    time.sleep(0.3)
+    ui.check("数字の太さ: 「既定値に戻す」で太さも無くなる（今の字の 700・numW を持たない）", [ui.ev(WSTATE), ui.ev("'numW' in G.devVars")], [[False, "", "700"], False])
+    ui.ev("devPanelShow(false)")
+    ui.check_no_errors("数字の太さで JS エラー 0")

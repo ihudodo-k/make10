@@ -17,6 +17,7 @@
   伸ばした後の見えている字で、10 の字の中心が上の段の字の下端と式の字の上端の真ん中から 2px 以内（字の形で画素の端が 1px ほど揺れるので 2px）・
   重ならない（クラシックの 1 問目）。Aldrich・Oxanium は縦 1 でも見る。式の字が式の場所（.exprwrap の overflow:hidden）で切れるのは見ない
   （11.36 の報告。GAME-SPEC 4-5）
+- 数字の太さ（11.37。同じ仕掛け）: Oxanium の 200・800（縦 1 と 1.6）と、今の字の 400 でも、10 の位置は同じ決め方で 2px 以内・重ならない
 """
 import base64
 import json
@@ -211,8 +212,12 @@ def run(ui):
     check_result(ui, "本編の中のデイリー")
     # ── 数字のフォントと字の倍率（11.36）──
     names = ui.ev("NUM_FONTS.map(x=>x[0])")
-    for i, y in [(i, 1.6) for i in range(1, len(names))] + [(10, 1), (11, 1)]:
-        ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"numFont": i, "numY": y}})
+    for i, y, w in [(i, 1.6, None) for i in range(1, len(names))] + [(10, 1, None), (11, 1, None),
+                                                                     (11, 1, 200), (11, 1.6, 200), (11, 1, 800), (11, 1.6, 800), (0, 1, 400)]:
+        dv = {"numFont": i, "numY": y}
+        if w:
+            dv["numW"] = w   # 数字の太さ（11.37）
+        ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": dv})
         ui.ev("go('home');start('course')")
         ui.ev("window.__fr=0;document.fonts.ready.then(()=>{render();window.__fr=1})")
         for _ in range(50):
@@ -223,7 +228,11 @@ def run(ui):
         ui.solve(wait=0.9)
         ui.ev("hideWin()")
         time.sleep(0.4)
-        ui.check("%s・縦 %s: 式の数字と 10 が伸びている（.ng の縦の倍率）" % (names[i], y),
-                 [ui.ev(NGD % "#expr .num .ng"), ui.ev(NGD % "#eq .ng")], [y, y])
-        check_place(ui, "%s・縦 %s" % (names[i], y), pad=120, tol=2)
+        lb = "%s・縦 %s" % (names[i], y) + ("・太さ %d" % w if w else "")
+        ui.check("%s: 式の数字と 10 が伸びている（.ng の縦の倍率。今の字の縦 1 は包まない）" % lb,
+                 [ui.ev(NGD % "#expr .num .ng"), ui.ev(NGD % "#eq .ng")], [None, None] if i == 0 else [y, y])
+        if w:
+            ui.check("%s: 式の数字と 10 の字の太さ" % lb,
+                     ui.ev("[getComputedStyle(document.querySelector('#expr .num')).fontWeight,getComputedStyle($('eq')).fontWeight]"), [str(w), str(w)])
+        check_place(ui, lb, pad=120, tol=2)
     ui.check_no_errors("JS エラー 0")

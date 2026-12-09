@@ -147,8 +147,11 @@ body{background:var(--ink);
 @font-face{font-family:"M10 Digits H";src:url(fonts/plex/digits.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+30-39}
 @font-face{font-family:"M10 Digits I";src:url(fonts/space/digits.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+30-39}
 @font-face{font-family:"M10 Digits J";src:url(fonts/aldrich/digits.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+30-39}
-@font-face{font-family:"M10 Digits K";src:url(fonts/oxanium/digits.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+30-39}
+@font-face{font-family:"M10 Digits K";src:url(fonts/oxanium/digits.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+30-39}
 html.numfont .num,html.numfont .eq.hit{font-family:var(--numFont)}
+/* 数字の太さ（11.37。同じ一時的な仕掛け）。字の太さそのもの（線を描き足して太く見せることはしない）。
+   今の字は読み込んでいる 400・500・700 から、Oxanium は可変フォントの 200〜800。太さが 1 つしかない字と、今の字の 700 では付けない（html.numwt が無い） */
+html.numwt .num,html.numwt .eq.hit{font-weight:var(--nfW)}
 /* 数字の字の横・縦の倍率（11.36。同じ一時的な仕掛け）。字だけを包んだ .ng（numGlyphs() が付ける）を transform で伸ばす。
    数字の箱 .num の大きさ・式の並び・吸着・外す判定は変わらない（transform はレイアウトを起こさない）。倍率が 1・1 のときは包まない */
 html.numsc .ng{display:inline-block;transform:scale(var(--nfX),var(--nfY))}
@@ -198,6 +201,7 @@ html.numsc .ng{display:inline-block;transform:scale(var(--nfX),var(--nfY))}
    #devbody は縦のスクロールだけをブラウザーに任せる（pan-y）。横の動きは pointermove で届く */
 #devpanel input[type=range]{pointer-events:none}
 #devbody{touch-action:pan-y}
+#devpanel input[type=range]:disabled{opacity:.35}   /* 動かせないスライダー（数字の太さで、太さが 1 つしかない字。11.37） */
 /* 設定の音量の行（11.30・D1.26）。効果音の行のすぐ下。見た目はスイッチの行と同じ（行の高さ 48px・左に名前）。右にスライダー。
    スライダーは pointer-events:none で、行の swipeRange() が動かす（縦のスワイプで値が変わらない。11.9）。効果音がオフなら薄くして動かせない */
 .toggle.volrow{cursor:default;touch-action:pan-y;gap:16px;padding-top:10.5px;padding-bottom:10.5px}
@@ -1199,6 +1203,9 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <h3 class="sec" data-sec="numfont"><span class="mk"></span>数字のフォント（仮・比べるため）</h3>
       <div class="dv"><span>式の数字と正解の 10（ほかの字は今のまま）</span><b id="dv-numFont-v"></b></div>
       <div id="dv-numFonts" style="display:flex;flex-wrap:wrap;padding:2px 0 4px"></div>
+      <!-- 数字の太さ（11.37）。範囲は JS の NUM_W、字ごとに選べる太さは NUM_WT。太さが 1 つしかない字では薄くして動かせない -->
+      <div class="dv"><span>数字の太さ（既定 600）</span><b id="dv-numW-v"></b></div>
+      <input type="range" id="dv-numW" step="10">
       <!-- 数字の字の倍率（11.36）。範囲は JS の NUM_SX・NUM_SY。横はフォントを替えるとその字の既定（NUM_FONTS の 3 つ目）に戻る -->
       <div class="dv"><span>数字の横の倍率（字の既定は今の字と同じ幅）</span><b id="dv-numX-v"></b></div>
       <input type="range" id="dv-numX" step="0.01">
@@ -1261,7 +1268,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.36";
+const APP_VERSION="11.37";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -42493,6 +42500,18 @@ const HINT_START=100, HINT_K=1000;
 const NUM_FONTS=[["Zen Kaku Gothic New","",1],["Saira Condensed","M10 Digits A",1.08],["Oswald","M10 Digits B",0.96],["Orbitron","M10 Digits C",0.62],["Michroma","M10 Digits D",0.6],["Chakra Petch","M10 Digits E",0.82],["Exo 2","M10 Digits F",0.83],["Inter","M10 Digits G",0.77],["IBM Plex Sans","M10 Digits H",0.78],["Space Grotesk","M10 Digits I",0.78],["Aldrich","M10 Digits J",0.81],["Oxanium","M10 Digits K",0.88]];
 /* 数字の字の横・縦の倍率の範囲（11.36）。保存は devVars.numX・numY（無ければ横はフォントの既定・縦は 1）。パネルのスライダーの範囲もここから */
 const NUM_SX=[0.6,1.4],NUM_SY=[0.8,1.6];
+/* 数字の太さ（11.37）。保存は devVars.numW（無ければ 600。11.36 までの保存も 600）。パネルのスライダーは NUM_W の範囲・10 刻み。
+   NUM_WT は字ごとに選べる太さ（NUM_FONTS と同じ順）: 配列は選べる太さの一覧（今の字は head で読み込んでいる 400・500・700。いちばん近い太さにする。
+   真ん中なら太いほう ―― 600 は 700 で、今の見た目と同じ）、{min,max} は可変フォントの範囲、数は太さが 1 つだけ（docs/fonts/ のファイルの太さ。スライダーは動かせない）。
+   細くしても横の倍率の既定（NUM_FONTS の 3 つ目。600 で測った値）は合わせ直さない（GAME-SPEC 4-5） */
+const NUM_W=[200,800],NUM_W0=600;
+const NUM_WT=[[400,500,700],700,700,700,400,700,700,700,700,700,400,{min:200,max:800}];
+function numWeight(i,w){   // フォント i で、太さ w を選んだときに描く太さ
+  const s=NUM_WT[i];
+  if(typeof s==="number")return s;
+  if(Array.isArray(s))return s.reduce((b,v)=>{const d=Math.abs(v-w)-Math.abs(b-w);return d<0||(d===0&&v>b)?v:b});
+  return Math.min(s.max,Math.max(s.min,w));
+}
 /* 挑戦モードの報酬（5.0）。この問題数をクリアするごとにヒントを 1 個配る。
    上限は無い。配るのはクリア時だけで、出題（chalShown）では配らない */
 const CHAL_REWARD_N=2;
@@ -42619,7 +42638,7 @@ function loadFields(s){
     // 数字のフォント（11.35）。候補の番号（1〜）のときだけ拾う。0・範囲の外・数でない値は持たない（今の字）
     if(Number.isInteger(dvs.numFont)&&dvs.numFont>0&&dvs.numFont<NUM_FONTS.length)G.devVars.numFont=dvs.numFont;
     // 数字の字の倍率（11.36）。範囲の中の数のときだけ拾う。無い（11.35 までの保存）・壊れた値は持たない（横はフォントの既定・縦は 1）
-    for(const [k,[a,b]] of [["numX",NUM_SX],["numY",NUM_SY]])if(Number.isFinite(dvs[k])&&dvs[k]>=a&&dvs[k]<=b)G.devVars[k]=dvs[k];
+    for(const [k,[a,b]] of [["numX",NUM_SX],["numY",NUM_SY],["numW",NUM_W]])if(Number.isFinite(dvs[k])&&dvs[k]>=a&&dvs[k]<=b)G.devVars[k]=dvs[k];   // 太さ numW も同じ（11.37。無い・壊れた値は 600）
     // 10 の上下のスライダー（11.7・11.8）は 11.10 で撤去した。tenYN / tenYC は DEV_DEFAULT に無いので上で捨てている。
     // 10 の倍率は 11.10 で既定を 1.8 → 2.8、11.21 で 2.8 → 3.5 にした。前の既定（1.8・2.8）のまま保存されていたら（パネルを触ると全部のキーが保存される）、新しい既定にする
     if(G.devVars.tenScale===1.8||G.devVars.tenScale===2.8)G.devVars.tenScale=DEV_DEFAULT.tenScale;
@@ -44154,9 +44173,9 @@ function applyDevVars(){
 }
 /* 数字のフォント（11.35。一時的な仕掛け）。開発者でないと dv は DEV_DEFAULT（numFont が無い）なので今の字。
    字が届いたら、式の縮小と 10 の位置を決め直す（字の幅と高さが変わるため） */
-function numScale(dv){   // [フォントの番号, 横の倍率, 縦の倍率]（11.36）。横は保存が無ければフォントの既定
+function numScale(dv){   // [フォントの番号, 横の倍率, 縦の倍率, 描く太さ]（11.36・11.37）。横は保存が無ければフォントの既定、太さは無ければ 600
   const i=NUM_FONTS[dv.numFont|0]?dv.numFont|0:0;
-  return [i,dv.numX??NUM_FONTS[i][2],dv.numY??1];
+  return [i,dv.numX??NUM_FONTS[i][2],dv.numY??1,numWeight(i,dv.numW??NUM_W0)];
 }
 /* 倍率が 1・1 でないとき（html.numsc）、式の数字と正解の「10」の字を .ng で包む（11.36）。伸ばすのは .ng だけ。
    1・1 に戻ったら包みを外す（今の DOM と同じ）。render() の最後と applyNumFont() から呼ぶ */
@@ -44170,8 +44189,11 @@ function numGlyphs(){
   }
 }
 function applyNumFont(dv){
-  const [i,sx,sy]=numScale(dv),f=NUM_FONTS[i][1],root=document.documentElement;
+  const [i,sx,sy,w]=numScale(dv),f=NUM_FONTS[i][1],root=document.documentElement;
   root.classList.toggle("numfont",!!f);
+  const wt=typeof NUM_WT[i]!=="number"&&!(i===0&&w===700);   // 太さ（11.37）。今の字の 700 と、太さが 1 つしかない字では付けない
+  root.classList.toggle("numwt",wt);
+  if(wt)root.style.setProperty("--nfW",w);else root.style.removeProperty("--nfW");
   const sc=sx!==1||sy!==1;
   root.classList.toggle("numsc",sc);
   if(sc){root.style.setProperty("--nfX",sx);root.style.setProperty("--nfY",sy)}
@@ -44179,7 +44201,7 @@ function applyNumFont(dv){
   numGlyphs();
   if(!f){root.style.removeProperty("--numFont");return}
   root.style.setProperty("--numFont",`"${f}","Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif`);
-  if(document.fonts)document.fonts.load(`700 52px "${f}"`,"0123456789").then(()=>{if(cur)fit();tenPlace()}).catch(()=>{});
+  if(document.fonts)document.fonts.load(`${w} 52px "${f}"`,"0123456789").then(()=>{if(cur)fit();tenPlace()}).catch(()=>{});
 }
 /* パネルを上側／下側のどちらに付けるか。式を見たいときは下、トレイを見たいときは上 */
 function applyDevPos(){
@@ -44406,8 +44428,10 @@ function renderDevMeasured(){
   let br=null;try{br=localStorage.getItem(SAVE_BROKEN_KEY)}catch(e){}
   $("dv-broken-v").textContent=br===null?"なし":`あり（${br.length.toLocaleString()} 字）`;
   const dvAll=G.devVars||DEV_DEFAULT;
-  const [nf,nx,ny]=numScale(dvAll);
-  $("dv-copyline").value=Object.keys(DEV_DEFAULT).map(k=>`${k}:${dvAll[k]}`).join(" ")+` numFont:${nf} numX:${nx} numY:${ny}`;   // 数字のフォント（11.35）と倍率（11.36）は DEV_DEFAULT の外
+  const [nf,nx,ny,nw]=numScale(dvAll);
+  $("dv-copyline").value=Object.keys(DEV_DEFAULT).map(k=>`${k}:${dvAll[k]}`).join(" ")+` numFont:${nf} numX:${nx} numY:${ny} numW:${nw}`;   // 数字のフォント（11.35）・倍率（11.36）・描く太さ（11.37）は DEV_DEFAULT の外
+  {const e=$("dv-numW"),s=NUM_WT[nf];e.min=NUM_W[0];e.max=NUM_W[1];e.value=nw;e.disabled=typeof s==="number";   // 数字の太さ（11.37）
+   $("dv-numW-v").textContent=nw+(typeof s==="number"?"（この字は 1 つだけ）":Array.isArray(s)?`（${s.join("・")} から）`:"")}
   for(const [k,v,[a,b]] of [["numX",nx,NUM_SX],["numY",ny,NUM_SY]]){const e=$("dv-"+k);e.min=a;e.max=b;e.value=v;$("dv-"+k+"-v").textContent=v.toFixed(2)+"倍"}
   $("dv-numFont-v").textContent=NUM_FONTS[nf][0]+(nf?"":"（今）");
   $("dv-numFonts").innerHTML=NUM_FONTS.map(([n],i)=>`<button data-nf="${i}" style="padding:3px 9px;font-size:11px;margin:0 4px 4px 0${i===nf?";outline:2px solid var(--paper)":""}">${n}${i?"":"（今）"}</button>`).join("");
@@ -44488,6 +44512,13 @@ $("dv-numFonts").addEventListener("click",e=>{   // 数字のフォント（11.3
   const i=+b.dataset.nf;if(i>0)G.devVars.numFont=i;else delete G.devVars.numFont;
   delete G.devVars.numX;   // 横の倍率はそのフォントの既定に戻す（11.36）。縦はそのまま
   applyDevVars();save();renderDevPanel();
+});
+$("dv-numW").addEventListener("input",e=>{   // 数字の太さ（11.37）。今の字は読み込んでいる太さのどれかに寄せる
+  G.devVars={...DEV_DEFAULT,...(G.devVars||{})};
+  const [i]=numScale(G.devVars);let v=+e.target.value;
+  if(Array.isArray(NUM_WT[i]))e.target.value=v=numWeight(i,v);
+  G.devVars.numW=v;
+  applyDevVars();save();renderDevMeasured();
 });
 for(const k of ["numX","numY"])$("dv-"+k).addEventListener("input",e=>{   // 数字の字の倍率（11.36）
   G.devVars={...DEV_DEFAULT,...(G.devVars||{})};
