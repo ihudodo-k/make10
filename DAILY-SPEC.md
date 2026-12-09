@@ -886,6 +886,8 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
   - D0.12 までは「設定画面は持たない」としていた。盤の処理は本編から写してあり、途中の値を出す分かれ道も
     タップ配置の処理も元から入っていたので、切り替えの入口と保存だけを足した
 - 広告は出さない
+- **式の数字と正解の「10」は Oxanium**（D1.29。本編 11.38 と同じ。太さ 480・横の倍率 0.89・縦 1。遊び方の見本の盤の数字と 10 も）。字は `docs/fonts/oxanium/digits.woff2` を `../fonts/` から読む（SIL OFL 1.1）。
+  ほかの字（`#dinfo`・記号・トレイ・読み出し行のほかの文・まだ解いていない slate の「10」）は Zen Kaku Gothic New のまま。読めないとき・届く前は Zen Kaku Gothic New で出し、並びは変わらない。決まりと値は GAME-SPEC 4-5、複製は 18-3
 - **動きの曲線は「減速して止まる」だけ**（D0.18。本編 8.3 と同じ。DESIGN.md 4 章）。行き過ぎて戻る曲線は使わない。
   正解のときは、式の下に細い線が引かれて消え（D0.19。本編 8.4 と同じ規則 `.ruleline` と `ruleLine()`。数字は動かず、光らない）、
   「10」と「正解」が式へ寄る（13-5）。線は結果の並びより上にあり、重ならない。
@@ -2149,7 +2151,11 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
   - 小さい `G`（2 章）には `devVars` を持たせない（`G.devVars||DEV_DEFAULT` が既定値を使う）。`dev` は偽
   - 正解の「10」の倍率（`--tenScale`）は、本編では開発者パネルの `applyDevVars()` が流す。デイリーは
     `DEV_DEFAULT.tenScale` をそのまま流す（D1.11 から 2.8、D1.20 から 3.5。本編 11.10・11.21 と同じ）
-  - 正解の「10」の位置（D1.11）: `tenCtx`・`tenInk`・`tenPlace` は本編と同じ文（`sync` が照合する。`TEN_SUB_REF` は D1.17 で消した）。上の段は `#dinfo`（番号と日付）。
+  - 数字の字（D1.29。本編 11.38 と同じ Oxanium・太さ 480・横 0.89・縦 1）: `DEV_DEFAULT` の `numW`・`numX`・`numY`、`numFace`・`numGlyphs` と、CSS の
+    `html .num,html .eq.hit,html .dnum,html .deq`・`html.numsc .ng` は本編と同じ文。開いたときに `numFace(DEV_DEFAULT)` を呼び、`render()` の終わりで `numGlyphs()` を呼ぶ。
+    字のファイルは本編と同じ `docs/fonts/oxanium/digits.woff2` を `../fonts/` から読む（`@font-face` と `preload`）。`@font-face` は場所だけが違うので CSS の除外の一覧に入れ、
+    `sync` が場所をそろえて本編と同じかを照合する（GAME-SPEC 4-5）
+  - 正解の「10」の位置（D1.11）: `tenCtx`・`tenGlyph`・`tenGlyphInk`（D1.29）・`tenInk`・`tenPlace` は本編と同じ文（`sync` が照合する。`TEN_SUB_REF` は D1.17 で消した）。上の段は `#dinfo`（番号と日付）。
     呼ぶ所（`render()` の終わり・画面の大きさの変更・`showResult()`）はページごと。CSS の `.eq.hit`・`#play.done .eq.hit` も本編と同じ規則（`.sub.ok`・`#play.done .sub.ok` は D1.17 で消した）
 - 見込みで立てた一覧（7.8 追補 3）は、D0.2 で**全部が 1 文字も変えずに複製できた**。足したのは、宣言の行
   （`LANG`・`PLURAL`・`MODE`・`solved`・`S`・`MET`・`curExprScale`・`closeSet` など）と、ボタンの振動の 2 つ
@@ -2191,7 +2197,7 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
   `.exprwrap`・`.expr`・`.num`・`.num.pop`（D0.18 から `.num.shine`）・`.tok`（9 つ）・`.zone`（4 つ）・`.tray`・`.chip`（6 つ）・`.foot`・`#ghost`・
   `@keyframes` の 4 つ（`sweep` `pop` `glow` `shake`）・`@media (max-height:700px)` の中の 8 つ・
   `@media (prefers-reduced-motion:reduce)` の 1 つ
-- **CSS の除外の一覧は空**（手を入れた規則は無い）。パソコンの列の中央配置などは、本編に無いセレクタで足した
+- **CSS の除外の一覧は `@font-face` の 1 つ**（D1.29。数字の字の場所が違う ―― Web は `../fonts/`。`sync` が場所をそろえて照合する。それまでは空）。パソコンの列の中央配置などは、本編に無いセレクタで足した
 - **D1.4（本編 10.6 の遊び方の文を写した）**: 遊び方の辞書の 10 キーを本編と同じ文にした（16-4）。JS の複製は変わらない。デイリーだけの CSS に `#dhelpbody code sup`（3⁴ の 4。本編の `#help code sup` と中身は同じ）を足し、ケース `sync` のデイリーだけの規則の一覧にも足した。除外の一覧は変わらない
   - **1 つのコミットに 2 つの版（本編 10.6 と D1.4）を入れた**: 共通の辞書のキーを照合（ケース `sync`）が文字列で比べるので、片方だけ先にコミットすると、その間のコミットで `sync` が赤になる
 - **D1.3（本編 10.5 の直しを写した）**: 置いた記号を外へ出して外す操作を、本編と同じに変えた（GAME-SPEC 4-3）。

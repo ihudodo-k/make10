@@ -37,6 +37,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 数字の字（D1.29。本編 11.38 と同じ Oxanium を数字だけにしたもの）。先に読み始めて、今の字から替わる間を短くする -->
+<link rel="preload" href="../fonts/oxanium/digits.woff2" as="font" type="font/woff2" crossorigin>
 <script>
 /* 色（15 章。D0.31）。保存してある設定が「ダークモード」なら、描く前に html へ dark を付ける（白が一瞬見えないように）。
    ?date=（テスト表示）は保存を読まないので付けない。読めなければ白のまま。下の applyDark() が同じ決まりで付け直す */
@@ -82,6 +84,15 @@ button.pressed,[role="button"].pressed{opacity:.5}
 .exprwrap{width:100%;display:flex;justify-content:center;overflow:hidden;touch-action:none}
 .expr{display:flex;align-items:center;flex-wrap:nowrap;width:max-content; transform-origin:center center;will-change:transform; transition:transform var(--dur) var(--zoneEase)}
 .num{width:var(--numW);height:var(--tokH);flex:0 0 auto;background:none;color:var(--paper); display:flex;align-items:center;justify-content:center;font-size:var(--numF);font-weight:700; font-variant-numeric:tabular-nums;margin:0 var(--numMx)}
+/* 数字の字（11.38・D1.29。ユーザーが決めた）。式の数字 .num・正解の「10」（.eq.hit）・遊び方の見本の盤の数字と 10（.dnum・.deq）だけを Oxanium にする。
+   字は docs/fonts/oxanium/digits.woff2（google/fonts の Oxanium を数字 0〜9 だけにした可変フォント。太さ 200〜800。SIL OFL 1.1。ライセンスの文は同じ所の OFL.txt。
+   元の字の名前を避けた中立の名前）。太さ・横・縦の倍率は DEV_DEFAULT の numW・numX・numY で、numFace() が --nfW・--nfX・--nfY に入れる。
+   横・縦は字だけを包んだ .ng（numGlyphs()）を transform で伸ばすので、数字の箱・式の並び・吸着・外す判定は字によらない。
+   字の読み込みが遅れた・読めなかったときは今の字（Zen Kaku Gothic New）で出す（font-display:swap）。届いたら numFace() が 10 の位置を決め直す。
+   演算子・括弧・トレイ・ほかの文字は今のまま。@font-face の場所だけは本編と Web で違う（Web は ../fonts/。照合は sync が場所をそろえて見る） */
+@font-face{font-family:"M10 Digits";src:url(../fonts/oxanium/digits.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+30-39}
+html .num,html .eq.hit,html .dnum,html .deq{font-family:"M10 Digits","Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif;font-weight:var(--nfW)}
+html.numsc .ng{display:inline-block;transform:scale(var(--nfX),var(--nfY))}
 /* 正解したとき、式の下に細い線が中央から左右へ引かれ、少し見せて消える（8.4。答えに下線を引く）。数字は動かず、光らない。
    線は式エリア .field の中の .ruleline。幅（式の幅）と上下の位置は ruleLine() が算術で決めて、変数 --ruleW・--ruleY で渡す
    （DOM は測らない）。動かすのは transform と opacity だけ。曲線は、伸びるのが減速（--zoneEase）、消えるのがゆっくり。
@@ -736,7 +747,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.28";
+const DAILY_VERSION="1.29";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -2971,11 +2982,27 @@ function fit(){const w=$("exprwrap"),e=$("expr");
    10 の見えている字の縦の中心を、上の段の字の下端（本編 #pcode / #pday、Web #dinfo）と、式の字の上端（置いた数字・記号の字）の
    ちょうど真ん中に置く。動かすのは transform（--tenY）だけで、ほかの要素は動かない。
    11.16・D1.16 までは、10 の下の「正解」（.sub.ok）も --subY で一緒に動かしていた。11.17・D1.17 で「正解」を出さなくなったので、10 だけ。
-   字の上端・下端は、Range の箱（字の content area）に、canvas で測った字の高さ（actualBoundingBox）を当てて出す。
+   字の上端・下端は、Range の箱（字の content area）に、canvas で測った字の高さを当てて出す。字の高さは 11.38・D1.29 から、canvas に描いた字の画素で測る
+   （tenGlyphInk()。actualBoundingBox… は字のファイルの箱を返し、Oxanium では見えている字より 0.013em 高く、10 が 1.5px ずれた）。
    式は縮小の途中でも、置いた後の縮小率 curExprScale で測り直す（式の箱の中央が縮小の原点）。
    結果の画面（#play.done）では使わない（読み出し行を --roShift で式の上へ寄せる。DESIGN.md 3-1-6）。
    描き直し・画面の大きさ・倍率が変わったときに呼ぶ。ドラッグの最中は呼ばない */
 let tenCtx=null;
+/* 字 ch の見えている上の高さ・下の深さ（字の基準線から。1000px あたり）。cs の字（太さ・字の名前）で canvas に 500px で描き、色の付いた画素の行で測る（11.38・D1.29）。
+   字ごとに覚える（覚えるのは、ページの字が全部届いているときだけ。届く前の代わりの字で覚えないように）。数字の字が届いたら numFace() が忘れさせる */
+const tenGlyph=new Map();
+function tenGlyphInk(cs,ch){
+  const key=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontFamily}|${ch}`;
+  if(tenGlyph.has(key))return tenGlyph.get(key);
+  const ok=document.fonts.status==="loaded",P=500,N=P*2,c=tenCtx;
+  c.canvas.width=N;c.canvas.height=N;   // 大きさを入れ直すと、中身と字の指定が消える
+  c.font=`${cs.fontStyle} ${cs.fontWeight} ${P}px ${cs.fontFamily}`;c.fillText(ch,P/2,P*1.4);
+  const d=c.getImageData(0,0,N,N).data,row=y=>{for(let x=0;x<N;x++)if(d[(y*N+x)*4+3])return true;return false};
+  let t=0,b=N-1;while(t<N&&!row(t))t++;while(b>t&&!row(b))b--;
+  const v=t<N?[(P*1.4-t)*1000/P,(b+1-P*1.4)*1000/P]:null;
+  if(ok&&document.fonts.status==="loaded")tenGlyph.set(key,v);
+  return v;
+}
 function tenInk(el,f){
   let a=Infinity,b=-Infinity;
   const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
@@ -2984,14 +3011,41 @@ function tenInk(el,f){
     const r=document.createRange();r.selectNodeContents(n);
     const box=r.getBoundingClientRect();if(!box.height)continue;
     const cs=getComputedStyle(n.parentElement);
-    tenCtx=tenCtx||document.createElement("canvas").getContext("2d");
+    tenCtx=tenCtx||document.createElement("canvas").getContext("2d",{willReadFrequently:true});
     // canvas の字の高さは整数の px に丸めて返るので、1000px で測って縮める（52px の字を 2.8 倍すると、丸めの差が 1.4px になった）
     tenCtx.font=`${cs.fontStyle} ${cs.fontWeight} 1000px ${cs.fontFamily}`;
     const m=tenCtx.measureText(s),q=parseFloat(cs.fontSize)/1000,fa=Math.round(m.fontBoundingBoxAscent*q),
       k=box.height/(fa+Math.round(m.fontBoundingBoxDescent*q)),base=box.top+fa*k;   // 字の箱の高さは、字の大きさの px で丸めた値
-    a=Math.min(a,f(base-m.actualBoundingBoxAscent*q*k));b=Math.max(b,f(base+m.actualBoundingBoxDescent*q*k));
+    let up=-Infinity,dn=-Infinity;   // 字ごとの画素の高さ・深さのいちばん大きいもの（11.38・D1.29。前は measureText の actualBoundingBox…）
+    for(const ch of s){const g=ch.trim()&&tenGlyphInk(cs,ch);if(g){up=Math.max(up,g[0]);dn=Math.max(dn,g[1])}}
+    if(up===-Infinity)continue;
+    a=Math.min(a,f(base-up*q*k));b=Math.max(b,f(base+dn*q*k));
   }
   return [a,b];
+}
+/* 数字の字（11.38・D1.29）。太さ・横・縦の倍率（DEV_DEFAULT の numW・numX・numY。本編の開発者は devVars）を CSS の --nfW・--nfX・--nfY へ渡し、
+   倍率が 1・1 でなければ html に numsc を付けて、数字の字を .ng で包む（numGlyphs()）。字が届いたら（読めなかったときも）10 の位置を決め直す
+   （10 の位置は見えている字で決まる。式の縮小・枠は字によらない）。本編は applyDevVars()、Web のデイリーは開いたときに DEV_DEFAULT で呼ぶ */
+function numFace(dv){
+  const r=document.documentElement,sc=dv.numX!==1||dv.numY!==1;
+  r.style.setProperty("--nfW",dv.numW);
+  r.classList.toggle("numsc",sc);
+  if(sc){r.style.setProperty("--nfX",dv.numX);r.style.setProperty("--nfY",dv.numY)}
+  else{r.style.removeProperty("--nfX");r.style.removeProperty("--nfY")}
+  numGlyphs();
+  const again=()=>{tenGlyph.clear();tenPlace()};   // 届く前の代わりの字で覚えた字の高さを忘れる
+  document.fonts?.load(`${dv.numW} 52px "M10 Digits"`,"0123456789").then(again,again);
+}
+/* html.numsc のとき、式の数字・正解の「10」・遊び方の見本の盤の数字と 10 の字を .ng で包む（11.36。11.38・D1.29 から全員）。伸ばすのは .ng だけ。
+   numsc が無ければ包みを外す。描き直す関数（本編と Web の render()）と numFace() から呼ぶ */
+function numGlyphs(){
+  const on=document.documentElement.classList.contains("numsc");
+  for(const e of [...$("expr").querySelectorAll(".num"),$("eq"),...document.querySelectorAll(".dnum,.deq")]){
+    const g=e.querySelector(":scope>.ng");
+    if(on&&!g&&(e.id!=="eq"||e.classList.contains("hit"))&&/^[0-9]+$/.test(e.textContent)){
+      const n=document.createElement("span");n.className="ng";n.textContent=e.textContent;e.textContent="";e.appendChild(n)}
+    else if(!on&&g)e.textContent=e.textContent;
+  }
 }
 function tenPlace(){
   const eq=$("eq"),rs=document.documentElement.style;let y=0;
@@ -3093,6 +3147,7 @@ function render(closing){
   // デイリー: ギブアップの後は、盤に解答例を出したまま、「10」の場所を「ギブアップ」にする（13-6）
   if(dayRecord()&&dayRecord().r==="g"){eq.className="eq gaveup";eq.textContent=t("daily.giveup_label");
     su.className="sub";su.textContent=""}
+  numGlyphs();                        // 数字の字を包む（D1.29。本編 11.38 と同じ）。10 の位置を測る前に
   tenPlace();                         // 正解の「10」の位置（D1.11）。式の縮小率が決まった後に測る
 }
 let zoneCalc={base:0,used:0,count:0,capped:false,delta:0,zoneMin:ZONE_MIN,noShrinkMax:0};
@@ -3564,6 +3619,9 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   // .eq の文字（normal 52px / compact 36px）に transform:scale で掛ける。
   // 上限は .top に届かない範囲（DESIGN.md 3-1-6）
   tenScale:3.5,
+  // 数字の字（11.38・D1.29。字は Oxanium。ユーザーが開発者パネルで決めた値）: 太さ（numW。200〜800）・横の倍率（numX）・縦の倍率（numY）。
+  // numFace() が CSS へ渡す。開発者でない人と Web のデイリーはこの既定
+  numW:480,numX:0.89,numY:1,
   // 段階 3 の全解答の見せ方は 7.1 で「2 段」に決めた。6.9 の hintSolMode（ア・イ）と
   // 7.0 の hintSolView（シート／2 段）は消した ―― 古い保存データに残っていても、
   // load() が DEV_DEFAULT に無いキーを捨てるので読まれない
@@ -4739,6 +4797,7 @@ loadDaily();applySet();applyDark();
 applyLang();applyMetrics();
 // 正解の「10」の倍率。本編は開発者パネルの applyDevVars() が流す。デイリーは既定値をそのまま流す
 document.documentElement.style.setProperty("--tenScale",DEV_DEFAULT.tenScale);
+numFace(DEV_DEFAULT);   // 数字の字（D1.29。本編は applyDevVars() が流す。デイリーは既定値）
 $("dtest").classList.toggle("hide",!TEST_MODE);
 $("applink").classList.toggle("hide",!APP_LINK);
 if(PUZZLE){

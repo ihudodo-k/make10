@@ -467,7 +467,28 @@ CSS 変数への流し込みと `tokensWidth()` の算術は同じ `TOKEN_METRIC
 - **値が決まったら**: `TOKEN_METRICS` を書き換え、Web のデイリーの `TOKEN_METRICS` にも同じ文を写す（`sync` が照合）。11.2 で階乗の 3 項目をこの形で写した。
   スライダーは、詰め終わったら撤去する（別の版）
 
-**数字のフォント（11.35。数字のフォントを決めるための一時的な仕掛けで、決まったら撤去する。ユーザーの指示）。**
+**数字の字（11.38。ユーザーが決めた）。** 式の中の数字 `.num`・正解の「10」（`.eq.hit`）・遊び方の見本の盤の数字と 10（`.dnum`・`.deq`）は、**開発者でなくても Oxanium・太さ 480・横の倍率 0.89・縦の倍率 1**。
+Web のデイリーも同じ（D1.29。DAILY-SPEC 13-1）。演算子・括弧・トレイ・上のバー・読み出し行のほかの文・「ギブアップ」・まだ解いていないときの slate の「10」（`.eq.goal`）など、ほかの字は今の Zen Kaku Gothic New のまま。
+- 字は `docs/fonts/oxanium/digits.woff2`（google/fonts のコミット `1179807` の `Oxanium[wght]` を数字 0〜9 だけにした可変フォント。太さ 200〜800。1,720 バイト。
+  字の中の名前は中立の `M10 Digits K`、CSS の名前は `M10 Digits`）。SIL Open Font License 1.1（© 2019 The Oxanium Project Authors。作者 Severin Meyer。Reserved Font Name は無い）。ライセンスの文は同じ所の `OFL.txt`。
+  外から読み込まない。`<head>` の `<link rel="preload">` で先に読み始める（Web は `../fonts/…`）
+- CSS: `@font-face`（`font-weight:200 800`・`font-display:swap`・`unicode-range:U+30-39`）と、`html .num, html .eq.hit, html .dnum, html .deq` の `font-family:"M10 Digits", "Zen Kaku Gothic New", …`・`font-weight:var(--nfW)`、
+  `html.numsc .ng` の `transform:scale(var(--nfX),var(--nfY))`。本編と Web で同じ文（`@font-face` だけは場所が違うので、`sync` が場所をそろえて照合する）
+- 値は `DEV_DEFAULT` の `numW:480`・`numX:0.89`・`numY:1`（本編と Web で同じ文。開発者パネルの書き出しの 1 行から。そのほかの値は使っていない）。`numFace(dv)`（本編と Web で同じ文）が CSS 変数 `--nfW`・`--nfX`・`--nfY` に入れ、
+  倍率が 1・1 でなければ html に `numsc` を付けて、`numGlyphs()`（同じ文）が数字の字を `.ng` で包む（描き直す関数 `render()` の終わりでも呼ぶ）。数字の箱（`TOKEN_METRICS` の `num`・`h`）・式の並び・式の縮小・吸着・外す判定は字によらない
+  （横の倍率は transform なので、レイアウトを起こさない）。本編は `applyDevVars()` が、Web は開いたときに `numFace(DEV_DEFAULT)` を呼ぶ
+- **字の読み込みが遅れた・読めなかったとき**: `font-display:swap` なので、数字は今の字（Zen Kaku Gothic New。太さ 480 は 500 になる・横 0.89 はそのまま）で出る。数字の箱は字によらないので、並びは 1px も変わらない。
+  字が届いたら（読めなかったときも）`numFace()` が 10 の位置を決め直す（`tenGlyph` を忘れてから `tenPlace()`）
+- **10 の位置の測り方（11.38・D1.29）**: `tenInk()` の字の上端・下端は、canvas に 500px で描いた字の画素で測る（`tenGlyphInk()`。字ごとに覚える。覚えるのはページの字が全部届いているときだけ）。
+  今までの `measureText()` の `actualBoundingBoxAscent / Descent` は、Oxanium では字のファイルの箱（TrueType の制御点を含む。1000px で 703）を返し、見えている字（690）より 0.013em 高かったので、
+  compact で 10 が真ん中から 1.5px ずれた。Zen Kaku Gothic New の字はどちらで測っても同じ
+- 開発者パネルの節「数字の字（Oxanium）」の太さ（200〜800・10 刻み）・横（0.6〜1.4）・縦（0.8〜1.6）のスライダーは、効果音と同じく**常設の道具**（範囲は `NUM_W`・`NUM_SX`・`NUM_SY`）。値は `devVars` の `numW`・`numX`・`numY`（`DEV_DEFAULT` のキー）で、
+  `load()` は範囲の外・数でない値を既定に戻す（11.24 の項目ごとの確かめと同じく壊れた値の扱い）。11.35〜11.37 の保存の `numFont` は `DEV_DEFAULT` に無いので捨てる。書き出しの 1 行は `DEV_DEFAULT` のキーから（`numW:480 numX:0.89 numY:1`）。
+  開発者のときだけ効き、「既定値に戻す」で既定。パネルの「数字 0〜9 の実描画幅」（`digitInk()`）も数字の字・太さ・横の倍率で測る
+- 候補の 10 の字（Saira Condensed・Oswald・Orbitron・Michroma・Chakra Petch・Exo 2・Inter・IBM Plex Sans・Space Grotesk・Aldrich）のファイルと `OFL.txt`、候補の一覧 `NUM_FONTS`・`NUM_WT`、パネルのフォントの選びは 11.38 で消した
+- アプリ化のときは、設定にライセンスの画面を置き、Oxanium の著作権の表示とライセンスの文を読めるようにする（CLAUDE.md の残っている作業）
+
+**数字のフォント（11.35〜11.37。数字のフォントを決めるための一時的な仕掛けの記録。11.38 で Oxanium に決め、候補と選びは撤去した）。**
 開発者パネルの節「数字のフォント（仮・比べるため）」で、今の Zen Kaku Gothic New と候補 9 つ（Saira Condensed（Omnibus-Type。RFN「Saira」）・Oswald（Vernon Adams ほか）・Orbitron（Matt McInerney。RFN「Orbitron」）・Michroma（Vernon Adams）・Chakra Petch（Cadson Demak）・Exo 2（Natanael Gama）・Inter（Rasmus Andersson）・IBM Plex Sans（IBM。RFN「Plex」）・Space Grotesk（Florian Karsten））から選ぶ。
 選ぶと、**式の中の数字 `.num` と正解の「10」（`.eq.hit`）だけ**がその字になる（`html.numfont` と CSS 変数 `--numFont`）。演算子・括弧・トレイ・上のバー・ほかの文字は今のまま。
 - 字は外から読み込まず、`docs/fonts/（キー）/digits.woff2`（数字 0〜9 だけの woff2。1.0〜1.7KB）を `@font-face` で読む。ライセンスの文は同じ所の `OFL.txt`。
@@ -2017,7 +2038,8 @@ Web のデイリーは設定のカードの「正解の演出」（`set.fx`。DA
 - 単一 HTML ファイルの手書き試作。本番は部品分割が必要
 - **書体は Zen Kaku Gothic New（ウェイト 400 / 500 / 700）。** Google Fonts から
   読み込んでおり、Capacitor 化の際にアプリへの同梱が必要。日本語全体を含むため
-  サブセット化の検討が要る。
+  サブセット化の検討が要る。**数字（式の数字と正解の「10」）は 11.38 から Oxanium**（`docs/fonts/oxanium/`。同梱済み。
+  アプリ化のときに、設定にライセンスの画面を置く。4-5）
   （太字は 800 を使わず 700 に統一。式中の演算子 `.tok` は `font-weight:600` 指定
   だが Zen Kaku に 600 が無いため 700 に解決され、数字と同じ太さになる）
 
