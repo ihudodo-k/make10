@@ -1,0 +1,15 @@
+{
+  "appId": "app.make10",
+  "appName": "Make10",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "app.make10.app"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "css"
+    }
+  }
+}

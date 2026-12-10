@@ -237,11 +237,14 @@ def run(ui):
     ui.check("CSS: 複製するはずの規則がそろっている（18-3）",
              [k for k in REQUIRED_CSS if k not in same], [])
     main_sel = {k for k, _ in mc}
-    # 数字の字の @font-face（11.38・D1.29）。Web は ../fonts/ から読む。場所をそろえれば本編と同じで、どちらも 1 つだけ
+    # @font-face（11.38・D1.29 の数字の字と、11.47・D1.35 の画面の字 Zen Kaku Gothic New の 3 つの太さ）。Web は ../fonts/ から読む。
+    # 場所をそろえれば本編と同じで、どちらも 4 つ
     mf = [b for k, b in mc if k == "@font-face"]
     df = [b.replace("url(../fonts/", "url(fonts/") for k, b in dc if k == "@font-face"]
-    ui.check("CSS: 数字の字の @font-face は本編と Web で 1 つずつ・場所（Web は ../fonts/）のほかは同じ・字は docs/fonts/oxanium/",
-             [len(mf), len(df), mf == df, all("url(fonts/oxanium/digits.woff2)" in b for b in mf)], [1, 1, True, True])
+    ui.check("CSS: @font-face は本編と Web で 4 つずつ（数字の字と、画面の字の 400・500・700）・場所（Web は ../fonts/）のほかは同じ・字は docs/fonts/ の中",
+             [len(mf), len(df), mf == df, sum("url(fonts/oxanium/digits.woff2)" in b for b in mf),
+              [w for w in (400, 500, 700) if sum("url(fonts/zenkaku/zk-%d.woff2)" % w in b for b in mf) == 1]],
+             [4, 4, True, 1, [400, 500, 700]])
     ui.check("CSS: 除外の一覧のセレクタは、本編にある",
              [k for k in dui.CSS_EXCLUDE if k not in main_sel], [])
     # 本編（アプリ）の中のデイリーが、Web から 1 文字も変えずに写した規則（8.9。DAILY-SPEC 21 章）。

@@ -248,9 +248,9 @@ def run(ui):
 
     # ══ ファイル ══
     src = open(os.path.join(DOCS, "index.html"), encoding="utf-8").read()
-    ui.check("ファイル: docs/fonts/ は oxanium だけで、中は digits.woff2（数字の字）・digits-wght.woff2（開発者が太さを動かすときの元の可変フォント）・OFL.txt",
+    ui.check("ファイル: docs/fonts/ は oxanium と zenkaku（画面の字。11.47。中はケース localfont が見る）で、oxanium の中は digits.woff2（数字の字）・digits-wght.woff2（開発者が太さを動かすときの元の可変フォント）・OFL.txt",
              [sorted(os.listdir(os.path.join(DOCS, "fonts"))), sorted(os.listdir(os.path.join(DOCS, "fonts", "oxanium")))],
-             [["oxanium"], ["OFL.txt", "digits-wght.woff2", "digits.woff2"]])
+             [["oxanium", "zenkaku"], ["OFL.txt", "digits-wght.woff2", "digits.woff2"]])
     ofl = open(os.path.join(DOCS, "fonts", "oxanium", "OFL.txt"), encoding="utf-8").read()
     ui.check("ファイル: OFL.txt は SIL OFL 1.1 で、Oxanium の著作権の表示があり、Reserved Font Name が無い",
              ["SIL OPEN FONT LICENSE Version 1.1" in ofl, "Copyright 2019 The Oxanium Project Authors" in ofl, "with Reserved Font Name" in ofl], [True, True, False])

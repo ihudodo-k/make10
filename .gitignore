@@ -9,3 +9,10 @@ promo/data/
 promo/cron/node_modules/
 promo/cron/.wrangler/
 qa/shots/
+
+# アプリ（11.48。app/README.md）: 中身は make10.py app が作る。署名の鍵と、その合い言葉のファイルは入れない
+app/www/
+*.jks
+*.keystore
+keystore.properties
+key.properties

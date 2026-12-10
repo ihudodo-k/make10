@@ -32,11 +32,9 @@
 <!-- Make10 デイリー（1 日 1 問）。仕様は DAILY-SPEC.md。
      エンジン（有理数・構文解析・評価・盤の操作）と CSS は本編 docs/index.html から 1 文字も変えずに複製してある。
      複製したものと除外の一覧は DAILY-SPEC 18-3、照合は verify_daily.py のケース sync。
-     外部から読むのはフォントと、計測の 1 本だけ（計測は、合い言葉 WA_TOKEN があり、ホスト名が make10.app のときだけ。17-1）。
+     外部から読むのは計測の 1 本だけ（計測は、合い言葉 WA_TOKEN があり、ホスト名が make10.app のときだけ。17-1）。
+     字は D1.35 から ../fonts/ の中のもの（Zen Kaku Gothic New の絞った字と、数字の Oxanium）。Google Fonts からは読まない。
      外部へ送るのは、計測と、みんなの結果の集計（api.make10.app。17-2）の 2 つだけ（DAILY-SPEC 2 章） -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <!-- 数字の字（D1.29。本編 11.38 と同じ Oxanium を数字だけにしたもの）。先に読み始めて、今の字から替わる間を短くする -->
 <link rel="preload" href="../fonts/oxanium/digits.woff2" as="font" type="font/woff2" crossorigin>
 <script>
@@ -95,6 +93,14 @@ button.pressed,[role="button"].pressed{opacity:.5}
    "M10 Digits W"（digits-wght.woff2。本編の numVarLoad() が読む）にして、横にファイルの 0.89 を掛ける（html.numvar）。
    字の読み込みが遅れた・読めなかったときは今の字で出す（font-display:swap）。届いたら numFace() が 10 の位置を決め直す。
    @font-face の場所だけは本編と Web で違う（Web は ../fonts/。照合は sync が場所をそろえて見る） */
+/* 画面の字 Zen Kaku Gothic New（11.47・D1.35）。11.46・D1.34 までは Google Fonts から読んでいた。アプリ（Capacitor）はネットが無くても同じ字で出すため、
+   docs/fonts/zenkaku/ に置いた字から読む（SIL OFL 1.1。ライセンスの文は同じ所の OFL.txt）。元は google/fonts の決まったコミットの TTF で、Google Fonts が
+   配る字と形・送り幅・行の寸法が同じ。太さは使っている 400・500・700 だけ（600 の指定は今までどおり 700 で出る）。字は本編と Web のページに出うる字と、
+   よく使う字の範囲に絞ってある（`python make10.py fonts`。辞書の文を変えたら絞り直す。足りない字はケース localfont が止める）。
+   絞った字に無い字は、次の system-ui など端末の字で出る（1 字ごとに替わる）。字の読み込みの間は今までどおり端末の字で出す（font-display:swap） */
+@font-face{font-family:"Zen Kaku Gothic New";src:url(../fonts/zenkaku/zk-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Zen Kaku Gothic New";src:url(../fonts/zenkaku/zk-500.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Zen Kaku Gothic New";src:url(../fonts/zenkaku/zk-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
 @font-face{font-family:"M10 Digits";src:url(../fonts/oxanium/digits.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+30-39}
 html.numvar .num,html.numvar .eq.hit,html.numvar .dnum,html.numvar .deq{font-family:"M10 Digits W","M10 Digits","Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif;font-weight:var(--nfW)}
 html.numsc .ng{display:inline-block;transform:scale(var(--nfX),var(--nfY))}
@@ -762,7 +768,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.34";
+const DAILY_VERSION="1.35";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;

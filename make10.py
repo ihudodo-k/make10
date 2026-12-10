@@ -4222,6 +4222,159 @@ def _cmd_daily(args):
         print("  --dry-run: 書き込んでいない")
 
 
+# ── 画面の字（11.47・D1.35）──────────────────────────────────────────
+# Zen Kaku Gothic New を Google Fonts から読むのをやめ、docs/fonts/zenkaku/ に絞った字を置く（アプリはネットが無くても同じ字。APP-PLAN 2 章）。
+# 元は google/fonts の決まったコミットの TTF（Google Fonts が配る字と、形・送り幅・行の寸法が同じことを 2026-12-11 に確かめた）。
+# 絞る字は、本編と Web のデイリーのページに出うる字（注釈を除いた HTML・CSS・JS の文字と、\uXXXX・&…; の書き方）と、よく使う字の範囲。
+# 辞書の文を変えたら `python make10.py fonts` で絞り直す（足りない字はケース localfont が止める）。元の字はリポジトリに入れない（一時フォルダーに取る）
+ZK_COMMIT = "06bfe0d62a98375cb09c942fa18e68bd32cff057"
+ZK_URL = "https://raw.githubusercontent.com/google/fonts/%s/ofl/zenkakugothicnew/%s"
+ZK_SRC = {   # 太さ → (ファイル, SHA-256)
+    400: ("ZenKakuGothicNew-Regular.ttf", "b840cd07a67d89cacca44249ae49aa99ee7640eb5ce623be8d8983d6aabac801"),
+    500: ("ZenKakuGothicNew-Medium.ttf", "651a3f7280b7f36262601ee76d8388a8dc4372dcc67aff025a608939a562b525"),
+    700: ("ZenKakuGothicNew-Bold.ttf", "0081cedabc4921982fcd061f845a005664ac7fb642af2dd34b4007bc63ccd235"),
+}
+ZK_OFL = ("OFL.txt", "0fac78a235c98d640cb06332eb5362c211d86fa03c011df438c35005d22ad2c7")
+ZK_OUT = "docs/fonts/zenkaku"
+ZK_PAGES = ("docs/index.html", "docs/daily/index.html")
+# よく使う字の範囲（ページの文字に無くても入れる）: ASCII・Latin-1・ラテン拡張 A（日付や名前の綴り）・句読点と記号・
+# 和文の記号・ひらがな・カタカナ・全角と半角の形。曜日と時刻の漢字（日付は Intl が書くので、ページの文字には出ない）
+ZK_RANGES = ((0x20, 0x7E), (0xA0, 0xFF), (0x100, 0x17F), (0x2000, 0x206F), (0x3000, 0x303F),
+             (0x3040, 0x309F), (0x30A0, 0x30FF), (0xFF00, 0xFFEF))
+ZK_EXTRA = "日月火水木金土年時分秒午前後"
+# Google Fonts が配る字と同じ組の機能（字の並べ方を変えないため。2026-12-11 に gstatic の字で確かめた）
+ZK_FEATURES = ["ccmp", "frac", "kern", "mark", "mkmk", "vert", "vrt2"]
+
+
+def zk_page_chars(text: str) -> set:
+    """ページの文字から、画面に出うる字を拾う（注釈は除く。\\uXXXX・&…; は字に直して入れる）"""
+    import html as _html
+    t = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    t = re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+    t = re.sub(r"(^|[\s;{}(),])//[^\n]*", r"\1", t)
+    out = set(t)
+    for m in re.finditer(r"\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})", t):
+        out.add(chr(int(m.group(1) or m.group(2), 16)))
+    out |= set(_html.unescape("".join(re.findall(r"&#?[0-9A-Za-z]+;", t))))
+    return {c for c in out if ord(c) >= 0x20}
+
+
+def zk_wanted(root: pathlib.Path) -> set:
+    want = set()
+    for p in ZK_PAGES:
+        want |= zk_page_chars((root / p).read_text(encoding="utf-8"))
+    for a, b in ZK_RANGES:
+        want |= {chr(c) for c in range(a, b + 1)}
+    want |= set(ZK_EXTRA)
+    return want
+
+
+def _zk_fetch(name: str, sha: str) -> pathlib.Path:
+    import tempfile
+    import urllib.request
+    d = pathlib.Path(tempfile.gettempdir()) / "make10_fonts" / ZK_COMMIT[:12]
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / name
+    if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != sha:
+        print("  取る: %s" % (ZK_URL % (ZK_COMMIT[:7], name)))
+        data = urllib.request.urlopen(ZK_URL % (ZK_COMMIT, name), timeout=60).read()
+        if hashlib.sha256(data).hexdigest() != sha:
+            sys.exit("SHA-256 が合わない: %s" % name)
+        p.write_bytes(data)
+    return p
+
+
+def _cmd_fonts(args):
+    try:
+        from fontTools import subset
+        from fontTools.ttLib import TTFont
+    except ImportError:
+        sys.exit("fontTools と brotli が要る: python -m pip install fonttools brotli")
+    root = pathlib.Path(__file__).resolve().parent
+    want = zk_wanted(root)
+    page = set().union(*(zk_page_chars((root / p).read_text(encoding="utf-8")) for p in ZK_PAGES))
+    out = root / ZK_OUT
+    if args.check:
+        bad = 0
+        for w, (name, _) in ZK_SRC.items():
+            f = out / ("zk-%d.woff2" % w)
+            if not f.exists():
+                print("  無い: %s" % f.relative_to(root)); bad += 1; continue
+            have = set(map(chr, TTFont(str(f)).getBestCmap()))
+            src = set(map(chr, TTFont(str(_zk_fetch(name, ZK_SRC[w][1]))).getBestCmap()))
+            miss = sorted((want & src) - have)
+            print("  %d: 足りない字 %d%s" % (w, len(miss), ("（" + " ".join("U+%04X" % ord(c) for c in miss[:40]) + "）") if miss else ""))
+            bad += bool(miss)
+        sys.exit(1 if bad else 0)
+    out.mkdir(parents=True, exist_ok=True)
+    total = 0
+    for w, (name, sha) in ZK_SRC.items():
+        src = _zk_fetch(name, sha)
+        font = TTFont(str(src), recalcTimestamp=False)   # 作るたびに中身が変わらないように（head の時刻を元のまま）
+        cmap = font.getBestCmap()
+        keep = sorted(ord(c) for c in want if ord(c) in cmap)
+        opt = subset.Options()
+        opt.flavor = "woff2"
+        opt.layout_features = list(ZK_FEATURES)
+        opt.name_IDs = ["*"]          # 著作権の表示・ライセンスの文（OFL）を残す
+        opt.name_languages = ["*"]
+        opt.notdef_outline = True
+        opt.drop_tables += ["DSIG"]
+        sub = subset.Subsetter(opt)
+        sub.populate(unicodes=keep)
+        sub.subset(font)
+        dst = out / ("zk-%d.woff2" % w)
+        font.flavor = "woff2"
+        font.save(str(dst))
+        size = dst.stat().st_size
+        total += size
+        lost = sorted(c for c in page if ord(c) not in cmap)
+        print("  %s: 字 %d・%s バイト%s" % (dst.relative_to(root), len(keep), format(size, ","),
+              ("（元の字に無いページの字 %d: %s）" % (len(lost), " ".join("U+%04X" % ord(c) for c in lost[:30]))) if lost else ""))
+    (out / "OFL.txt").write_bytes(_zk_fetch(*ZK_OFL).read_bytes())
+    print("  合わせて %s バイト（OFL.txt も写した）" % format(total, ","))
+
+
+# ── アプリの中身（11.48。APP-PLAN 1 章）─────────────────────────────────────
+# Capacitor の webDir（app/www/）を、本編の docs/index.html と字のファイルから作る。手で写さない。
+# Web のデイリー・プライバシーポリシー・サイトのアイコンなどは入れない。www/ は Git に入れない（.gitignore）
+APP_WWW = "app/www"
+APP_FILES = (   # docs/ の中の場所（www/ の中でも同じ場所）
+    "index.html",
+    "fonts/oxanium/digits.woff2",
+    "fonts/oxanium/digits-wght.woff2",
+    "fonts/oxanium/OFL.txt",
+    "fonts/zenkaku/zk-400.woff2",
+    "fonts/zenkaku/zk-500.woff2",
+    "fonts/zenkaku/zk-700.woff2",
+    "fonts/zenkaku/OFL.txt",
+)
+
+
+def _cmd_app(args):
+    import shutil
+    root = pathlib.Path(__file__).resolve().parent
+    www = root / APP_WWW
+    if not (root / "app" / "capacitor.config.json").exists():
+        sys.exit("app/capacitor.config.json が無い（Capacitor の土台が無い）")
+    if www.exists():
+        shutil.rmtree(www)
+    total = 0
+    for rel in APP_FILES:
+        src = root / "docs" / rel
+        dst = www / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dst)
+        if hashlib.sha256(src.read_bytes()).digest() != hashlib.sha256(dst.read_bytes()).digest():
+            sys.exit("写したものが元と違う: %s" % rel)
+        size = dst.stat().st_size
+        total += size
+        print("  %-34s %s バイト" % (rel, format(size, ",")))
+    ver = re.search(r'const APP_VERSION="([^"]+)"', (www / "index.html").read_text(encoding="utf-8"))
+    print("  %d 個・合わせて %s バイトを %s に写した（APP_VERSION %s）" % (len(APP_FILES), format(total, ","), APP_WWW, ver.group(1) if ver else "?"))
+    print("  次は app/ の中で npx.cmd cap sync android")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="make10.py")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -4284,6 +4437,14 @@ def main(argv=None):
     d.add_argument("--dry-run", action="store_true",
                    help="作って確かめて集計を出すだけ (ページを書き換えない)")
     d.set_defaults(func=_cmd_daily)
+
+    f = sub.add_parser("fonts", help="画面の字 Zen Kaku Gothic New を、ページに出る字に絞って docs/fonts/zenkaku/ に書く (11.47)")
+    f.add_argument("--check", action="store_true",
+                   help="書かずに、今のファイルに足りない字が無いかだけを見る (足りなければ終了コード 1)")
+    f.set_defaults(func=_cmd_fonts)
+
+    w = sub.add_parser("app", help="アプリ (Capacitor) の中身 app/www/ を docs/index.html と字のファイルから作る (11.48)")
+    w.set_defaults(func=_cmd_app)
 
     args = ap.parse_args(argv)
     args.func(args)

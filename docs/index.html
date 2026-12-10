@@ -4,12 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Make10</title>
-<!-- 書体は Zen Kaku Gothic New 単体。Capacitor でオフライン起動する本番では、
-     この参照をやめてアプリに同梱する必要がある（GAME-SPEC 11章）。
-     読むウェイトは実際に使う 400/500/700 だけに絞っている -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 書体は Zen Kaku Gothic New（11.47 から docs/fonts/zenkaku/ の絞った字。@font-face は CSS の数字の字の後）。外から読む字は無い（GAME-SPEC 11 章） -->
 <!-- 数字の字（11.38。Oxanium を数字だけにしたもの）。先に読み始めて、今の字から替わる間を短くする -->
 <link rel="preload" href="fonts/oxanium/digits.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -420,6 +415,14 @@ body.rings #hint::before{border-color:var(--ring)}
    "M10 Digits W"（digits-wght.woff2。本編の numVarLoad() が読む）にして、横にファイルの 0.89 を掛ける（html.numvar）。
    字の読み込みが遅れた・読めなかったときは今の字で出す（font-display:swap）。届いたら numFace() が 10 の位置を決め直す。
    @font-face の場所だけは本編と Web で違う（Web は ../fonts/。照合は sync が場所をそろえて見る） */
+/* 画面の字 Zen Kaku Gothic New（11.47・D1.35）。11.46・D1.34 までは Google Fonts から読んでいた。アプリ（Capacitor）はネットが無くても同じ字で出すため、
+   docs/fonts/zenkaku/ に置いた字から読む（SIL OFL 1.1。ライセンスの文は同じ所の OFL.txt）。元は google/fonts の決まったコミットの TTF で、Google Fonts が
+   配る字と形・送り幅・行の寸法が同じ。太さは使っている 400・500・700 だけ（600 の指定は今までどおり 700 で出る）。字は本編と Web のページに出うる字と、
+   よく使う字の範囲に絞ってある（`python make10.py fonts`。辞書の文を変えたら絞り直す。足りない字はケース localfont が止める）。
+   絞った字に無い字は、次の system-ui など端末の字で出る（1 字ごとに替わる）。字の読み込みの間は今までどおり端末の字で出す（font-display:swap） */
+@font-face{font-family:"Zen Kaku Gothic New";src:url(fonts/zenkaku/zk-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Zen Kaku Gothic New";src:url(fonts/zenkaku/zk-500.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Zen Kaku Gothic New";src:url(fonts/zenkaku/zk-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
 @font-face{font-family:"M10 Digits";src:url(fonts/oxanium/digits.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+30-39}
 html.numvar .num,html.numvar .eq.hit,html.numvar .dnum,html.numvar .deq{font-family:"M10 Digits W","M10 Digits","Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif;font-weight:var(--nfW)}
 html.numsc .ng{display:inline-block;transform:scale(var(--nfX),var(--nfY))}
@@ -1266,7 +1269,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.46";
+const APP_VERSION="11.47";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
