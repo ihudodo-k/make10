@@ -8,6 +8,7 @@
 - 使わない操作（閉じた後の見返し・‹ ›・×・全解答を送る）と残数 0 では出さない
 - 設定オフなら出さずにすぐ開く。保存は G の hconf（fx と同じ並び）。古い保存データ（無い）はオン。リセットで変えない
 - 本編の中のデイリー（共有で 1 回・1 日 2 回）でも、使うときだけ同じ確認を出す
+- 11.41: 確認（とデイリーのギブアップの確認）は、320×568〜390×844 で式の数字とトレイの記号に重ならない（ovPlace()）
 ほかのケースは ui.open() の既定で確認をオフにして開く（ui.py）。このケースだけ hconf=None で、保存のまま開く。
 """
 import time
@@ -20,6 +21,13 @@ SAVE = "JSON.parse(localStorage.getItem('make10.progress.v4'))"
 # [確認が出ているか, 確認の文, ヒントの段階 hintLv, この問題で到達した段階, 残数]
 ST = ("[$('hcbox').classList.contains('show'),($('hcbox').querySelector('.hbin')||{}).textContent||'',"
       "hintLv,hintReached(),G.hintStock]")
+
+
+# [確認が出ているか, 式の数字と重なる数, トレイの記号と重なる数, はい が丸ボタンに重なるか]（11.41）
+OVER = r"""((sel)=>{const b=document.querySelector(sel),box=b.getBoundingClientRect(),r=e=>e.getBoundingClientRect();
+const hit=q=>[...document.querySelectorAll(q)].filter(e=>e.offsetParent).filter(e=>{const a=r(e);return a.top<box.bottom-0.5&&a.bottom>box.top+0.5&&a.left<box.right&&a.right>box.left}).length;
+const y=r(b.querySelector('.gub')),h=r($('hint'));
+return [b.classList.contains('show'),hit('#expr .num'),hit('#tray .chip'),y.right>h.left&&y.left<h.right&&y.bottom>h.top&&y.top<h.bottom]})"""
 
 
 def press(ui, sel):
@@ -185,4 +193,24 @@ def run(ui):
     ui.ev("go('settings')")
     ui.check("英語の設定の行は「Confirm before hints」で 1 行", ui.ev("[$('t-hconf').textContent,$('t-hconf').getBoundingClientRect().height===$('t-tap').getBoundingClientRect().height]"),
              ["Confirm before hints", True])
+    # 11.41: 確認の 1 行は、どの画面でも式の数字とトレイの記号に重ならない（320×568 では式の下 11px に重なっていた。ovPlace() が下へずらす）
+    vw, vh = ui.ev("[innerWidth,innerHeight]")
+    for w, h in ((320, 568), (360, 640), (360, 690), (390, 844), (vw, vh)):
+        ui.c.metrics(w, h)
+        for daily in (False, True):
+            if daily:
+                ui.open({"ci": 0, "cleared": 120, "hintStock": 5}, hconf=None, now=NOW)
+                ui.click("m-daily")
+                ui.ev("shareCount=1;drawHintBtn()")
+            else:
+                course(ui, base)
+            time.sleep(0.3)
+            for sel, how in (("#hcbox", "ヒント前の確認"), ("#gubox", "ギブアップの確認")):
+                if sel == "#gubox" and not daily:
+                    continue
+                press(ui, "#hint" if sel == "#hcbox" else "#dgiveup")
+                ui.check("%d×%d・%s・%s: 確認は出ていて、式の数字・トレイの記号に重ならず、はい は丸ボタンに重ならない" % (w, h, "デイリー" if daily else "クラシック", how),
+                         ui.ev(OVER + "('%s')" % sel), [True, 0, 0, False])
+                press(ui, "#hint" if sel == "#hcbox" else "#dgiveup")
+    ui.c.metrics(vw, vh)
     ui.check_no_errors("JS エラー 0")

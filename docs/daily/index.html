@@ -216,9 +216,9 @@ body.daily{align-items:center}
 /* ギブアップの入口。上のバー左の席（?）の真下。解く前だけ出す（13-2・13-3）。位置は本編の共有ボタンと同じ決め方 */
 #dgiveup{position:absolute;top:calc(100% + var(--shareGap));left:0;z-index:1}
 /* ギブアップの確認（13-3・13-12。D0.28）。統計・遊び方・設定と同じポップアップ（幕とカード）で出す。
-   カードは式の下 ―― 式の下端から --guGap 空けた所から、トレイの下端までの間の中央（上端は guPlace() が --guTop に入れる）。
+   カードは式の下 ―― 式の下端とトレイの上端の間の真ん中（D1.31。上端は guPlace() が --guTop に入れる）。
    式は隠さない: 開いている間（body.gu）は、問題の所（制約の行・読み出し行・式）を幕の上に出す。明るさは変えない。
-   出した所は押せない（後ろは inert。押すと幕に当たって閉じる＝「いいえ」と同じ）。式との間 --guGap は、ポップアップの html の規則が持つ */
+   出した所は押せない（後ろは inert。押すと幕に当たって閉じる＝「いいえ」と同じ）。（D1.30 まで式との間に使った --guGap は D1.31 で消した） */
 #dgusheet{justify-content:flex-start;padding-top:var(--guTop,var(--popTop))}
 #dgusheet .dcard{padding:16px 6px 6px}
 #gu-text{margin:0 0 6px;font-size:15px;line-height:1.6;font-weight:700;text-align:center}
@@ -303,7 +303,7 @@ body.gu #banline,body.gu .readout,body.gu #field{position:relative;z-index:61;po
    動きを減らす設定では、上の全体の決まり（animation:none）で、動かずに出て消える。
    統計の中の 4 項目は本編の統計の 2 列（#statlist・.stat）*/
 html{--popDim:78%;--popBlur:none;
-  --popPad:12px;--popTop:24px;--popW:400px;--popR:16px;--popIn:.24s;--popOut:.16s;--guGap:16px}
+  --popPad:12px;--popTop:24px;--popW:400px;--popR:16px;--popIn:.24s;--popOut:.16s}
 @keyframes popfade{from{opacity:0}}
 @keyframes popin{from{opacity:0;transform:translateY(10px)}}
 @keyframes popfadeout{to{opacity:0}}
@@ -756,7 +756,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.30";
+const DAILY_VERSION="1.31";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -4278,15 +4278,16 @@ function toast(msg){
 }
 
 /* ═══ ギブアップの入口と確認（13-3。D0.28 からポップアップ）═══
-   カードの上端を決める: 式の下端から --guGap 空けた所から、トレイの下端までの間の中央。
-   収まらなければ、式の下端に付けて置き、それでも画面の下にはみ出すなら、画面の下端（--popTop ぶん空ける）に合わせる。
+   カードの上端を決める: 式の下端とトレイの上端の間に収まれば、その間の真ん中（式・記号のどちらも隠さない。D1.31。
+   D1.30 までは「式の下端から --guGap 空けた所から、トレイの下端までの間の中央」で、どの画面でも記号の 1 段目に 23〜42px 重なっていた）。
+   収まらなければ式の下端に付けて置き（記号の 1 段目の上の方に重なる）、それでも画面の下にはみ出すなら、画面の下端（--popTop ぶん空ける）に合わせる。
    寸法は CSS の変数から読む（JS に数を書かない）。開いた時と、画面の大きさが変わった時に 1 回だけ測る */
 function guPlace(){
   const sh=$("dgusheet"),c=popCard("dgusheet"),cs=getComputedStyle(document.documentElement);
-  const gap=parseFloat(cs.getPropertyValue("--guGap"))||0,pad=parseFloat(cs.getPropertyValue("--popTop"))||0;
-  const lo=$("expr").getBoundingClientRect().bottom+gap,hi=$("tray").getBoundingClientRect().bottom,h=c.offsetHeight;
-  let top=lo+Math.max(0,(hi-lo-h)/2);
-  if(top+h>innerHeight-pad)top=Math.max(lo,innerHeight-pad-h);
+  const pad=parseFloat(cs.getPropertyValue("--popTop"))||0;
+  const e=$("expr").getBoundingClientRect().bottom,free=$("tray").getBoundingClientRect().top-e-c.offsetHeight,h=c.offsetHeight;
+  let top=e+Math.max(0,free/2);
+  if(top+h>innerHeight-pad)top=Math.max(e,innerHeight-pad-h);
   sh.style.setProperty("--guTop",Math.round(top)+"px");
 }
 $("dgiveup").onclick=()=>{if(!playing())return;hintBox(null);document.body.classList.add("gu");popShow("dgusheet");guPlace()};

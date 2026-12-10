@@ -5,7 +5,7 @@
   キーボードの移動をカードの中に留める処理も同じ
 - カードは式の下（丸ボタンとトレイのあたり）に出し、式と重ならない
 - 開いている間も、問題の所（制約の行・読み出し行・式）は幕の上に出ていて、明るさが変わらない
-- 形と位置は、この画面の大きさで見る。360×640 の回では、390×844 と 1440×900 でも見る
+- 形と位置は、この画面の大きさで見る。360×640 の回では、320×568・390×844・1440×900 でも見る。式とトレイの間に収まれば真ん中で、記号に重ならない（D1.31）
 
 押す・キーを打つのは、CDP の本物の入力で行う（幕が押す所を覆っていることを確かめるため。ケース popup と同じ）。
 """
@@ -80,11 +80,16 @@ def run(ui):
         x, y, cw, ch = ui.ev(RECT % "#dgusheet .dcard")
         e = ui.ev(RECT % "#expr")
         foot, tray = ui.ev(RECT % ".foot"), ui.ev(RECT % "#tray")
-        gap = ui.ev("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--guGap'))")
         ui.check("%s: カードの幅は「画面の幅 − 左右 12px」（上限 400px）で、左右の中央" % tag,
                  [cw, abs(x - (w - cw) / 2) <= 0.5], [min(400, w - 24), True])
-        ui.check("%s: カードは式の下（式の下端から %dpx 以上空く）で、式と重ならない" % (tag, gap),
-                 [y >= e[1] + e[3] + gap - 0.5, y >= e[1] + e[3]], [True, True])
+        # D1.31: 式の下端とトレイの上端の間に収まれば、その間の真ん中（式も記号も隠さない）。収まらなければ式の下端に付ける
+        eb, tt = e[1] + e[3], tray[1]
+        free = tt - eb - ch
+        ui.check("%s: カードは式の下で式と重ならず、式とトレイの間に収まれば真ん中（上下の空きの差 1px 以内）・記号に重ならない、収まらなければ式の下端に付く" % tag,
+                 [y >= eb - 0.5, abs((y - eb) - (tt - y - ch)) <= 1 if free >= 0 else abs(y - eb) <= 1,
+                  ui.ev("(()=>{const c=document.querySelector('#dgusheet .dcard').getBoundingClientRect();return [...document.querySelectorAll('#tray .chip')]"
+                        ".filter(x=>{const r=x.getBoundingClientRect();return r.top<c.bottom-0.5&&r.bottom>c.top+0.5&&r.left<c.right&&r.right>c.left}).length})()") if free >= 0 else 0],
+                 [True, True, 0])
         ui.check("%s: カードは丸ボタンとトレイのあたり（丸ボタンの上端からトレイの下端までの間に掛かる）" % tag,
                  [y < tray[1] + tray[3], y + ch > foot[1]], [True, True])
         ui.check("%s: カードは画面に収まり（下に 24px 以上空く）、ページは動かない" % tag,
@@ -253,7 +258,7 @@ def run(ui):
     # ══ ほかの画面の大きさ（360×640 の回で、390×844 と 1440×900 も見る。640×360 は横に倒したスマホ ――
     #    式とトレイの間に収まらず、画面の下端に合わせて置く場合）══
     if (W, H) == (360, 640):
-        for w, h in ((390, 844), (1440, 900), (640, 360)):
+        for w, h in ((320, 568), (390, 844), (1440, 900), (640, 360)):
             ui.resize(w, h)
             try:
                 ui.open(now=at(no), tz=TZ, store=store)

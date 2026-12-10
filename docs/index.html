@@ -1260,7 +1260,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.40";
+const APP_VERSION="11.41";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -44892,9 +44892,22 @@ function hcAsk(msg,yes){
   const b=$("hcbox");hcYes=yes;
   b.innerHTML=`<div class="hintrow"><span class="hbody"><span class="hbin">${msg}</span></span>`+
     `<button class="gub" id="hc-yes">${t("daily.yes")}</button><button class="gub" id="hc-no">${t("daily.no")}</button></div>`;
-  b.classList.add("show");
+  b.classList.add("show");ovPlace(b);
   $("hc-yes").onclick=()=>{const f=hcYes;hcHide();if(f)f()};
   $("hc-no").onclick=()=>hcHide();
+}
+/* 確認の 1 行（ヒント前の確認 #hcbox・ギブアップの確認 #gubox）が式の数字に重なるときだけ、重ならない所まで下へずらす（11.41）。
+   箱は .overlays の中（トレイの上の段の上）に置くので、背の低い画面（320×568）では式の下 11px に重なっていた。
+   ずらすのは、トレイの上の段（「ドラッグで置く」の行と丸ボタンの行）の上まで。トレイ（記号）には重ねない。
+   開いた時と、画面の大きさが変わった時に測る。OV_GAP は式・トレイとの間 */
+const OV_GAP=4;
+function ovPlace(b){
+  b.style.transform="";
+  if(!b.classList.contains("show"))return;
+  const a=b.getBoundingClientRect(),need=$("expr").getBoundingClientRect().bottom+OV_GAP-a.top;
+  if(need<=0)return;
+  const room=$("tray").getBoundingClientRect().top-OV_GAP-a.bottom;
+  b.style.transform=`translateY(${Math.max(0,Math.min(need,room))}px)`;
 }
 function hcHide(){const b=$("hcbox");hcYes=null;if(!b.classList.contains("show"))return;b.classList.remove("show");b.innerHTML=""}
 // カードの外を押したら、何も使わずに閉じる（丸ボタンは下の聞き手で閉じるので除く）
@@ -45208,7 +45221,7 @@ function dlyGuShow(){
   const b=$("gubox");
   b.innerHTML=`<div class="hintrow"><span class="hbody"><span class="hbin">${t("daily.giveup_confirm")}</span></span>`+
     `<button class="gub" id="gu-yes">${t("daily.yes")}</button><button class="gub" id="gu-no">${t("daily.no")}</button></div>`;
-  b.classList.add("show");
+  b.classList.add("show");ovPlace(b);
   $("gu-yes").onclick=()=>{dlyGuHide();dlyGiveUp()};
   $("gu-no").onclick=()=>dlyGuHide();
 }
@@ -45543,7 +45556,7 @@ function dlyAggResend(){
   if(marked)saveDaily();
   if(PUZZLE&&dayRecord()&&dayRecord().sent)dlyAggRead(PUZZLE.no);
 }
-window.addEventListener("resize",()=>{if(SCR==="play"&&dlyOn()&&dayRecord())dlyLayout();if(SCR==="stats")statFit()});
+window.addEventListener("resize",()=>{if(SCR==="play"&&dlyOn()&&dayRecord())dlyLayout();if(SCR==="stats")statFit();ovPlace($("hcbox"));ovPlace($("gubox"))});
 
 load();try{lastSavedRaw=localStorage.getItem(SAVE_KEY)}catch(e){}applyLang();applyTheme();applyDevSizes();applyDevVars();tapMode=G.tap;
 // 絵柄は 1 定義から流し込む（4.5）。役割が固定になったので差し替えは起きない（5.1）
