@@ -493,11 +493,15 @@ body.pop #app{z-index:3}
    見本は触れない（pointer-events:none）。読み上げには、1 つの図として文で読ませる（role="img" と名前）。
    動かすのは transform と opacity だけ（並びの幅は変えない）。
    手順は番号で示す（囲まない。箱の地や枠で区切らない）*/
-.hfig{position:relative;margin:2px 0 8px;text-align:center}
-.hstep{position:absolute;left:0;top:0;font-size:13px;line-height:1.75;font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums}
+/* 見本の倍率 --dk と行の高さ --dH・「10」の字 --deqF は .hfig が持つ（.hdemo と番号 .hstep の両方が使う。11.42・D1.32）*/
+.hfig{position:relative;margin:2px 0 8px;text-align:center;--dk:.55;--dH:calc(var(--tokH)*var(--dk));--deqF:28px}
+/* 番号は見本のいちばん上の行の真ん中にそろえる（11.42・D1.32。行の高さを line-height に。
+   11.41・D1.31 までは line-height 1.75（22.75px）で、行の真ん中より 2.4〜4.8px 上に浮いていた）。1 は式の行（--dH）、2 は「10」の行（.hs10）*/
+.hstep{position:absolute;left:0;top:0;font-size:13px;line-height:var(--dH);font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums}
+.hstep.hs10{line-height:calc(var(--deqF)*1.1)}
 #dhelpbody .hfig .hcap{margin:3px 0 0;font-size:12.5px;line-height:1.6;white-space:pre-line}
 .hdemo{position:relative;display:inline-flex;flex-direction:column;align-items:center;pointer-events:none;user-select:none;
- --dk:.55;--dnW:calc(var(--numW)*var(--dk));--dnMx:calc(var(--numMx)*var(--dk));--dH:calc(var(--tokH)*var(--dk));
+ --dnW:calc(var(--numW)*var(--dk));--dnMx:calc(var(--numMx)*var(--dk));
  --dnF:calc(var(--numF)*var(--dk));--doW:calc(var(--opW)*var(--dk));--doF:calc(var(--opF)*var(--dk));
  --dpW:calc(var(--parW)*var(--dk));--dpF:calc(var(--parF)*var(--dk));--dcF:calc(var(--chipF)*var(--dk));--dcW:34px;--dcH:24px;
  /* ghost の動き: トレイの「−」の中心から、8 と 7 のあいだの枠の中心まで（見本の中心からの量。寸法から決まる）*/
@@ -521,7 +525,7 @@ body.pop #app{z-index:3}
 .dchip{height:var(--dcH);display:flex;align-items:center;justify-content:center;font-size:var(--dcF);font-weight:700;color:var(--paper)}
 .dghost{position:absolute;left:50%;top:calc(var(--dH)*.5);font-size:calc(34px*var(--dk));font-weight:700;color:var(--paper);opacity:0;
  transform:translate(calc(-50% + var(--gx1)),-50%);text-shadow:0 2px 6px rgba(0,0,0,.5)}
-.deq{font-size:28px;font-weight:700;line-height:1.1;color:var(--gold);font-variant-numeric:tabular-nums}
+.deq{font-size:var(--deqF);font-weight:700;line-height:1.1;color:var(--gold);font-variant-numeric:tabular-nums}
 /* 置き方の見本。動かないとき（動きを減らす設定など）は、置いた後の形（8 − 7 5 2）で止まっている。
    それがそのまま下の指定で、動きは @keyframes が上書きする。1 回は 5 秒（運んで置くのが約 2 秒、あとは見せて間を置く）。
    シートが閉じている間は表示されない（display:none）ので、動きも止まる */
@@ -682,7 +686,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
           <span class="dghost" aria-hidden="true">−</span></div>
         <p class="hcap" data-i18n="daily.help_place"></p>
       </div>
-      <div class="hfig"><span class="hstep">2</span>
+      <div class="hfig"><span class="hstep hs10">2</span>
         <div class="hdemo hd2" role="img" data-i18n-label="daily.help_demo2_alt"><div class="deq" aria-hidden="true">10</div><div class="dexpr" aria-hidden="true"><span class="dtok par">(</span><span class="dnum">8</span><span class="dtok op">−</span><span class="dnum">7</span><span class="dtok par">)</span><span class="dtok op">×</span><span class="dnum">5</span><span class="dtok op">×</span><span class="dnum">2</span></div></div>
         <p class="hcap" data-i18n="daily.help_solve"></p>
         <!-- グレーの括弧の説明（D1.28。本編 11.32 と同じ文）。図は置かず 1 行だけ（360×640 で遊び方が縦に動かずに収まる余りが 25px しか無い。本編は見本の図を添える）-->
@@ -756,7 +760,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.31";
+const DAILY_VERSION="1.32";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;

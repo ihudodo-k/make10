@@ -67,7 +67,7 @@ APP_DAILY_CSS = ["#dgiveup", "#play.dplay", "#play.done .bottom", "#play.done .r
                  "#aggbox.tight.pend .at", "#aggbox.tight.pend .ap", "#aggbox.tight .ar", "#aggbox.tight .ac b",
                  "#aggbox.tight .ac span,#aggbox.tight .bar span",
                  # 9.5（遊び方の見本の盤。.hd1 .dn3 は、止まっている形と動きの 2 つ）
-                 ".hfig", ".hstep", ".hdemo", ".dexpr", ".dnum", ".dtok", ".dtok.op", ".dtok.par", ".dslot", ".dslot>*",
+                 ".hfig", ".hstep", ".hstep.hs10", ".hdemo", ".dexpr", ".dnum", ".dtok", ".dtok.op", ".dtok.par", ".dslot", ".dslot>*",
                  ".dzone", ".dhot", ".dtray", ".dchip", ".dghost", ".deq",
                  ".hd1 .dn0,.hd1 .dn1,.hd1 .ds1", ".hd1 .dn3", ".hd1 .dn0", ".hd1 .dn1", ".hd1 .dn2",
                  ".hd1 .ds1", ".hd1 .dzone", ".hd1 .dhot", ".hd1 .ds1 .dtok", ".hd1 .dghost", ".hd1 .dpick",
@@ -279,7 +279,7 @@ def run(ui):
                      # D0.13（設定）
                      "#dsetbody", "#dmid", "#dmid.tight",
                      # D0.16（遊び方の見本の盤。.hd1 .dn3 は、止まっている形と動きの 2 つ）
-                     ".hfig", ".hstep", "#dhelpbody .hfig .hcap", ".hdemo", ".dexpr", ".dnum", ".dtok", ".dtok.op",
+                     ".hfig", ".hstep", ".hstep.hs10", "#dhelpbody .hfig .hcap", ".hdemo", ".dexpr", ".dnum", ".dtok", ".dtok.op",
                      ".dtok.par", ".dslot", ".dslot>*", ".dzone", ".dhot", ".dtray", ".dchip", ".dghost", ".deq",
                      ".hd1 .dn0,.hd1 .dn1,.hd1 .ds1", ".hd1 .dn3", ".hd1 .dn0", ".hd1 .dn1", ".hd1 .dn2", ".hd1 .dn3",
                      ".hd1 .ds1", ".hd1 .dzone", ".hd1 .dhot", ".hd1 .ds1 .dtok", ".hd1 .dghost", ".hd1 .dpick",

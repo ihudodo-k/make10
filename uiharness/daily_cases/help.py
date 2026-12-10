@@ -92,6 +92,24 @@ RECT = ("(function(){const r=document.getElementById(%r).getBoundingClientRect()
         "return [r.left,r.top,r.width,r.height].map(Math.round)})()")
 
 
+# 手順の番号と、見本のいちばん上の行（1 は式の行・2 は「10」の行）の、縦の真ん中の差（px）と、動きの間に番号・見本・説明の上端が動いた幅（11.42・D1.32）
+STEP_MID = r"""((root)=>[...document.querySelectorAll(root+' .hfig')].filter(f=>f.querySelector('.hstep')).map(f=>{const r=e=>e.getBoundingClientRect(),
+s=r(f.querySelector('.hstep')),row=r(f.querySelector('.deq')||f.querySelector('.dexpr'));return +Math.abs((s.top+s.height/2)-(row.top+row.height/2)).toFixed(2)}))"""
+STEP_TOPS = r"""((root)=>[...document.querySelectorAll(root+' .hfig')].filter(f=>f.querySelector('.hstep')).flatMap(f=>['.hstep','.hdemo','.dexpr','.hcap'].map(q=>f.querySelector(q).getBoundingClientRect().top)))"""
+
+
+def step_checks(ui, root, tag):
+    """番号が行の真ん中（差 0.5px 以内）・見本が動いている 2.4 秒の間、番号・見本・説明の上端が 0.5px も動かない"""
+    ui.check("%s: 手順の番号は、見本のいちばん上の行（1 は式・2 は 10）の縦の真ん中（差 0.5px 以内）" % tag,
+             [d <= 0.5 for d in ui.ev(STEP_MID + "('%s')" % root)], [True, True])
+    lo = hi = ui.ev(STEP_TOPS + "('%s')" % root)
+    for _ in range(12):
+        time.sleep(0.2)
+        v = ui.ev(STEP_TOPS + "('%s')" % root)
+        lo, hi = [min(a, b) for a, b in zip(lo, v)], [max(a, b) for a, b in zip(hi, v)]
+    ui.check("%s: 見本が動いている間（2.4 秒）、番号・見本・式の行・説明の上端は動かない（0.5px 以内）" % tag,
+             max(b - a for a, b in zip(lo, hi)) <= 0.5, True)
+
 def run(ui):
     start, rows = dui.page_data()
     day = lambda n: start + datetime.timedelta(days=n - 1)          # noqa: E731
@@ -134,6 +152,7 @@ def run(ui):
     ui.check("手順 1 の説明は、文の区切りで改行して、ちょうど 2 行（画面の幅で折り返し位置が変わらない）",
              ui.ev(PLACE_LINES), ["pre-line", 2])
     # ── 見本の盤（D0.16）──
+    step_checks(ui, "#dhelpbody", "遊び方")
     ui.check("見本は 2 組。手順の番号 1・2 と、図（role=img と名前）と、説明の文",
              ui.ev("[...document.querySelectorAll('#dhelpbody .hfig')].map(f=>[f.querySelector('.hstep').textContent,"
                    "f.querySelector('.hdemo').getAttribute('role'),f.querySelector('.hdemo').getAttribute('aria-label'),"

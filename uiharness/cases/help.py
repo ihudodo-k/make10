@@ -164,6 +164,24 @@ HELP_FIT = ("(()=>{const h=$('help'),hb=h.getBoundingClientRect(),bad=[];"
             "document.documentElement.scrollHeight>innerHeight+1]})()")
 
 
+# 手順の番号と、見本のいちばん上の行（1 は式の行・2 は「10」の行）の、縦の真ん中の差（px）と、動きの間に番号・見本・説明の上端が動いた幅（11.42・D1.32）
+STEP_MID = r"""((root)=>[...document.querySelectorAll(root+' .hfig')].filter(f=>f.querySelector('.hstep')).map(f=>{const r=e=>e.getBoundingClientRect(),
+s=r(f.querySelector('.hstep')),row=r(f.querySelector('.deq')||f.querySelector('.dexpr'));return +Math.abs((s.top+s.height/2)-(row.top+row.height/2)).toFixed(2)}))"""
+STEP_TOPS = r"""((root)=>[...document.querySelectorAll(root+' .hfig')].filter(f=>f.querySelector('.hstep')).flatMap(f=>['.hstep','.hdemo','.dexpr','.hcap'].map(q=>f.querySelector(q).getBoundingClientRect().top)))"""
+
+
+def step_checks(ui, root, tag):
+    """番号が行の真ん中（差 0.5px 以内）・見本が動いている 2.4 秒の間、番号・見本・説明の上端が 0.5px も動かない"""
+    ui.check("%s: 手順の番号は、見本のいちばん上の行（1 は式・2 は 10）の縦の真ん中（差 0.5px 以内）" % tag,
+             [d <= 0.5 for d in ui.ev(STEP_MID + "('%s')" % root)], [True, True])
+    lo = hi = ui.ev(STEP_TOPS + "('%s')" % root)
+    for _ in range(12):
+        time.sleep(0.2)
+        v = ui.ev(STEP_TOPS + "('%s')" % root)
+        lo, hi = [min(a, b) for a, b in zip(lo, v)], [max(a, b) for a, b in zip(hi, v)]
+    ui.check("%s: 見本が動いている間（2.4 秒）、番号・見本・式の行・説明の上端は動かない（0.5px 以内）" % tag,
+             max(b - a for a, b in zip(lo, hi)) <= 0.5, True)
+
 def sheet(ui):
     """遊び方（9.5）。並び・文・見本の盤（Web と同じ部品・同じ動き・盤と同じ見た目）・アイコン・はみ出し"""
     for lang in ("ja", "en"):
@@ -173,6 +191,14 @@ def sheet(ui):
         ui.check("遊び方（%s）: 見出しと、節の見出し・文の並び（9.5）" % lang,
                  [ui.ev("document.querySelector('#help h2').textContent"), ui.ev(HELP_SEQ)],
                  [{"ja": "遊び方", "en": "How to play"}[lang], HELP_LINES[lang]])
+        if lang == "ja":
+            VP = ui.ev("[innerWidth,innerHeight]")
+            for w, h in ((430, 900), (360, 690), (360, 640), (320, 568)):
+                ui.c.metrics(w, h)
+                time.sleep(0.2)
+                step_checks(ui, "#help", "遊び方（%d×%d）" % (w, h))
+            ui.c.metrics(*VP)
+            time.sleep(0.2)
         ui.check("遊び方（%s）: 見本は 2 組で、最初の文のすぐ後。手順の番号・図の名前・説明（Web と同じ文）" % lang,
                  [ui.ev("[...document.querySelectorAll('#help .hfig')].map(f=>[f.querySelector('.hstep')?.textContent??null,"
                         "f.querySelector('.hdemo').getAttribute('aria-label'),f.querySelector('.hcap').textContent])"),

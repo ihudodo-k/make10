@@ -567,11 +567,15 @@ html #pcodev,html #mv-code,html #codein,html #mv-in,html input,html textarea{fon
 .hmpanel p:last-child{margin-bottom:0}
 /* ── 見本の盤（9.5）。ここから @keyframes hd-pick までは、Web のデイリーの遊び方から 1 文字も変えずに写した
    （verify_daily.py の sync が照合する）。説明の文のセレクタ（#help .hfig .hcap）だけは入れ物の名前が違う ── */
-.hfig{position:relative;margin:2px 0 8px;text-align:center}
-.hstep{position:absolute;left:0;top:0;font-size:13px;line-height:1.75;font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums}
+/* 見本の倍率 --dk と行の高さ --dH・「10」の字 --deqF は .hfig が持つ（.hdemo と番号 .hstep の両方が使う。11.42・D1.32）*/
+.hfig{position:relative;margin:2px 0 8px;text-align:center;--dk:.55;--dH:calc(var(--tokH)*var(--dk));--deqF:28px}
+/* 番号は見本のいちばん上の行の真ん中にそろえる（11.42・D1.32。行の高さを line-height に。
+   11.41・D1.31 までは line-height 1.75（22.75px）で、行の真ん中より 2.4〜4.8px 上に浮いていた）。1 は式の行（--dH）、2 は「10」の行（.hs10）*/
+.hstep{position:absolute;left:0;top:0;font-size:13px;line-height:var(--dH);font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums}
+.hstep.hs10{line-height:calc(var(--deqF)*1.1)}
 #help .hfig .hcap{margin:3px 0 0;font-size:12.5px;line-height:1.6;white-space:pre-line}
 .hdemo{position:relative;display:inline-flex;flex-direction:column;align-items:center;pointer-events:none;user-select:none;
- --dk:.55;--dnW:calc(var(--numW)*var(--dk));--dnMx:calc(var(--numMx)*var(--dk));--dH:calc(var(--tokH)*var(--dk));
+ --dnW:calc(var(--numW)*var(--dk));--dnMx:calc(var(--numMx)*var(--dk));
  --dnF:calc(var(--numF)*var(--dk));--doW:calc(var(--opW)*var(--dk));--doF:calc(var(--opF)*var(--dk));
  --dpW:calc(var(--parW)*var(--dk));--dpF:calc(var(--parF)*var(--dk));--dcF:calc(var(--chipF)*var(--dk));--dcW:34px;--dcH:24px;
  /* ghost の動き: トレイの「−」の中心から、8 と 7 のあいだの枠の中心まで（見本の中心からの量。寸法から決まる）*/
@@ -595,7 +599,7 @@ html #pcodev,html #mv-code,html #codein,html #mv-in,html input,html textarea{fon
 .dchip{height:var(--dcH);display:flex;align-items:center;justify-content:center;font-size:var(--dcF);font-weight:700;color:var(--paper)}
 .dghost{position:absolute;left:50%;top:calc(var(--dH)*.5);font-size:calc(34px*var(--dk));font-weight:700;color:var(--paper);opacity:0;
  transform:translate(calc(-50% + var(--gx1)),-50%);text-shadow:0 2px 6px rgba(0,0,0,.5)}
-.deq{font-size:28px;font-weight:700;line-height:1.1;color:var(--gold);font-variant-numeric:tabular-nums}
+.deq{font-size:var(--deqF);font-weight:700;line-height:1.1;color:var(--gold);font-variant-numeric:tabular-nums}
 /* 置き方の見本。動かないとき（動きを減らす設定など）は、置いた後の形（8 − 7 5 2）で止まっている。
    それがそのまま下の指定で、動きは @keyframes が上書きする。1 回は 5 秒（運んで置くのが約 2 秒、あとは見せて間を置く）。
    シートが閉じている間は表示されない（display:none）ので、動きも止まる */
@@ -1040,7 +1044,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
           <span class="dghost" aria-hidden="true">−</span></div>
         <p class="hcap" data-i18n="daily.help_place"></p>
       </div>
-      <div class="hfig"><span class="hstep">2</span>
+      <div class="hfig"><span class="hstep hs10">2</span>
         <div class="hdemo hd2" role="img" data-i18n-label="daily.help_demo2_alt"><div class="deq" aria-hidden="true">10</div><div class="dexpr" aria-hidden="true"><span class="dtok par">(</span><span class="dnum">8</span><span class="dtok op">−</span><span class="dnum">7</span><span class="dtok par">)</span><span class="dtok op">×</span><span class="dnum">5</span><span class="dtok op">×</span><span class="dnum">2</span></div></div>
         <p class="hcap" data-i18n="daily.help_solve"></p>
       </div>
@@ -1260,7 +1264,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.41";
+const APP_VERSION="11.42";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
