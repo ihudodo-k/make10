@@ -1269,7 +1269,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.47";
+const APP_VERSION="11.48";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -43826,7 +43826,7 @@ function chalEnd(){
   toast(t("toast.chal_end",{done:G.chalDone.length,total:CHAL.length}));
 }
 const SCREENS=["home","play","settings","help","stats","dailystats"];
-let SCR="home", retScr="home", exitArm=0;   // retScr = 設定に入る前の画面
+let SCR="home", retScr="home", exitArm=-Infinity;   // retScr = 設定に入る前の画面。exitArm は -Infinity から（0 だと開いて 2.5 秒の中の 1 回目が 2 回目に数えられ、アプリがすぐ終わる。11.48）
 function go(s){
   if(s==="settings"&&(SCR==="home"||SCR==="play"))retScr=SCR;
   SCR=s;
@@ -43864,6 +43864,9 @@ function enterPlay(){
 }
 function goBack(){
   if(hcOpen()){hcHide();return}       // ヒントの確認が出ている: 閉じるだけ（11.20）
+  // アプリの戻るボタン（11.48）: ギブアップの確認と開発者パネルは閉じるだけ。Web のブラウザーの「戻る」は今までどおり閉じない
+  if(IS_APP&&$("gubox").classList.contains("show")){dlyGuHide();return}
+  if(IS_APP&&typeof devOpen!=="undefined"&&devOpen){devPanelShow(false);return}
   if(SCR==="play"){go("home");return}
   if(SCR==="settings"){go(retScr);return}
   if(SCR==="dailystats"){go("play");return}       // デイリーの統計（9.0）は問題の画面から開く
@@ -43873,7 +43876,7 @@ function goBack(){
     if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App)
       window.Capacitor.Plugins.App.exitApp();
     else toast(t("toast.exit_app"));
-    exitArm=0; return;
+    exitArm=-Infinity; return;
   }
   exitArm=n; toast(t("toast.exit_confirm"));
 }
@@ -43904,6 +43907,13 @@ function toast(msg,opts={}){
 }
 addEventListener("popstate",()=>{history.pushState(null,"");goBack()});
 history.pushState(null,"");
+/* アプリ（Capacitor）の中か（11.48。APP-PLAN 4・6 章）。Capacitor の橋が isNativePlatform() で真を返すときだけ真。Web では window.Capacitor が無いので必ず偽で、
+   何も変わらない。真なら html に app を付け、Android の戻るボタンを goBack() につなぐ（つなぐと Capacitor は「前のページへ」も終了もしない） */
+const IS_APP=(()=>{try{const c=window.Capacitor;return!!(c&&typeof c.isNativePlatform==="function"&&c.isNativePlatform())}catch(e){return false}})();
+if(IS_APP){
+  document.documentElement.classList.add("app");
+  try{window.Capacitor.Plugins.App.addListener("backButton",()=>goBack())}catch(e){}
+}
 function start(mode){
   MODE=mode;const n=nextOf(mode);if(!n)return;
   const altBtn=$("alt");

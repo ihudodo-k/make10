@@ -101,6 +101,6 @@ def run(ui):
              ["app.make10", "www", "https", "app.make10.app", "DARK"])
     ui.check("土台: 縦向き固定・振動の権限・textZoom 100・状態バーと下のバーの色 #121213",
              ['android:screenOrientation="portrait"' in man, "android.permission.VIBRATE" in man, "setTextZoom(100)" in act,
-              sty.count("#121213")], [True, True, True, 2])
+              sty.count(">#121213<")], [True, True, True, 2])
     ui.check("土台: www/（生成物）と署名の鍵（*.jks・*.keystore・keystore.properties）を Git に入れない",
              [x in ign.split() for x in ("app/www/", "*.jks", "*.keystore", "keystore.properties")], [True] * 4)
