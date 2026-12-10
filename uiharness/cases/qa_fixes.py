@@ -47,7 +47,7 @@ def run(ui):
     ui.ev(vib)
     ui.check("C-2: 開発者でないと、保存にある開発者の値は効かない（10 の倍率 3.5・動き 0.3s・吸着 40／40・振動 16ms・パネルは下）",
              ui.ev(probe), ["3.5", "0.3s", 40, 40, 16, False])
-    ui.ev("$('codein').value='MAKE10DEV';$('codego').click()")
+    ui.enter_dev()   # 11.49 から、合い言葉はケースだけの文字列（devKey() を差し替える）
     time.sleep(0.2)
     ui.check("C-2: 合い言葉で開発者になると、その場で保存の値が効く（7・0.999s・99／98・99ms・上）",
              [ui.ev("G.dev"), ui.ev(probe)], [True, ["7", "0.999s", 99, 98, 99, True]])

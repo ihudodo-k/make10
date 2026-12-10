@@ -56,7 +56,9 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from uiharness import cdp, ui as uilib          # noqa: E402
 
-DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs")
+# 配る場所。MAKE10_DOCS で差し替えられる（11.49。開発者の所を外したアプリの組み立て app/www/ を回すため。
+# ケースによっては docs/ の中のファイルを直に読むので、差し替えたときは開発者に関わるケースが落ちる）
+DOCS = os.environ.get("MAKE10_DOCS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs")
 PORT = 8790
 DEBUG_PORT = 9390
 # 実機（Android）が normal、幅の狭い端末が compact。両方を必ず回す（DESIGN.md 2-2）

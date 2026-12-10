@@ -119,7 +119,7 @@ body{background:var(--ink);
 .stat .sv .none{color:var(--dim)}
 .stat .sv .su{font-size:12px;color:var(--dim);margin-left:4px}
 .stat .sk{font-size:11.5px;color:var(--dim);white-space:nowrap}
-/* 開発者パネル。画面（SCREENS）の 1 つではなく、どの画面にも重なる道具なので
+/*DEV{*//* 開発者パネル。画面（SCREENS）の 1 つではなく、どの画面にも重なる道具なので
    #settings の中ではなく #app の直下に置く（3.4 で移動）。画面の下半分に重ね、
    上半分に問題画面を見せたまま寸法を調整できるようにするため。
    position:fixed だけでは足りない ―― #settings が display:none だと中身は
@@ -173,7 +173,7 @@ body{background:var(--ink);
    #devbody は縦のスクロールだけをブラウザーに任せる（pan-y）。横の動きは pointermove で届く */
 #devpanel input[type=range]{pointer-events:none}
 #devbody{touch-action:pan-y}
-#devpanel input[type=range]:disabled{opacity:.35}   /* 動かせないスライダー（数字の太さで、太さが 1 つしかない字。11.37） */
+#devpanel input[type=range]:disabled{opacity:.35}   /* 動かせないスライダー（数字の太さで、太さが 1 つしかない字。11.37） *//*}DEV*/
 /* 設定の音量の行（11.30・D1.26）。効果音の行のすぐ下。見た目はスイッチの行と同じ（行の高さ 48px・左に名前）。右にスライダー。
    スライダーは pointer-events:none で、行の swipeRange() が動かす（縦のスワイプで値が変わらない。11.9）。効果音がオフなら薄くして動かせない */
 .toggle.volrow{cursor:default;touch-action:pan-y;gap:16px;padding-top:10.5px;padding-bottom:10.5px}
@@ -893,7 +893,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
     </div>
 
     <div class="share">
-      <input id="codein" data-i18n-ph="home.code_placeholder" maxlength="7">
+      <input id="codein" data-i18n-ph="home.code_placeholder" maxlength="64">
       <button id="codego" data-i18n="home.code_open"></button>
     </div>
 
@@ -1028,11 +1028,13 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <button class="toggle" id="go-stats"><span data-i18n="settings.stats"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="toggle" id="reset"><span data-i18n="settings.reset"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
+    <!--DEV{-->
     <div id="dv-open-row" class="hide">
       <h3>開発者パネル</h3>
       <button id="dv-open">開発者パネルを開く</button>
       <p class="small" style="margin-top:7px">問題画面の下半分に重なります。上半分を見ながら調整できます。</p>
     </div>
+    <!--}DEV-->
     <p class="small" style="margin-top:18px" id="appver"></p>
   </div>
 
@@ -1116,6 +1118,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
     <div class="group" id="stathist"></div>
   </div>
 
+<!--DEV{-->
 <!-- 開発者パネル。#settings の中ではなく #app の直下（画面と同じ階層）に置く。
      SCREENS には入れない ―― go() が切り替える「画面」ではなく、どの画面にも
      重なる道具だから。表示は G.dev のときだけ（devPanelShow）-->
@@ -1260,6 +1263,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
       </div>
   </div>
 </div>
+<!--}DEV-->
 
 </div>
 
@@ -1269,7 +1273,11 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.48";
+const APP_VERSION="11.49";
+/* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
+   ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
+   （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */
+const HAS_DEV=true;
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -42543,7 +42551,9 @@ const G={ci:0,cleared:0,tap:false,fact:false,vib:true,sfx:true,sfxVol:80,fx:true
   dRew:null,
   // 言語（7.6）。"auto"（端末の言語に合わせる）/ "ja" / "en"。設定のスイッチと同じ扱いで、
   // 「進捗をリセット」では戻さない
-  lang:"auto"};
+  lang:"auto",
+  // 開発者の入り方を合い言葉だけにした印（11.49）。この印の無い保存（11.48 まで）で開発者だった端末は、読むときに 1 回だけ開発者でなくす（devVars は残す）
+  devGate:1};
 /* 壊れた保存の退避（11.24。最終テスト S-2）。読めなかった保存（JSON が途中で切れた・オブジェクトでない）と、
    項目を 1 つでも既定に戻した保存は、元の文字列をそのままここに残してから、次の save() で上書きする。最後の 1 つだけ。
    画面には何も出さない（開発者パネルに、あるかと大きさだけ）*/
@@ -42583,6 +42593,10 @@ function loadFields(s){
   take("cleared",isCnt,v=>{G.cleared=v|0});
   // スイッチ。効果音（11.5）などが無い保存データはオン（既定のまま）
   for(const k of ["tap","fact","vib","sfx","fx","hconf","easy","dev"])take(k,v=>typeof v==="boolean",v=>{G[k]=v});
+  // 11.49: 印 devGate の無い保存（11.48 まで。ホームの題を 7 回押す道があった）の開発者は、1 回だけ開発者でなくす。合い言葉を入れ直せば戻る。
+  // devVars・devSecs は消さない（開発者でない間は効かない。11.26）。開発者を入れない組み立て（HAS_DEV が false）では、いつも開発者でない
+  take("devGate",v=>v===1,()=>{});
+  if(s.devGate!==1||!HAS_DEV)G.dev=false;
   // 設定の音量（11.30）。無い保存データは 80%。数でない・0〜100 の外は、この項目だけ 80% に戻す
   take("sfxVol",v=>typeof v==="number"&&v>=0&&v<=100,v=>{G.sfxVol=v});
   take("theme",v=>typeof v==="string"&&v!=="",v=>{G.theme=v});
@@ -43866,7 +43880,7 @@ function goBack(){
   if(hcOpen()){hcHide();return}       // ヒントの確認が出ている: 閉じるだけ（11.20）
   // アプリの戻るボタン（11.48）: ギブアップの確認と開発者パネルは閉じるだけ。Web のブラウザーの「戻る」は今までどおり閉じない
   if(IS_APP&&$("gubox").classList.contains("show")){dlyGuHide();return}
-  if(IS_APP&&typeof devOpen!=="undefined"&&devOpen){devPanelShow(false);return}
+  if(IS_APP&&devOpen){devPanelShow(false);return}
   if(SCR==="play"){go("home");return}
   if(SCR==="settings"){go(retScr);return}
   if(SCR==="dailystats"){go("play");return}       // デイリーの統計（9.0）は問題の画面から開く
@@ -43983,24 +43997,36 @@ $("reset").onclick=()=>{
   b.dataset.armed="1";s.textContent=t("settings.reset_confirm");
   setTimeout(()=>{if(b.dataset.armed){delete b.dataset.armed;s.textContent=t("settings.reset")}},3500);
 };
-/* 開発者用：タイトルを7回連続で押すか、合言葉を入力する */
-let devN=0,devT=0;
+/*DEV{*/
+/* 開発者に入る道（11.49。GAME-SPEC 4-5）。共有コードの入れ物に合い言葉を入れたときだけ。合い言葉そのものはどこにも書かない ――
+   入れた文字列（大文字・小文字も前後の空白もそのまま）を UTF-8 にした SHA-256 の 16 進が devKey() と同じなら開発者にする。
+   違えば、ふつうの共有コードと同じ扱い（「コードが違います」。合い言葉が違うとは言わない）。11.48 まではホームの題を 7 回押す道と、
+   コードに書いた合い言葉があった。ケース devmode は devKey() を差し替えて、ケースだけの文字列で入る。
+   crypto.subtle は安全な場所（https・localhost）だけにあるので、http の LAN（serve_lan.py）では入れない */
+function devKey(){return "6a06d6fb9c81a1cce3a4d1273ee39f3be49261ca6d2c7b86b1fe0ec7b0ea9797"}
+async function devKeyTry(raw){
+  try{
+    if(!raw||!window.crypto||!crypto.subtle)return false;
+    const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw));
+    if([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")!==devKey())return false;
+  }catch(e){return false}
+  $("codein").value="";$("codein").placeholder=t("home.code_placeholder");devOn(t("home.dev_unlocked"));
+  return true;
+}
 function devOn(msg){
   G.cleared=Math.max(G.cleared,CHAL_AT);G.dev=true;save();renderHome();
   applyDevSizes();applyDevVars();fit();tenPlace();      // 寸法のスライダー（11.1）とほかの開発者の値（11.26）の保存値は、開発者のときだけ効く
   const c=$("m-chal-v");c.textContent=msg;c.style.color="var(--paper)";
 }
+/* 開発者だけのコード（11.49 から開発者のときだけ効く）。SKIP100: クラシックを 100 問進め、累計を 100 増やす */
 function devCode(raw){
+  if(!G.dev)return false;
   const k=(raw||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
-  if(k==="MAKE10DEV"){$("codein").value="";devOn(t("home.dev_unlocked"));return true}
   if(k==="SKIP100"){G.ci=Math.min(G.ci+100,COURSE.length);G.cleared+=100;save();
     $("codein").value="";renderHome();return true}
   return false;
 }
-document.querySelector(".title").addEventListener("click",()=>{
-  const n=performance.now(); if(n-devT>2500)devN=0; devT=n;
-  if(++devN>=7){devN=0;devOn(t("home.dev_unlocked"))}
-});
+/*}DEV*/
 /* 開発者パネルの配色切り替え用（プレイヤー向けは藍固定、COLOR-TRIAL 2.9）。
    [id, 表示名, --ink, --panel]。色は :root のテーマ定義から取った実値。
    旧配列は paper の 1 色目に #F2EFE6 と書いてあったが実際の --ink は #E8E3D5。修正済み */
@@ -44058,7 +44084,7 @@ function swipeRange(root,onUp){
   root.addEventListener("pointercancel",end(true));
 }
 function renderSettings(){
-  $("dv-open-row").classList.toggle("hide",!G.dev);   // パネル本体は #app 直下にある
+  /*DEV{*/$("dv-open-row").classList.toggle("hide",!G.dev);/*}DEV*/   // パネル本体は #app 直下にある
   $("t-easy").classList.toggle("on",G.easy);
   $("t-vib").classList.toggle("on",G.vib);
   $("t-sfx").classList.toggle("on",G.sfx);
@@ -44228,6 +44254,7 @@ function numVarLoad(){
 }
 /* パネルを上側／下側のどちらに付けるか。式を見たいときは下、トレイを見たいときは上 */
 function applyDevPos(){
+  if(!$("devpanel"))return;           // 開発者パネルを入れない組み立て（11.49）
   const top=!!(G.dev&&G.devVars||DEV_DEFAULT).devTop;
   $("devpanel").classList.toggle("dvtop",top);
   $("dv-pos").textContent=top?"下へ":"上へ";
@@ -44235,6 +44262,7 @@ function applyDevPos(){
 /* パネルは画面ではないので go() は触らない。開けたままにしておくと、
    設定を閉じて問題画面へ戻ってもそのまま重なり続ける（これが目的）*/
 let devOpen=false;
+/*DEV{*/
 function devPanelShow(on){
   devOpen=!!on&&!!G.dev;
   $("devpanel").classList.toggle("hide",!devOpen);
@@ -44299,6 +44327,7 @@ $("devbody").addEventListener("click",e=>{
    - マウス: ブラウザーのスライダーと同じく、押した所へ値を合わせ、そのまま動かせる
    値を変えたら、スライダーに input（離したら change）を送る。値を受ける処理（devVarInput など）は今までどおり */
 swipeRange($("devbody"));   // 11.30 から関数（swipeRange()。設定の音量と同じ）
+/*}DEV*/
 /* ═══ 寸法のスライダー（11.1）═══
    4.3 で撤去した SIZE-TRIAL（3.3〜4.2）を、今のコードに合わせて組み直したもの。**値を決めるための一時的な仕掛けで、
    決まったら撤去する**（決まった値は TOKEN_METRICS に書き、Web のデイリーへ写す。GAME-SPEC 3-4・DESIGN.md 3-1）。
@@ -44336,6 +44365,7 @@ function applyDevSizes(){
   for(const k in o)if(SIZE_VAR[k])st.setProperty(SIZE_VAR[k],o[k]+"px");
   return MET;
 }
+/*DEV{*/
 /* 寸法を変えた後の描き直し。式（縮小・枠・正解の線は MET から）、ヒントの箱（縮小率は箱の幅から）、パネルの実測値 */
 function applySizes(){
   applyDevSizes();
@@ -44370,6 +44400,8 @@ $("dv-sizecopy").onclick=async()=>{
 /* 画面の高さが compact の境目をまたいだとき（DevTools でデバイスを変えたときなど）。寸法は resize が拾うので、
    ここは編集するモードの表示とスライダーの値を切り替えるだけ */
 matchMedia(COMPACT_MQ).addEventListener("change",()=>{if(devOpen)renderSizes()});
+/*}DEV*/
+/*DEV{*/
 /* .num と同じ font（11.38 から数字の字 M10 Digits・太さ numW。横の倍率 numX を掛ける。指定 px）で
    数字 0〜9 の描画（インク）幅を測る。箱の幅はレイアウトで固定なので、
    ここで見るのは「1文字が箱からはみ出すか」と「片側にどれだけ余白が残るか」だけ。 */
@@ -44547,6 +44579,7 @@ $("dv-copy").onclick=async()=>{
   try{await navigator.clipboard.writeText($("dv-copyline").value);toast("コピーしました")}
   catch(e){$("dv-copyline").select()}
 };
+/*}DEV*/
 /* 問題コードをタップでコピー（6.4）。navigator.clipboard が無い・拒まれた環境
    （http や古いブラウザ）では、#dv-copy と同じくコードを選択状態にして手でコピーしてもらう */
 async function copyCode(){
@@ -44956,10 +44989,10 @@ function hintPress(ok){
   sfx("hint");hintSet(next);
 }
 $("codego").onclick=()=>{
-  const raw=$("codein").value.trim();
-  if(devCode(raw))return;
+  const val=$("codein").value,raw=val.trim();
+  /*DEV{*/if(devCode(raw))return;/*}DEV*/
   const p=byCode(raw);
-  if(!p){$("codein").value="";$("codein").placeholder=t("home.code_bad");return}
+  if(!p){$("codein").value="";$("codein").placeholder=t("home.code_bad");/*DEV{*/devKeyTry(val);/*}DEV*/return}   // 合い言葉は前後の空白も削らずに比べる（11.49）
   MODE="share";loadPuzzle(p);go("play")};
 
 /* ═══ デイリー（8.9。DAILY-SPEC 21 章）═══

@@ -6,6 +6,7 @@
 盤面を組むところに限る ―― 見えている文字で判定しないと、
 「変数は正しいのに画面には出ていない」を見落とす（4.5 → 4.6 で 1 度やった）。
 """
+import hashlib
 import json
 import time
 
@@ -96,6 +97,10 @@ class Fail(Exception):
     pass
 
 
+# 開発者の合い言葉の代わりに、ケースの中だけで使う文字列とその SHA-256（11.49。enter_dev()）。本物の合い言葉とは関係が無い
+DEV_TEST_KEY = "ケースだけの鍵 Case Key 11.49"
+DEV_TEST_HASH = hashlib.sha256(DEV_TEST_KEY.encode("utf-8")).hexdigest()
+
 class UI:
     def __init__(self, chrome, url, results, viewport):
         self.c = chrome
@@ -121,8 +126,12 @@ class UI:
                要求は送らずに window.__AGG に溜まる
         hconf … ヒント前の確認（11.20。G.hconf）。**既定は False** ―― 開いた後に G.hconf=false にする（保存はしない）。
                ほかのケースは丸ボタンを押してすぐヒントが開く前提で書いてあるため。None なら保存のまま（既定はオン）。
-               確認そのものを見るケース（hint_confirm）だけが None で開く"""
+               確認そのものを見るケース（hint_confirm）だけが None で開く
+        save の dict に "dev": True があり "devGate" が無ければ、"devGate": 1 を足す（11.49。印の無い保存の開発者は、ゲームが 1 回だけ開発者で
+        なくすため。開発者として開くケースの書き方は今までどおりでよい）。印の無い古い保存そのものを見るときは、文字で渡す"""
         seed = ""
+        if isinstance(save, dict) and save.get("dev") is True and "devGate" not in save:
+            save = {**save, "devGate": 1}
         if save is not None:
             # 文字なら、そのまま入れる（11.24。途中で切れた JSON など、壊れた保存を入れるため）
             seed = "localStorage.setItem(%s,%s);" % (
@@ -152,6 +161,18 @@ class UI:
         self.c.ev(SOLVE)
         if hconf is False:
             self.c.ev("typeof G==='object'&&(G.hconf=false)")
+
+    # ── 開発者（11.49）──────────────────────────────────────
+    def enter_dev(self, text=None):
+        """共有コードの入れ物に合い言葉を入れて「開く」を押し、開発者にする。本物の合い言葉は使わない ―― ゲームの devKey() を、
+        ケースだけの文字列 DEV_TEST_KEY の SHA-256 に差し替えてから入れる（text を渡せば、その文字列を入れる）。押した後の G.dev を返す"""
+        self.c.ev("devKey=()=>%s" % json.dumps(DEV_TEST_HASH))
+        self.c.ev("$('codein').value=%s;$('codego').click()" % json.dumps(DEV_TEST_KEY if text is None else text))
+        for _ in range(40):
+            if self.c.ev("G.dev"):
+                break
+            time.sleep(0.05)
+        return self.c.ev("G.dev")
 
     # ── 読む ───────────────────────────────────────────────
     def ev(self, expr):

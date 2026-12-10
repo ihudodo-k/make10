@@ -8,11 +8,21 @@
   もう一度で exitApp。ギブアップの確認と開発者パネルは閉じるだけ
 - Capacitor の偽物が isNativePlatform で偽を返す（Web で Capacitor の JS だけを読んだとき）なら、アプリとみなさない
 - 土台の設定（app/）: 縦向き固定・textZoom 100・振動の権限・WebView の中の名前 app.make10.app・状態バーの色・鍵を Git に入れない
+- 開発者を外した組み立て（11.49。`python make10.py app --out 一時フォルダー`）: 印の所が外れ、HAS_DEV が false・開発者パネルと入る道と
+  数字の太さの字（digits-wght）が無い・印の外に開発者の文が残らない。その組み立てを配って開き、JS エラー無しでホーム・問題を解く・
+  ヒント・設定・遊び方・統計・本編の中のデイリー・戻るボタン（Capacitor の偽物）が動く・保存の dev が真でも開発者にならず、
+  開発者の値も効かない・合い言葉の道も SKIP100 も無い（ふつうの「コードが違います」）・設定に開発者パネルの入口が無い
 実機の動き（本物の戻るボタン・状態バー・終了）は人が確かめる（app/README.md）
 """
 import json
 import os
+import shutil
+import subprocess
+import sys
+import tempfile
 import time
+
+from uiharness import cdp, ui as uilib
 
 NAME = "アプリの中かの判定と戻るボタン"
 
@@ -21,6 +31,9 @@ FAKE = ("window.__capL=[];window.__exit=0;window.Capacitor={isNativePlatform:()=
         "Plugins:{App:{addListener:(n,f)=>{window.__capL.push([n,f]);return Promise.resolve({remove(){}})},exitApp:()=>{window.__exit++}}}};")
 BACK = "window.__capL.find(x=>x[0]==='backButton')[1]()"
 STATE = "[SCR,hcOpen(),$('gubox').classList.contains('show'),devOpen,window.__exit]"
+
+
+APP_PORT = 8797   # 開発者を外した組み立てを配る（verify_ui.py の 8790 とは別）
 
 
 def read(rel):
@@ -104,3 +117,89 @@ def run(ui):
               sty.count(">#121213<")], [True, True, True, 2])
     ui.check("土台: www/（生成物）と署名の鍵（*.jks・*.keystore・keystore.properties）を Git に入れない",
              [x in ign.split() for x in ("app/www/", "*.jks", "*.keystore", "keystore.properties")], [True] * 4)
+
+    stripped(ui)
+
+
+def stripped(ui):
+    """開発者を外した組み立て（11.49）"""
+    tmp = tempfile.mkdtemp(prefix="make10-app-")
+    srv = None
+    try:
+        r = subprocess.run([sys.executable, "-E", "make10.py", "app", "--out", tmp], cwd=ROOT, capture_output=True)
+        out = r.stdout.decode("cp932", "replace")
+        ui.check("外した組み立て: python make10.py app --out が通り、開発者の所を 10 か所外す", [r.returncode, "10 か所外した" in out], [0, True])
+        html = open(os.path.join(tmp, "index.html"), encoding="utf-8").read()
+        src = read("docs/index.html")
+        ui.check("外した組み立て: 印が残らない・HAS_DEV は false・開発者パネル・入口・合い言葉の道・SKIP100・寸法のスライダーの手当てが無い",
+                 [[m for m in ("/*DEV{*/", "/*}DEV*/", "<!--DEV{-->", "<!--}DEV-->") if m in html],
+                  html.count("const HAS_DEV=false;"), "const HAS_DEV=true;" in html,
+                  [w for w in ('id="devpanel"', 'id="dv-open', 'id="dv-', "devKey", "devOn(", "SKIP100", "renderDevPanel", "#devpanel{") if w in html]],
+                 [[], 1, False, []])
+        ui.check("外した組み立て: Web のページ（docs/）には印と HAS_DEV=true があり、外した組み立ては元より小さい",
+                 [src.count("/*DEV{*/") + src.count("<!--DEV{-->"), "const HAS_DEV=true;" in src, len(html) < len(src)], [10, True, True])
+        ui.check("外した組み立て: 写すのは 7 つ（数字の太さを動かすときだけの digits-wght.woff2 は写さない）",
+                 sorted(os.path.relpath(os.path.join(d, f), tmp).replace(os.sep, "/") for d, _, fs in os.walk(tmp) for f in fs),
+                 sorted(["index.html", "fonts/oxanium/digits.woff2", "fonts/oxanium/OFL.txt", "fonts/zenkaku/OFL.txt",
+                         "fonts/zenkaku/zk-400.woff2", "fonts/zenkaku/zk-500.woff2", "fonts/zenkaku/zk-700.woff2"]))
+        srv = cdp.serve(tmp, APP_PORT)
+        a = uilib.UI(ui.c, "http://127.0.0.1:%d/index.html" % APP_PORT, ui.results, ui.viewport)
+        a.case = ui.case
+        a.open({"ci": 3, "cleared": 120, "dev": True, "devGate": 1, "devVars": {"tenScale": 7, "dur": 999}})
+        ui.check("外した組み立て: 保存の dev が真でも開発者にならない・開発者の値は効かない・パネルも入口も無い・版は同じ",
+                 a.ev("[HAS_DEV,G.dev,G.devVars.tenScale,getComputedStyle(document.documentElement).getPropertyValue('--tenScale').trim(),"
+                      "!!document.getElementById('devpanel'),!!document.getElementById('dv-open-row'),APP_VERSION]"),
+                 [False, False, 7, "3.5", False, False, ui.ev("APP_VERSION")])
+        a.ev("devKey=()=>%s" % json.dumps(uilib.DEV_TEST_HASH))
+        got = []
+        for w in (uilib.DEV_TEST_KEY, "skip100"):
+            a.ev("go('home');$('codein').placeholder=t('home.code_placeholder');$('codein').value=%s;$('codego').click()" % json.dumps(w))
+            time.sleep(0.3)
+            got.append(a.ev("[G.dev,G.ci,$('codein').placeholder===t('home.code_bad')]"))
+        ui.check("外した組み立て: 合い言葉の道も SKIP100 も無い（ふつうの「コードが違います」・進みは変わらない）",
+                 got, [[False, 3, True], [False, 3, True]])
+        for _ in range(9):
+            a.ev("document.querySelector('#home .title').click()")
+        ui.check("外した組み立て: 題を押しても開発者にならない", a.ev("G.dev"), False)
+        a.ev("go('home');start('course')")
+        time.sleep(0.3)
+        a.click("hint")
+        lv = a.ev("hintLv")
+        a.solve()
+        ui.check("外した組み立て: クラシックの問題を開き、ヒントを開いて、解ける（1 問進む）",
+                 [lv, a.ev("solved"), a.ev("G.cleared")], [1, True, 121])
+        seen = []
+        for scr in ("settings", "help", "stats"):
+            a.ev("go(%s)" % json.dumps(scr))
+            time.sleep(0.15)
+            seen.append(a.ev("SCR"))
+        ui.check("外した組み立て: 設定・遊び方・統計が開く", seen, ["settings", "help", "stats"])
+        a.ev("go('home');dlyOpen()")
+        time.sleep(0.3)
+        ui.check("外した組み立て: 本編の中のデイリーが開く", a.ev("[SCR,MODE]"), ["play", "daily"])
+        a.ev("go('home')")
+        a.check_no_errors("外した組み立て: JS エラー 0（Web）")
+        sid = ui.c.on_new_document(FAKE % "true")
+        try:
+            a.open({"ci": 3, "cleared": 3}, hconf=None)
+            a.ev("go('home');start('course')")
+            a.click("hint")
+            time.sleep(0.2)
+            seq = [a.ev("[SCR,hcOpen()]")]
+            for _ in range(2):
+                a.ev(BACK)
+                time.sleep(0.1)
+                seq.append(a.ev("[SCR,hcOpen()]"))
+            a.ev("$('toast')&&$('toast').classList.remove('show')")
+            a.ev(BACK)
+            a.ev(BACK)
+            ui.check("外した組み立て（アプリ）: 戻るボタンでヒントの確認を閉じる → ホーム → 2 回で終了",
+                     [seq, a.ev("window.__exit")], [[["play", True], ["play", False], ["home", False]], 1])
+            a.check_no_errors("外した組み立て（アプリ）: JS エラー 0")
+        finally:
+            ui.c.remove_on_new_document(sid)
+    finally:
+        if srv:
+            srv.shutdown()
+            srv.server_close()
+        shutil.rmtree(tmp, ignore_errors=True)

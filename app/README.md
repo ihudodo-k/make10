@@ -9,7 +9,7 @@
 |---|---|
 | `package.json`・`package-lock.json` | Capacitor 8.3.8（`@capacitor/core`・`@capacitor/android`・`@capacitor/cli`）と App の部品 8.1.2（戻るボタンと終了）。版は固定 |
 | `capacitor.config.json` | アプリの ID `app.make10`（**Play ストアに出した後は変えられない**。変えるなら最初の upload の前に）・名前 `Make10`・中身の場所 `www`・WebView の中の名前 `https://app.make10.app`（サーバーが受け付ける Origin。APP-PLAN 3 章）・状態バーの字は明るい（`SystemBars` の `DARK`） |
-| `www/` | **Git に入れない**（生成物）。`python make10.py app` が `docs/index.html` と `docs/fonts/` の字から作る |
+| `www/` | **Git に入れない**（生成物）。`python make10.py app` が `docs/index.html` と `docs/fonts/` の字から作る。**11.49 から、開発者モードと開発者パネルを外して作る**（ストアに出すため。`docs/index.html` の DEV の印の所を外し、`HAS_DEV` を false に。GAME-SPEC 4-5）。実機で開発者パネルを使える試しの組み立ては、まだ作れない（作るかは相談中） |
 | `android/` | `npx cap add android` が作った Android Studio のプロジェクト。手で直したのは 3 か所: `AndroidManifest.xml`（縦向き固定 `screenOrientation="portrait"`・振動の権限 `VIBRATE`）・`MainActivity.java`（端末の文字の大きさを効かせない `textZoom` 100）・`res/values/styles.xml`（状態バーと下のバーの色 `#121213`） |
 
 Capacitor 9 は Node 24 以上が要る（このパソコンは Node 22）ので、Node 22 で動く 8 にした。

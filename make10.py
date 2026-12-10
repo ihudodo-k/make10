@@ -4342,19 +4342,53 @@ APP_WWW = "app/www"
 APP_FILES = (   # docs/ の中の場所（www/ の中でも同じ場所）
     "index.html",
     "fonts/oxanium/digits.woff2",
-    "fonts/oxanium/digits-wght.woff2",
     "fonts/oxanium/OFL.txt",
     "fonts/zenkaku/zk-400.woff2",
     "fonts/zenkaku/zk-500.woff2",
     "fonts/zenkaku/zk-700.woff2",
     "fonts/zenkaku/OFL.txt",
 )
+# 11.49: ストアに出すアプリには、開発者モードと開発者パネルを入れない（GAME-SPEC 4-5・APP-PLAN 6 章）。
+# docs/index.html の中で、この印で囲んだ所（開発者パネルの HTML・CSS・JS と、開発者に入る道）を外し、
+# const HAS_DEV=true; を false にする。数字の太さを動かすときだけ読む fonts/oxanium/digits-wght.woff2 も写さない（開発者だけが使う）
+APP_DEV_MARKS = (("/*DEV{*/", "/*}DEV*/"), ("<!--DEV{-->", "<!--}DEV-->"))
+APP_HAS_DEV = ("const HAS_DEV=true;", "const HAS_DEV=false;")
+
+
+def app_strip_dev(html):
+    """開発者の印の所を外した index.html と、外した所の数。印が組になっていない・入れ子なら止める"""
+    n = 0
+    for a, b in APP_DEV_MARKS:
+        if html.count(a) != html.count(b):
+            sys.exit("開発者の印の数が合わない: %s %d・%s %d" % (a, html.count(a), b, html.count(b)))
+        out, pos = [], 0
+        while True:
+            i = html.find(a, pos)
+            if i < 0:
+                break
+            j = html.find(b, i + len(a))
+            if j < 0 or html.find(a, i + len(a), j) >= 0:
+                sys.exit("開発者の印が閉じていない・入れ子になっている（%d 文字目）" % i)
+            out.append(html[pos:i])
+            pos = j + len(b)
+            n += 1
+        out.append(html[pos:])
+        html = "".join(out)
+        if b in html:
+            sys.exit("開発者の閉じの印が余っている: %s" % b)
+    if html.count(APP_HAS_DEV[0]) != 1:
+        sys.exit("%s が 1 つでない" % APP_HAS_DEV[0])
+    html = html.replace(*APP_HAS_DEV)
+    for left in ('id="devpanel"', 'id="dv-open"', "devKeyTry", "function devOn", "SKIP100"):
+        if left in html:
+            sys.exit("開発者の印の外に残っている: %s" % left)
+    return html, n
 
 
 def _cmd_app(args):
     import shutil
     root = pathlib.Path(__file__).resolve().parent
-    www = root / APP_WWW
+    www = pathlib.Path(args.out).resolve() if args.out else root / APP_WWW
     if not (root / "app" / "capacitor.config.json").exists():
         sys.exit("app/capacitor.config.json が無い（Capacitor の土台が無い）")
     if www.exists():
@@ -4364,15 +4398,21 @@ def _cmd_app(args):
         src = root / "docs" / rel
         dst = www / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
-        if hashlib.sha256(src.read_bytes()).digest() != hashlib.sha256(dst.read_bytes()).digest():
-            sys.exit("写したものが元と違う: %s" % rel)
+        if rel == "index.html":
+            html, n = app_strip_dev(src.read_text(encoding="utf-8"))
+            dst.write_bytes(html.encode("utf-8"))
+            print("  開発者の所を %d か所外した（HAS_DEV=false）" % n)
+        else:
+            shutil.copyfile(src, dst)
+            if hashlib.sha256(src.read_bytes()).digest() != hashlib.sha256(dst.read_bytes()).digest():
+                sys.exit("写したものが元と違う: %s" % rel)
         size = dst.stat().st_size
         total += size
         print("  %-34s %s バイト" % (rel, format(size, ",")))
     ver = re.search(r'const APP_VERSION="([^"]+)"', (www / "index.html").read_text(encoding="utf-8"))
-    print("  %d 個・合わせて %s バイトを %s に写した（APP_VERSION %s）" % (len(APP_FILES), format(total, ","), APP_WWW, ver.group(1) if ver else "?"))
-    print("  次は app/ の中で npx.cmd cap sync android")
+    print("  %d 個・合わせて %s バイトを %s に写した（APP_VERSION %s）" % (len(APP_FILES), format(total, ","), www, ver.group(1) if ver else "?"))
+    if not args.out:
+        print("  次は app/ の中で npx.cmd cap sync android")
 
 
 def main(argv=None):
@@ -4443,7 +4483,8 @@ def main(argv=None):
                    help="書かずに、今のファイルに足りない字が無いかだけを見る (足りなければ終了コード 1)")
     f.set_defaults(func=_cmd_fonts)
 
-    w = sub.add_parser("app", help="アプリ (Capacitor) の中身 app/www/ を docs/index.html と字のファイルから作る (11.48)")
+    w = sub.add_parser("app", help="アプリ (Capacitor) の中身 app/www/ を docs/index.html と字のファイルから作る (11.48)。開発者の所は外す (11.49)")
+    w.add_argument("--out", help="app/www/ の代わりに書く場所（ケース app が試しに作るため）")
     w.set_defaults(func=_cmd_app)
 
     args = ap.parse_args(argv)

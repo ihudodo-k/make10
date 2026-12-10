@@ -288,9 +288,9 @@ def home_layout(ui):
     ui.ev("toast(t('toast.reset'))")
     ui.check("ホーム: ほかのトーストは 1 行のまま（lines が外れる）",
              ui.ev("[$('toast').classList.contains('lines'),getComputedStyle($('toast')).whiteSpace]"), [False, "nowrap"])
-    # 開発者モードの解放は変えない: 合言葉で解放すると、押せば挑戦が始まり、ロックのトーストは出ない
+    # 開発者モードの解放は変えない: 合い言葉で解放すると、押せば挑戦が始まり、ロックのトーストは出ない（11.49 から、合い言葉はケースだけの文字列。ui.enter_dev()）
     ui.open({"ci": 0, "cleared": 5})
-    ui.ev("devCode('MAKE10DEV')")
+    ui.enter_dev()
     ui.click("m-chal")
     ui.check("ホーム: 開発者モードで解放した挑戦は押すと始まり、ロックのトーストを出さない",
              [ui.ev("SCR"), ui.ev("MODE"), [m for m in ui.toasts() if "解放" in m]], ["play", "chal", []])
