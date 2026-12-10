@@ -25,7 +25,7 @@ curExprScale MIN_SCALE applyScale scaleFor fit zoneCalc devSnap layoutZones clos
 captureCloseSet showZones hideZones DEV_CATCH DEV_SWAP buzz lastHot ghost gmove startDrag nearest nearZone
 nearSwap tgt onMove onUp clearAll GHOST_LIFT inkCtx dragBox measureDrag offRow DEV_DEFAULT btnOf btnOff HINT_ROW HINT_GLYPH HINT_TEXT hintExprW
 hintExprScale SHARE_BTN NEXT_BTN pretty ICON_HCLOSE ICON_SHARE toastT dropFacRun pressedBtn pressOff
-numFace numGlyphs RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_BASE sfxKey SFX_TUNE SFX_BRIGHT_MAX sfxOut SFX_VOL_MAX SFX_LIM sfxLim sfxLimiter sfxUserVol sfxTune sfxCtx winFx sfxInit sfxVis sfxVoice sfxPlay sfx SW_ENGAGE swipeRange clearPress useHint pressHint tenCtx tenGlyph tenGlyphInk tenInk tenPlace helpMore""".split()
+NUM_FILE numFace numGlyphs RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_BASE sfxKey SFX_TUNE SFX_BRIGHT_MAX sfxOut SFX_VOL_MAX SFX_LIM sfxLim sfxLimiter sfxUserVol sfxTune sfxCtx winFx sfxInit sfxVis sfxVoice sfxPlay sfx SW_ENGAGE swipeRange clearPress useHint pressHint tenCtx tenGlyph tenGlyphInk tenInk tenPlace helpMore""".split()
 REQUIRED_JS_ANON = [
     '@document.body.appendChild(ghost);',
     '@$("tray").addEventListener("pointerdown",e=>{',
@@ -83,7 +83,9 @@ REQUIRED_CSS = [
     ".sub", ".sub.warn", ".field",
     ".exprwrap", ".expr", ".num",
     # 11.38・D1.29: 数字の字（Oxanium）。@font-face は場所だけが違うので CSS_EXCLUDE に入れ、下で場所をそろえて照合する
-    "html .num,html .eq.hit,html .dnum,html .deq", "html.numsc .ng",
+    # 11.40・D1.30: ページの数字の全部が M10 Digits（body の font-family の先頭）。開発者の太さ（numvar）・倍率（numsc）・外すもの（共有コード・移行のコード・入力欄）
+    "html.numvar .num,html.numvar .eq.hit,html.numvar .dnum,html.numvar .deq", "html.numsc .ng",
+    "html #pcodev,html #mv-code,html #codein,html #mv-in,html input,html textarea",
     ".ruleline", ".ruleline.on", "@keyframes ruledraw", "@keyframes rulefade", ".tok", ".tok.op", ".tok.fac",
     ".tok.lp,.tok.rp", ".tok.lone", ".tok.dead", ".tok.lift", ".tok.swap", "@keyframes glow", ".tok.shine",
     ".zone", ".zone.snap", ".zone.live", ".zone.hot", ".tray", ".chip", ".chip:active", ".chip.sel",
@@ -275,7 +277,7 @@ def run(ui):
                      "#aggbox.tight.pend .ap", MEDIA + "#statlist .stat",
                      MEDIA + "#statlist .stat .sv b,#statlist .stat .sv .none",
                      # D0.13（設定）
-                     "#dsetbody", "#dmid",
+                     "#dsetbody", "#dmid", "#dmid.tight",
                      # D0.16（遊び方の見本の盤。.hd1 .dn3 は、止まっている形と動きの 2 つ）
                      ".hfig", ".hstep", "#dhelpbody .hfig .hcap", ".hdemo", ".dexpr", ".dnum", ".dtok", ".dtok.op",
                      ".dtok.par", ".dslot", ".dslot>*", ".dzone", ".dhot", ".dtray", ".dchip", ".dghost", ".deq",

@@ -34,10 +34,11 @@ SEEN = ("(function(){const b=$('hintbox');if(!b.classList.contains('show'))retur
         "return [b.querySelector('.hlv').textContent,b.querySelector('.hbin').textContent,"
         "s?s.textContent:'']})()")
 
-# 式の文字ごとの幅（1em = 1000。Zen Kaku Gothic New・700）。ゲームの HINT_GLYPH とは別に持つ
-# ―― 縮小率の期待値を、ゲームの関数を呼ばずに組むため（値は 7.1 の実測）
-GLYPH = {"0": 502, "1": 409, "2": 449, "3": 482, "4": 494, "5": 470, "6": 496, "7": 416,
-         "8": 508, "9": 479, "+": 851, "−": 851, "×": 851, "÷": 851, "^": 542, "!": 293,
+# 式の文字ごとの幅（1em = 1000）。ゲームの HINT_GLYPH とは別に持つ
+# ―― 縮小率の期待値を、ゲームの関数を呼ばずに組むため（記号は 7.1 の実測。Zen Kaku Gothic New・700）。
+# 数字は 11.40 から数字の字 M10 Digits（docs/fonts/oxanium/digits.woff2）の送り幅 514（0〜9 で同じ。フォントのファイルの hmtx）
+GLYPH = {"0": 514, "1": 514, "2": 514, "3": 514, "4": 514, "5": 514, "6": 514, "7": 514,
+         "8": 514, "9": 514, "+": 851, "−": 851, "×": 851, "÷": 851, "^": 542, "!": 293,
          "(": 378, ")": 378, " ": 280}
 
 
@@ -321,7 +322,8 @@ def run(ui):
     LL = [sols.pretty(s) for s in lists[longp]]
     # 最後の 6 は縮めるときに式の左右に残す余白 HINT_TEXT.slack（7.2 で 0.5 → 6。仕様の値を直に書く）
     SLACK = 6
-    avail = ui.ev("Math.min(innerWidth,430)") - 24 - 6 - 3 * 32 - 4 * 2 - 23.83 - 50 - SLACK
+    # 段階表示「k / 3」の幅 24.53px（11.40 から数字の字。11.39 までは 23.83）
+    avail = ui.ev("Math.min(innerWidth,430)") - 24 - 6 - 3 * 32 - 4 * 2 - 24.53 - 50 - SLACK
     want = [min(100.0, math.floor(max(0.5, avail / width(s)) * 1000) / 10) for s in LL]
     load(ui, *longp)
     open3(ui)
@@ -359,8 +361,8 @@ def run(ui):
         "const h=hi.getBoundingClientRect().height;if(Math.abs(h-20)>0.01)bad.push([k/10,h])}"
         "c.style.fontSize=keep;return bad.length})()"), 0)
     if ui.viewport == "compact":
-        ui.check("幅 360px では、この問題に縮む行がある（いちばん小さい率は 80.7%）",
-                 [nshr > 0, min(got)], [True, 80.7])
+        ui.check("幅 360px では、この問題に縮む行がある（いちばん小さい率は 79.5%。11.39 までの字では 80.7%）",
+                 [nshr > 0, min(got)], [True, 79.5])
         # 率は 0.1% 刻みの切り捨てなので、余白は 6px ちょうどから +0.2px ほどまで（7.1 は 0.5px〜）
         ui.check("縮めた行は、式の左右に合わせて 6px 以上の余白が残る（6.0〜6.3px）",
                  [x for x in gaps if not (SLACK - 0.01 <= x <= SLACK + 0.3)], [])

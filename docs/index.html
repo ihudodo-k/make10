@@ -57,8 +57,8 @@ html,body{margin:0;height:100%;overflow:hidden}
 /* 背景は単色（7.3。7.2 まではグラデーション＋三角の模様）。余白を主役にするため */
 body{background:var(--ink);
  color:var(--paper);
- /* 数字・記号・日本語すべて Zen Kaku Gothic New。縦に細い直線的な書体 */
- font-family:"Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif;
+ /* 数字（0〜9）は "M10 Digits"（Oxanium。11.40）、記号・日本語・英字は Zen Kaku Gothic New。縦に細い直線的な書体 */
+ font-family:"M10 Digits","Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif;
  font-weight:500;display:flex;justify-content:center;overscroll-behavior:none;touch-action:manipulation}
 /* 三角の模様。普段は見えない（opacity:0）。正解の演出（winFx() が .flash を付ける。11.14 から段階によらず、設定の「正解の演出」がオンなら）の
    0.85 秒だけ、浮かんで消える（7.3）。7.2 までは常に薄く見えていて、演出のときに明るさを
@@ -413,15 +413,21 @@ body.rings #hint::before{border-color:var(--ring)}
 .num{width:var(--numW);height:var(--tokH);flex:0 0 auto;background:none;color:var(--paper);
  display:flex;align-items:center;justify-content:center;font-size:var(--numF);font-weight:700;
  font-variant-numeric:tabular-nums;margin:0 var(--numMx)}
-/* 数字の字（11.38・D1.29。ユーザーが決めた）。式の数字 .num・正解の「10」（.eq.hit）・遊び方の見本の盤の数字と 10（.dnum・.deq）だけを Oxanium にする。
-   字は docs/fonts/oxanium/digits.woff2（google/fonts の Oxanium を数字 0〜9 だけにした可変フォント。太さ 200〜800。SIL OFL 1.1。ライセンスの文は同じ所の OFL.txt。
-   元の字の名前を避けた中立の名前）。太さ・横・縦の倍率は DEV_DEFAULT の numW・numX・numY で、numFace() が --nfW・--nfX・--nfY に入れる。
-   横・縦は字だけを包んだ .ng（numGlyphs()）を transform で伸ばすので、数字の箱・式の並び・吸着・外す判定は字によらない。
-   字の読み込みが遅れた・読めなかったときは今の字（Zen Kaku Gothic New）で出す（font-display:swap）。届いたら numFace() が 10 の位置を決め直す。
-   演算子・括弧・トレイ・ほかの文字は今のまま。@font-face の場所だけは本編と Web で違う（Web は ../fonts/。照合は sync が場所をそろえて見る） */
-@font-face{font-family:"M10 Digits";src:url(fonts/oxanium/digits.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+30-39}
-html .num,html .eq.hit,html .dnum,html .deq{font-family:"M10 Digits","Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif;font-weight:var(--nfW)}
+/* 数字の字（11.38・D1.29 で決め、11.40・D1.30 でページの数字の全部に）。ページの font-family の先頭が数字だけの字 "M10 Digits"（unicode-range が 0〜9 だけなので、
+   ほかの文字は次の Zen Kaku Gothic New で出る）。字は docs/fonts/oxanium/digits.woff2: Oxanium（SIL OFL 1.1。ライセンスの文は同じ所の OFL.txt）の可変フォントの
+   太さ 480 の固定の形を取り出し、字の形と送り幅を横 0.89 倍にした数字 0〜9 だけのもの（送り幅は 0〜9 で同じ 514/1000em なので、数が変わっても横に揺れない）。
+   太さ・横の倍率はファイルに入っているので、どの太さの文でも同じ形（font-weight を 100〜900 と書くので、太字の文でも線を描き足さない。
+   太さ 400 と 700 の文で字の形が同じことは測って確かめた）。
+   外すもの（今の字に戻す）: 問題の共有コード #pcodev・データ移行のコード #mv-code（英字と数字が混ざり、字の形がそろわない）・入力欄（input・textarea。
+   本編のコードの入力 #codein と Web の移行のコードの入力 #mv-in は自分の規則で font:inherit なので、名前を書いて勝たせる）。
+   式の数字と正解の「10」の開発者の横・縦の倍率は、このファイルに対して掛ける（既定 1・1 で包まない）。開発者が太さを 480 から動かしたときだけ、元の可変フォント
+   "M10 Digits W"（digits-wght.woff2。本編の numVarLoad() が読む）にして、横にファイルの 0.89 を掛ける（html.numvar）。
+   字の読み込みが遅れた・読めなかったときは今の字で出す（font-display:swap）。届いたら numFace() が 10 の位置を決め直す。
+   @font-face の場所だけは本編と Web で違う（Web は ../fonts/。照合は sync が場所をそろえて見る） */
+@font-face{font-family:"M10 Digits";src:url(fonts/oxanium/digits.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+30-39}
+html.numvar .num,html.numvar .eq.hit,html.numvar .dnum,html.numvar .deq{font-family:"M10 Digits W","M10 Digits","Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif;font-weight:var(--nfW)}
 html.numsc .ng{display:inline-block;transform:scale(var(--nfX),var(--nfY))}
+html #pcodev,html #mv-code,html #codein,html #mv-in,html input,html textarea{font-family:"Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif}
 /* 正解したとき、式の下に細い線が中央から左右へ引かれ、少し見せて消える（8.4。答えに下線を引く）。数字は動かず、光らない。
    線は式エリア .field の中の .ruleline。幅（式の幅）と上下の位置は ruleLine() が算術で決めて、変数 --ruleW・--ruleY で渡す
    （DOM は測らない）。動かすのは transform と opacity だけ。曲線は、伸びるのが減速（--zoneEase）、消えるのがゆっくり。
@@ -1193,7 +1199,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <h3 class="sec" data-sec="numfont"><span class="mk"></span>数字の字（Oxanium）</h3>
       <div class="dv"><span>数字の太さ（決定 480）</span><b id="dv-numW-v"></b></div>
       <input type="range" id="dv-numW" step="10">
-      <div class="dv"><span>数字の横の倍率（決定 0.89）</span><b id="dv-numX-v"></b></div>
+      <div class="dv"><span>数字の横の倍率（字のファイルの 0.89 に掛ける。既定 1）</span><b id="dv-numX-v"></b></div>
       <input type="range" id="dv-numX" step="0.01">
       <div class="dv"><span>数字の縦の倍率（決定 1）</span><b id="dv-numY-v"></b></div>
       <input type="range" id="dv-numY" step="0.01">
@@ -1254,7 +1260,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.39";
+const APP_VERSION="11.40";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -44124,8 +44130,9 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   // 上限は .top に届かない範囲（DESIGN.md 3-1-6）
   tenScale:3.5,
   // 数字の字（11.38・D1.29。字は Oxanium。ユーザーが開発者パネルで決めた値）: 太さ（numW。200〜800）・横の倍率（numX）・縦の倍率（numY）。
+  // 11.40・D1.30 から、太さ 480・横 0.89 は字のファイルに入っている（NUM_FILE）ので、横・縦はファイルに対して掛ける倍率（既定 1・1）。
   // numFace() が CSS へ渡す。開発者でない人と Web のデイリーはこの既定
-  numW:480,numX:0.89,numY:1,
+  numW:480,numX:1,numY:1,
   // 段階 3 の全解答の見せ方は 7.1 で「2 段」に決めた。6.9 の hintSolMode（ア・イ）と
   // 7.0 の hintSolView（シート／2 段）は消した ―― 古い保存データに残っていても、
   // load() が DEV_DEFAULT に無いキーを捨てるので読まれない
@@ -44158,22 +44165,27 @@ function applyDevVars(){
   DEV_SWAP=dv.swapCatch;
   document.documentElement.style.setProperty("--tenScale",dv.tenScale);
   document.body.classList.toggle("rings",!!dv.btnRing);   // 丸ボタンの輪（色は CSS の --ring）
+  if(dv.numW!==NUM_FILE.w)numVarLoad();   // 太さを動かしたときだけ、元の可変フォントを読む（11.40）
   numFace(dv);                     // 数字の字（11.38）
   tenPlace();                      // 倍率が変わると、10 の位置も変わる（11.10）
   applyDevPos();
 }
+/* 数字の字のファイル docs/fonts/oxanium/digits.woff2 に入れた太さと横の倍率（11.40・D1.30）。開発者の太さ（numW）がこれと違うときだけ、
+   元の可変フォント（"M10 Digits W"）にして、横に x を掛ける（numFace()）。ファイルを作り直したら、ここも直す */
+const NUM_FILE={w:480,x:0.89};
 /* 数字の字（11.38・D1.29）。太さ・横・縦の倍率（DEV_DEFAULT の numW・numX・numY。本編の開発者は devVars）を CSS の --nfW・--nfX・--nfY へ渡し、
    倍率が 1・1 でなければ html に numsc を付けて、数字の字を .ng で包む（numGlyphs()）。字が届いたら（読めなかったときも）10 の位置を決め直す
    （10 の位置は見えている字で決まる。式の縮小・枠は字によらない）。本編は applyDevVars()、Web のデイリーは開いたときに DEV_DEFAULT で呼ぶ */
 function numFace(dv){
-  const r=document.documentElement,sc=dv.numX!==1||dv.numY!==1;
+  const r=document.documentElement,v=dv.numW!==NUM_FILE.w,x=v?dv.numX*NUM_FILE.x:dv.numX,sc=x!==1||dv.numY!==1;
+  r.classList.toggle("numvar",v);
   r.style.setProperty("--nfW",dv.numW);
   r.classList.toggle("numsc",sc);
-  if(sc){r.style.setProperty("--nfX",dv.numX);r.style.setProperty("--nfY",dv.numY)}
+  if(sc){r.style.setProperty("--nfX",x);r.style.setProperty("--nfY",dv.numY)}
   else{r.style.removeProperty("--nfX");r.style.removeProperty("--nfY")}
   numGlyphs();
   const again=()=>{tenGlyph.clear();tenPlace()};   // 届く前の代わりの字で覚えた字の高さを忘れる
-  document.fonts?.load(`${dv.numW} 52px "M10 Digits"`,"0123456789").then(again,again);
+  document.fonts?.load(`52px ${v?'"M10 Digits W"':'"M10 Digits"'}`,"0123456789").then(again,again);
 }
 /* html.numsc のとき、式の数字・正解の「10」・遊び方の見本の盤の数字と 10 の字を .ng で包む（11.36。11.38・D1.29 から全員）。伸ばすのは .ng だけ。
    numsc が無ければ包みを外す。描き直す関数（本編と Web の render()）と numFace() から呼ぶ */
@@ -44185,6 +44197,15 @@ function numGlyphs(){
       const n=document.createElement("span");n.className="ng";n.textContent=e.textContent;e.textContent="";e.appendChild(n)}
     else if(!on&&g)e.textContent=e.textContent;
   }
+}
+/* 開発者が数字の太さを 480（NUM_FILE.w）から動かしたときに使う、元の可変フォント "M10 Digits W"（太さ 200〜800。11.40）。
+   開発者だけが使うので CSS の @font-face には書かず、初めて要るときに読む。届いたら 10 の位置を決め直す */
+let numVarFace=null;
+function numVarLoad(){
+  if(numVarFace||!window.FontFace||!document.fonts)return;
+  numVarFace=new FontFace("M10 Digits W",'url(fonts/oxanium/digits-wght.woff2) format("woff2")',{weight:"200 800",display:"swap",unicodeRange:"U+30-39"});
+  document.fonts.add(numVarFace);
+  numVarFace.load().then(()=>{tenGlyph.clear();tenPlace()},()=>{});
 }
 /* パネルを上側／下側のどちらに付けるか。式を見たいときは下、トレイを見たいときは上 */
 function applyDevPos(){
@@ -44336,11 +44357,12 @@ matchMedia(COMPACT_MQ).addEventListener("change",()=>{if(devOpen)renderSizes()})
 const _mctx=document.createElement("canvas").getContext("2d");
 function digitInk(px){
   const dv=G.dev&&G.devVars||DEV_DEFAULT;
-  _mctx.font=`${dv.numW} ${px}px "M10 Digits","Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif`;
+  const v=dv.numW!==NUM_FILE.w;   // 太さを動かしたときは元の可変フォント（11.40）。横の倍率はファイルの 0.89 を掛ける
+  _mctx.font=`${dv.numW} ${px}px ${v?'"M10 Digits W",':""}"M10 Digits","Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif`;
   const w=[];
   for(let d=0;d<=9;d++){
     const m=_mctx.measureText(""+d);
-    w.push(((m.actualBoundingBoxLeft||0)+(m.actualBoundingBoxRight||0))*dv.numX);
+    w.push(((m.actualBoundingBoxLeft||0)+(m.actualBoundingBoxRight||0))*(v?dv.numX*NUM_FILE.x:dv.numX));
   }
   return w;
 }
@@ -44613,6 +44635,21 @@ function renderStats(){
     const v=st.band[b]||0;
     return `<div style="margin:9px 0"><div class="row small"><span>${label}</span><b>${v}</b></div>
       <div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`}).join("");
+  statFit();
+}
+/* 統計の数字（.stat .sv の b）が項目の幅に収まらないときだけ、その項目の数字の字を収まる大きさまで小さくする（11.40。
+   英語の「1000 / 1000 puzzles」が 390px より狭い画面で、単位が項目の外へ出ていた。数字の字（Oxanium）は今の字より少し広い）。
+   収まる項目は CSS の大きさのまま。統計を描いたときと、画面の大きさが変わったときに呼ぶ */
+function statFit(){
+  for(const s of document.querySelectorAll("#statlist .stat")){
+    const v=s.querySelector(".sv"),b=v&&v.querySelector("b");
+    if(!b)continue;
+    b.style.fontSize="";
+    const over=v.scrollWidth-s.clientWidth;
+    if(over<=0.5)continue;
+    const f=parseFloat(getComputedStyle(b).fontSize),w=b.getBoundingClientRect().width;
+    b.style.fontSize=Math.floor(f*Math.max(0.5,(w-over)/w)*2)/2+"px";
+  }
 }
 $("m-course").onclick=()=>start("course");
 $("m-free").onclick=()=>start("free");
@@ -44715,7 +44752,8 @@ const HINT_ROW={btnW:32,btnH:48,gap:2,icW:20,digitW:6.25,font:12.5,padX:2,border
    （12.5px で 0 = 6.275px、× = 10.6375px …）。全 109,601 種類の式で、足し算の幅と実測の幅の
    差は 0.013px 以内（7.1 の実測）。式に出るのは数字・演算子・括弧・空白だけ。
    lv = 段階表示「3 / 3」の幅（11.5px。px）、label = 「解答例：」の幅（全角 4 文字 = 4em）*/
-const HINT_GLYPH={"0":502,"1":409,"2":449,"3":482,"4":494,"5":470,"6":496,"7":416,"8":508,"9":479,
+/* 11.40・D1.30 から、数字 0〜9 は数字の字 "M10 Digits"（Oxanium を横 0.89 倍にしたもの）の送り幅 514（0〜9 で同じ）。記号・括弧・空白は Zen Kaku Gothic New・太さ 700 のまま */
+const HINT_GLYPH={"0":514,"1":514,"2":514,"3":514,"4":514,"5":514,"6":514,"7":514,"8":514,"9":514,
   "+":851,"−":851,"×":851,"÷":851,"^":542,"!":293,"(":378,")":378," ":280};
 /* slack = 縮めるときに式の左右に残す余白の合計（px。7.2 で 0.5 → 6）。0.5 のときは、縮めた行で
    「3 / 3」「解答例：式」「›」の間が間隔の 2px だけになり詰まって見えた。6 にすると片側 3px
@@ -44723,7 +44761,7 @@ const HINT_GLYPH={"0":502,"1":409,"2":449,"3":482,"4":494,"5":470,"6":496,"7":41
 /* labelEm = 段階 3 のラベルの文字の幅（em）、labelGap = ラベルと式の間の空き（px。CSS の --hintLabelGap）。
    どちらも言語ごと（7.7）。日本語「解答例：」は全角 4 文字で、空きは「：」が持つ。英語「Solution」は
    実測 45.04px（3.603em）で、空きは 6px（「：」の右の空き 4.5〜5px が目安） */
-const HINT_TEXT={lv:23.83,labelEm:{ja:4,en:3.61,es:3.71,"pt-BR":3.45,de:3.17,fr:3.61},labelGap:{ja:0,en:6,es:6,"pt-BR":6,de:6,fr:6},slack:6};
+const HINT_TEXT={lv:24.53,labelEm:{ja:4,en:3.61,es:3.71,"pt-BR":3.45,de:3.17,fr:3.61},labelGap:{ja:0,en:6,es:6,"pt-BR":6,de:6,fr:6},slack:6};
 /* 式（pretty() 済みの文字列）の幅。HINT_ROW.font のときの px */
 function hintExprW(s){
   let w=0;
@@ -45505,7 +45543,7 @@ function dlyAggResend(){
   if(marked)saveDaily();
   if(PUZZLE&&dayRecord()&&dayRecord().sent)dlyAggRead(PUZZLE.no);
 }
-window.addEventListener("resize",()=>{if(SCR==="play"&&dlyOn()&&dayRecord())dlyLayout()});
+window.addEventListener("resize",()=>{if(SCR==="play"&&dlyOn()&&dayRecord())dlyLayout();if(SCR==="stats")statFit()});
 
 load();try{lastSavedRaw=localStorage.getItem(SAVE_KEY)}catch(e){}applyLang();applyTheme();applyDevSizes();applyDevVars();tapMode=G.tap;
 // 絵柄は 1 定義から流し込む（4.5）。役割が固定になったので差し替えは起きない（5.1）

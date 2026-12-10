@@ -13,7 +13,7 @@
 - 古い保存データ（devVars の tenYN / tenYC・前の既定の倍率 1.8・2.8）で壊れない。どちらも 3.5 にする。開発者パネルに上下のスライダーが無い
 - 開発者パネルの倍率のスライダーは 1〜4（11.15。4 より上は 4 に止まる）。4 倍でも位置の決め方（上の段の字の下端と式の字の上端の真ん中）が
   保たれ、重ならない（クラシックの 1 問目・いちばん長い解答例）
-- 数字の字（11.38。Oxanium・太さ 480・横 0.89・縦 1。開発者でなくても）は上のどの確かめにも入っている。開発者のスライダー（11.36・11.37）で
+- 数字の字（11.38。Oxanium・太さ 480・横 0.89・縦 1。開発者でなくても。11.40 から字のファイルに入れた）は上のどの確かめにも入っている。開発者のスライダー（11.36・11.37）で
   縦 1.6（上限）・太さ 200・800 にしても、伸ばした後の見えている字で 10 の位置は真ん中から 2px 以内・重ならない（クラシックの 1 問目。字の形で画素の端が 1px ほど揺れるので 2px）。
   式の字が式の場所（.exprwrap の overflow:hidden）で切れるのは見ない（11.36 の報告。GAME-SPEC 4-5）
 """
@@ -209,7 +209,8 @@ def run(ui):
     ui.solve(wait=2.0)
     check_result(ui, "本編の中のデイリー")
     # ── 数字の字（11.38）を開発者のスライダーで動かしたとき（11.36・11.37）──
-    for dv in ({"numY": 1.6}, {"numW": 200}, {"numW": 800}, {"numW": 200, "numY": 1.6}, {"numW": 800, "numY": 1.6}, {"numX": 1, "numY": 1}):
+    # 11.40 から、横・縦は字のファイル（太さ 480・横 0.89 入り）に対して掛ける。太さを 480 から動かすと元の可変フォントで、横にファイルの 0.89 を掛ける
+    for dv in ({"numY": 1.6}, {"numW": 200}, {"numW": 800}, {"numW": 200, "numY": 1.6}, {"numW": 800, "numY": 1.6}, {"numX": 1, "numY": 1}, {"numX": 1.2}):
         ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": dv})
         ui.ev("go('home');start('course')")
         ui.ev("window.__fr=0;document.fonts.ready.then(()=>{render();window.__fr=1})")
@@ -221,11 +222,13 @@ def run(ui):
         ui.solve(wait=0.9)
         ui.ev("hideWin()")
         time.sleep(0.4)
-        w, x, y = dv.get("numW", 480), dv.get("numX", 0.89), dv.get("numY", 1)
+        w, x, y = dv.get("numW", 480), dv.get("numX", 1), dv.get("numY", 1)
         lb = "数字の字の太さ %d・横 %s・縦 %s" % (w, x, y)
-        sc = None if (x, y) == (1, 1) else y
-        ui.check("%s: 式の数字と 10 の字の縦の倍率（.ng。1・1 なら包まない）・太さ" % lb,
+        ex = round(x * 0.89, 3) if w != 480 else x
+        sc = None if (ex, y) == (1, 1) else y
+        fam = '"M10 Digits W"' if w != 480 else '"M10 Digits"'
+        ui.check("%s: 式の数字と 10 の字の縦の倍率（.ng。1・1 なら包まない）・字（480 は字のファイル・ほかは元の可変フォント）" % lb,
                  [ui.ev(NGD % "#expr .num .ng"), ui.ev(NGD % "#eq .ng"),
-                  ui.ev("[getComputedStyle(document.querySelector('#expr .num')).fontWeight,getComputedStyle($('eq')).fontWeight]")], [sc, sc, [str(w), str(w)]])
+                  ui.ev("[getComputedStyle(document.querySelector('#expr .num')).fontFamily.split(',')[0],getComputedStyle($('eq')).fontFamily.split(',')[0]]")], [sc, sc, [fam, fam]])
         check_place(ui, lb, pad=120, tol=2)
     ui.check_no_errors("JS エラー 0")

@@ -298,8 +298,8 @@ def run(ui):
               "c=i.querySelector('code');return [b.scrollWidth<=b.clientWidth,i.getBoundingClientRect().width<=b.clientWidth,"
               "Math.round($('hintbox').getBoundingClientRect().height),c.style.fontSize]})()")
     ui.check("英語のヒント 3: いちばん長い式の行が 1 行に収まり、箱は 58px"
-             "（幅 360px では 80% に縮む・430px では縮まない）", r,
-             [True, True, 58, "80%" if ui.ev("innerWidth") == 360 else ""])
+             "（幅 360px では 78.9% に縮む（11.39 までの字では 80%）・430px では縮まない）", r,
+             [True, True, 58, "78.9%" if ui.ev("innerWidth") == 360 else ""])
     # ヒント 3 を開いたまま設定で言語を切り替えて戻っても、その言語のラベル幅で縮め直してある
     ui.open(lang=None, nav="ja-JP")
     ui.ev("MODE='share';loadPuzzle(INDEX.get('5333|M0'));go('play')")
@@ -309,11 +309,11 @@ def run(ui):
     look = ("(()=>{const b=document.querySelector('#hintbox .hbody'),i=b.querySelector('.hbin'),"
             "c=i.querySelector('code');return [i.firstChild.textContent,b.scrollWidth<=b.clientWidth,c.style.fontSize]})()")
     narrow = ui.ev("innerWidth") == 360
-    ui.check("日本語のヒント 3: いちばん長い式の行（幅 360px では 80.7%）", ui.ev(look),
-             ["解答例：", True, "80.7%" if narrow else ""])
+    ui.check("日本語のヒント 3: いちばん長い式の行（幅 360px では 79.5%。11.39 までの字では 80.7%）", ui.ev(look),
+             ["解答例：", True, "79.5%" if narrow else ""])
     ui.click("menu"); ui.pick_lang("en"); ui.click("navback")
-    ui.check("設定で英語に切り替えて戻ると、英語のラベル幅で縮め直してある（80%）・見ていた解答のまま",
-             ui.ev(look) + [ui.ev("hintSolAt")], ["Solution", True, "80%" if narrow else "", 43])
+    ui.check("設定で英語に切り替えて戻ると、英語のラベル幅で縮め直してある（78.9%）・見ていた解答のまま",
+             ui.ev(look) + [ui.ev("hintSolAt")], ["Solution", True, "78.9%" if narrow else "", 43])
 
     # ── 英語の区切りは「 · 」（7.7）。8.7 で正解カードの詳細行を消したので、統計の履歴の行で見る
     ui.open(lang="en")

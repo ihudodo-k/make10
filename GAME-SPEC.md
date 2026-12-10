@@ -488,6 +488,32 @@ Web のデイリーも同じ（D1.29。DAILY-SPEC 13-1）。演算子・括弧�
 - 候補の 10 の字（Saira Condensed・Oswald・Orbitron・Michroma・Chakra Petch・Exo 2・Inter・IBM Plex Sans・Space Grotesk・Aldrich）のファイルと `OFL.txt`、候補の一覧 `NUM_FONTS`・`NUM_WT`、パネルのフォントの選びは 11.38 で消した
 - アプリ化のときは、設定にライセンスの画面を置き、Oxanium の著作権の表示とライセンスの文を読めるようにする（CLAUDE.md の残っている作業）
 
+**ページの数字の全部を Oxanium に（11.40・D1.30。ユーザーの指示）。** 式の数字と正解の「10」に加えて、ページに出る数字（0〜9）の全部 ――
+上のバーの問題の番号（1/1000）・統計の数・時間・連続日数・カレンダーの日付・ヒントの残数・括弧の残りの数・結果の画面の数・みんなの結果の %・トースト（ヒント +2）・
+遊び方の式の見本（2 ^ 3 = 8）・設定の音量の %・日付（12月10日）・開発者パネル ―― を Oxanium で出す。Web のデイリーも同じ。
+- やり方: ページの `font-family` の先頭に数字だけの字 `"M10 Digits"` を置く（`body` の規則。`unicode-range:U+30-39` なので、ほかの文字は次の Zen Kaku Gothic New で出る）
+- **外すもの**（今の字に戻す。`html #pcodev,html #mv-code,html #codein,html #mv-in,html input,html textarea`）: 問題の共有コード `#pcodev`（R866J など。英字と数字が混ざり、
+  数字だけ形が変わるとそろわない）・データ移行のコード `#mv-code`（Web）・入力欄（`input`・`textarea`。本編のコードの入力 `#codein` と Web の移行のコードの入力 `#mv-in` は
+  自分の規則に `font:inherit` があるので、名前を書いて勝たせる）。コピーできなかったときのトースト（`toast.copy_failed`。文の中に共有コード）は外していない（めったに出ず、文の中の一部だけ字を替える仕組みが無いため）
+- **字のファイルを作り直した**: `docs/fonts/oxanium/digits.woff2` は、11.37〜11.39 の可変フォント（`Oxanium[wght]` の数字だけ）から、fontTools の `instancer` で太さ 480 の固定の形を取り出し、
+  字の形（輪郭の横の座標）と送り幅を横 0.89 倍にした、数字 0〜9 だけのフォント（1,028 バイト。前は 1,720 バイト）。送り幅は 0〜9 で同じ 514/1000em
+  （Oxanium は元から 0〜9 の送り幅が 578 でそろっている。`tnum` の機能は持たないが、要らない）ので、時間（1:42）や数えている数が変わっても横に揺れない。
+  字の中の名前は `M10 Digits`（11.38〜11.39 は `M10 Digits K`）。SIL OFL 1.1 のまま（`OFL.txt` に Reserved Font Name は無いので、作り直したものを配ってよい。
+  著作権の表示 `Copyright 2019 The Oxanium Project Authors` と OFL の表示を字の中の名前の表に残した）。`@font-face` の太さは `100 900`（どの太さの文でも同じ形を使い、太字を描き足さない。
+  太さ 400 と 700 の文で字の形が同じことを測って確かめた）
+- **式の数字と正解の「10」**: CSS の倍率は 1（字を `.ng` で包まない）。11.39（可変フォント・太さ 480・CSS の横 0.89）と比べて、画面の写真の字の端は 1px 以内
+  （normal の 31〜36px の数字で、右の端が 0.2〜0.7px 広い。左の端・上下は同じ。400px で描いた字の形は同じ（端の差 1/400 以内）なので、ファイルの違いによる、端のなめらかに塗る部分の差）
+- **開発者のスライダー**（常設の道具のまま）: 横・縦は作り直したファイルに対して掛ける倍率（`DEV_DEFAULT` の `numX`・`numY` は 1・1。11.38〜11.39 は 0.89・1）。
+  作り直したファイルの太さと横は `NUM_FILE`（`{w:480,x:0.89}`。本編と Web で同じ文）。太さ（`numW`）を 480 から動かしたときだけ、元の可変フォント
+  `docs/fonts/oxanium/digits-wght.woff2`（11.37〜11.39 の `digits.woff2` そのもの）を `"M10 Digits W"` として読み（本編の `numVarLoad()`。開発者だけが使うので CSS の `@font-face` には書かず、
+  初めて要るときに `FontFace` で読む）、`html.numvar` で式の数字と 10 をその字にし、横にファイルの 0.89 を掛ける。11.38〜11.39 の開発者の保存（`numX:0.89`）は、そのまま読むと
+  ファイルの 0.89 にさらに 0.89 を掛けることになる（開発者だけ。「既定値に戻す」で直る）
+- 全解答の箱の式の幅の見積もり（`HINT_GLYPH`）の数字は 514（11.39 までは Zen Kaku Gothic New・700 の 409〜508）、段階表示「k / 3」の幅（`HINT_TEXT.lv`）は 24.53px（23.83px）。
+  いちばん長い式の縮小率は、360px で日本語 79.5%（80.7%）・英語 78.9%（80%）
+- **統計の数字が項目に収まらないとき**（`statFit()`。本編だけ）: 統計を描いたときと画面の大きさが変わったときに、`.stat .sv` が項目の幅からはみ出す項目だけ、数字の字を収まる大きさ（0.5px 刻み）に小さくする。
+  英語の「1000 / 1000 puzzles」が 390px より狭い画面で単位が項目の外へ出ていた（数字の字が今の字より少し広い）。小さくなるのはこの値の英語だけで、320px で 17px・360px で 21px・390px で 24px
+- 字が読めない・遅れたとき: 今の字（Zen Kaku Gothic New）で出る（`font-display:swap`）。数字の箱・式の並びは字によらないので 1px も変わらない。届いたら `numFace()` が 10 の位置を決め直す
+
 **数字のフォント（11.35〜11.37。数字のフォントを決めるための一時的な仕掛けの記録。11.38 で Oxanium に決め、候補と選びは撤去した）。**
 開発者パネルの節「数字のフォント（仮・比べるため）」で、今の Zen Kaku Gothic New と候補 9 つ（Saira Condensed（Omnibus-Type。RFN「Saira」）・Oswald（Vernon Adams ほか）・Orbitron（Matt McInerney。RFN「Orbitron」）・Michroma（Vernon Adams）・Chakra Petch（Cadson Demak）・Exo 2（Natanael Gama）・Inter（Rasmus Andersson）・IBM Plex Sans（IBM。RFN「Plex」）・Space Grotesk（Florian Karsten））から選ぶ。
 選ぶと、**式の中の数字 `.num` と正解の「10」（`.eq.hit`）だけ**がその字になる（`html.numfont` と CSS 変数 `--numFont`）。演算子・括弧・トレイ・上のバー・ほかの文字は今のまま。
@@ -2041,7 +2067,7 @@ Web のデイリーは設定のカードの「正解の演出」（`set.fx`。DA
 - 単一 HTML ファイルの手書き試作。本番は部品分割が必要
 - **書体は Zen Kaku Gothic New（ウェイト 400 / 500 / 700）。** Google Fonts から
   読み込んでおり、Capacitor 化の際にアプリへの同梱が必要。日本語全体を含むため
-  サブセット化の検討が要る。**数字（式の数字と正解の「10」）は 11.38 から Oxanium**（`docs/fonts/oxanium/`。同梱済み。
+  サブセット化の検討が要る。**数字（式の数字と正解の「10」）は 11.38 から Oxanium、11.40 からページの数字の全部**（`docs/fonts/oxanium/`。同梱済み。
   アプリ化のときに、設定にライセンスの画面を置く。4-5）
   （太字は 800 を使わず 700 に統一。式中の演算子 `.tok` は `font-weight:600` 指定
   だが Zen Kaku に 600 が無いため 700 に解決され、数字と同じ太さになる）
