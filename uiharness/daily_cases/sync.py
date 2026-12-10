@@ -192,6 +192,11 @@ def run(ui):
     main = dui.read(dui.MAIN_HTML)
     daily = dui.read(dui.DAILY_HTML)
 
+    # 11.46・D1.34: どこからも読まない宣言（8.7 で点数を消した後の hintMax・lastScore）は、どちらのページにも無い
+    import re
+    ui.check("JS: 使わない宣言 hintMax・lastScore が、本編にも Web にも無い（11.46・D1.34。moves はケースが手数として読むので残す）",
+             [len(re.findall(r"\b(hintMax|lastScore)\b", dui.script_of(x))) for x in (main, daily)], [0, 0])
+
     # ── JS ──
     mj = [(dui.js_key(n, t), t) for n, t in dui.split_js(dui.script_of(main))]
     dj = [(dui.js_key(n, t), t) for n, t in dui.split_js(dui.script_of(daily))]

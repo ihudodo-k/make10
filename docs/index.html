@@ -1266,7 +1266,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.45";
+const APP_VERSION="11.46";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -42718,14 +42718,14 @@ document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible")syncFromStore();
   else if(saveT)saveNow();
 });
-let MODE="course", cur=null, t0=0, moves=0, hintMax=0, lastScore=null;
+let MODE="course", cur=null, t0=0, moves=0;
 /* solved = この問題の記録が確定済みか。正解した瞬間に立て、loadPuzzle() で降ろす。
    立っている間は win() を予約し直さないので、崩して組み直しても記録は動かない。
    lastWin = 正解の表示に使う内容（今は演出の段階 lv だけ）。画面を離れて戻ったときは
    「つぎへ」を出し直すだけ（GAME-SPEC 3・8）。
-   moves（手数）・hintMax・lastScore は 8.7 で点数を消してから本編では読まない。宣言の文と、
-   手数を数える盤の処理（onUp など）はデイリーに 1 文字も変えずに複製してある（DAILY-SPEC 18-3）
-   ので、照合をそろえるために残している。
+   moves（手数）は 8.7 で点数を消してからゲームでは読まない。宣言の文と、手数を数える盤の処理（onUp など）は
+   デイリーに 1 文字も変えずに複製してあり（DAILY-SPEC 18-3）、回帰のケース（origin_zone・touch_cancel・fac_run など）が
+   「式も手数も変わらない」を見るのに読むので、残している。どこからも読まない点数の名残の宣言 2 つ（ヒントの最大と前の点数）は 11.46・D1.34 で消した。
    hitLv = 正解した瞬間に決めた演出の段階（1〜3）。win() の振動の強さがこれを読む（光り方は 11.14 から段階によらない）
    （6.5 では読み出し行の「正解／お見事」も読んでいたが、6.6 で常に「正解」にした）。
    win() は 260ms 後に走るので、そこで測り直すと

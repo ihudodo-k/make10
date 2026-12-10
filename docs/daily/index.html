@@ -762,7 +762,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.33";
+const DAILY_VERSION="1.34";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -2772,7 +2772,7 @@ function conOf(p){
   if(k!==0)console.warn(`conOf: 未対応の制約 k=${k}（rc=${p.rc}）。表示は「使用禁止」前提のまま`);
   return {op:OPOF[p.rc[0]],k};
 }
-let MODE="course", cur=null, t0=0, moves=0, hintMax=0, lastScore=null;
+let MODE="course", cur=null, t0=0, moves=0;
 let solved=false, lastWin=null, hitLv=0;
 const gd=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a||1n};
 const R=(n,d=1n)=>{if(d===0n)return null;if(d<0n){n=-n;d=-d}const k=gd(n,d);return{n:n/k,d:d/k}};

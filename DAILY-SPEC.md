@@ -2136,6 +2136,8 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
 ### 18-3. 複製するものと、除外の一覧
 **1 文字も変えずに複製するもの**（本編の `docs/index.html` から。名前は本編の 7.8 のもの。D0.2 で複製した）
 
+- **宣言の文 `let MODE=…, cur=null, t0=0, moves=0;`**（D1.34・本編 11.46 で、どこからも読まない `hintMax`・`lastScore` を消した。`moves` は盤の処理が数え、回帰のケースが手数として読むので残す。ケース `sync` が、どちらのページにも `hintMax`・`lastScore` が無いことを見る）
+
 | まとまり | 名前 |
 |---|---|
 | 辞書 | `STR_CORE`・`LANGS`・`langOf`（D1.23）・`LANG_URL`・`LANG`・`PLURAL`・`pickLang`・`navLang`（D1.23）・`t`・`applyI18n` |
