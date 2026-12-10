@@ -283,7 +283,7 @@ def run_unavailable(rep, chrome, murl, durl):
         d.open(None, None, extra="", query="")      # 前の差し替えを外す
         p.open(None, None, extra=extra)
         play = p.ev(PLAY_MAIN)
-        reset = p.ev("(async()=>{try{go('settings');document.getElementById('reset').click();document.getElementById('reset').click();"
+        reset = p.ev("(async()=>{try{document.getElementById('dv-progreset').click();document.getElementById('dv-progreset').click();"
                      "await new Promise(r=>setTimeout(r,300));return [G.ci,G.cleared]}catch(e){return 'EXC '+e.message}})()")
         e = p.errs()
         if play or e:
@@ -291,7 +291,7 @@ def run_unavailable(rep, chrome, murl, durl):
         else:
             rep.ok("本編: localStorage が%sときも、解く・統計・設定・デイリーが JS エラー無しで動く" % label)
         if isinstance(reset, str):
-            rep.bug("B", "本編: localStorage が%sとき、設定の「進捗をリセット」を 2 回押すと例外で止まり、リセットされない" % label, reset)
+            rep.bug("B", "本編: localStorage が%sとき、開発者パネルの「進捗をリセット」（11.50 から。それまでは設定の行）を 2 回押すと例外で止まり、リセットされない" % label, reset)
         p.open(None, None, extra="")
         d.open(None, None, extra=extra, query="")
         r = d.ev("(async()=>{const o=[];try{__place(PUZZLE.sol)}catch(e){o.push('solve '+e.message)}"

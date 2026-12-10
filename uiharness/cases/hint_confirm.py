@@ -137,8 +137,7 @@ def run(ui):
     course(ui, {**base, "hconf": False})
     ui.check("保存にオフがあれば、読み直してもオフ", ui.ev("G.hconf"), False)
     ui.ev("go('settings')")
-    ui.click("reset")
-    ui.click("reset")
+    ui.reset_progress()   # 11.50 から開発者パネルのボタン
     time.sleep(0.4)
     ui.check("進捗をリセットしても、ヒント前の確認は変わらない（オフのまま）", [ui.ev("G.hconf"), ui.ev(SAVE + ".hconf")], [False, False])
     for label, save in (("hconf が数でない値（\"x\"）", {**base, "hconf": "x"}), ("hconf が null", {**base, "hconf": None})):

@@ -128,8 +128,7 @@ def run(ui):
     ui.check("開き直しても、解いた後の値", value(ui), "解いた %s　連続 1 日" % ui.ev("fmtTime(%d)" % rec["t"]))
     # 「進捗をリセット」はデイリーの記録を消さない
     ui.ev("go('settings')")
-    ui.click("reset")
-    ui.click("reset")
+    ui.reset_progress()   # 11.50 から開発者パネルのボタン
     ui.check("本編の進捗をリセットしても、デイリーの記録は残る", ui.ev(STORE)["days"].get("31", {}).get("r"), "s")
     ui.ev("go('home')")
     ui.check("リセットの後も、ホームのデイリーは解いた後", (value(ui) or "").startswith("解いた "), True)

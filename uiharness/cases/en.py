@@ -57,7 +57,7 @@ window.__tx=function(e){const r=document.createRange();r.selectNodeContents(e);
 
 TOASTS = [("toast.copied", "{}", True), ("toast.share_copied", "{}", True),
           ("toast.copy_failed", "{code:'WWHMT'}", True), ("toast.hint_reward", "{stock:1000}", True),
-          ("toast.chal_end", "{done:CHAL.length,total:CHAL.length}", False), ("toast.reset", "{}", False),
+          ("toast.chal_end", "{done:CHAL.length,total:CHAL.length}", False),
           ("toast.exit_confirm", "{}", False), ("toast.exit_app", "{}", False), ("play.alt_none", "{}", False)]
 
 
@@ -93,7 +93,6 @@ def tour(ui, tag, lang="en"):
     ui.pick_lang(lang); look("設定（%s）" % lang)
     ui.click("t-lang"); look("設定（言語の一覧を開いた）")
     ui.click("t-lang")
-    ui.click("reset"); look("設定（リセットの確認）")
     ui.click("go-help"); look("遊び方")
     ui.ev("go('home');G.chalShown=CHAL.slice(0,CHAL.length-1).map(codeOf);G.cleared=152;start('chal')")
     look("問題画面（挑戦の最大桁）")

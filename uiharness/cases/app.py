@@ -128,7 +128,7 @@ def stripped(ui):
     try:
         r = subprocess.run([sys.executable, "-E", "make10.py", "app", "--out", tmp], cwd=ROOT, capture_output=True)
         out = r.stdout.decode("cp932", "replace")
-        ui.check("外した組み立て: python make10.py app --out が通り、開発者の所を 10 か所外す", [r.returncode, "10 か所外した" in out], [0, True])
+        ui.check("外した組み立て: python make10.py app --out が通り、開発者の所を 11 か所外す（11.50 から進捗のリセットも）", [r.returncode, "11 か所外した" in out], [0, True])
         html = open(os.path.join(tmp, "index.html"), encoding="utf-8").read()
         src = read("docs/index.html")
         ui.check("外した組み立て: 印が残らない・HAS_DEV は false・開発者パネル・入口・合い言葉の道・SKIP100・寸法のスライダーの手当てが無い",
@@ -137,7 +137,7 @@ def stripped(ui):
                   [w for w in ('id="devpanel"', 'id="dv-open', 'id="dv-', "devKey", "devOn(", "SKIP100", "renderDevPanel", "#devpanel{") if w in html]],
                  [[], 1, False, []])
         ui.check("外した組み立て: Web のページ（docs/）には印と HAS_DEV=true があり、外した組み立ては元より小さい",
-                 [src.count("/*DEV{*/") + src.count("<!--DEV{-->"), "const HAS_DEV=true;" in src, len(html) < len(src)], [10, True, True])
+                 [src.count("/*DEV{*/") + src.count("<!--DEV{-->"), "const HAS_DEV=true;" in src, len(html) < len(src)], [11, True, True])
         ui.check("外した組み立て: 写すのは 7 つ（数字の太さを動かすときだけの digits-wght.woff2 は写さない）",
                  sorted(os.path.relpath(os.path.join(d, f), tmp).replace(os.sep, "/") for d, _, fs in os.walk(tmp) for f in fs),
                  sorted(["index.html", "fonts/oxanium/digits.woff2", "fonts/oxanium/OFL.txt", "fonts/zenkaku/OFL.txt",

@@ -174,6 +174,11 @@ class UI:
             time.sleep(0.05)
         return self.c.ev("G.dev")
 
+    def reset_progress(self):
+        """進捗をリセット（11.50 から開発者パネルのボタン #dv-progreset だけ。2 回押し）。パネルを開かずに、ボタンを 2 回押す"""
+        self.click("dv-progreset")
+        self.click("dv-progreset")
+
     # ── 読む ───────────────────────────────────────────────
     def ev(self, expr):
         return self.c.ev(expr)

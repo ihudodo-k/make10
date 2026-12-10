@@ -143,7 +143,7 @@ def run(ui):
         ui.check("見える状態に戻ると読み直す（44）", ui.ev("G.hintStock"), 44)
         # ── 片方でリセットすると、もう片方も合う ─────────────────
         b.front()
-        b.ev("go('settings');document.getElementById('reset').click();document.getElementById('reset').click()")
+        b.ev("document.getElementById('dv-progreset').click();document.getElementById('dv-progreset').click()")
         time.sleep(0.6)
         front_a(ui)
         ui.check("B でリセットすると、A も読み直して 0（進み・累計・解いた問題・ヒントの残数 10。11.39 から HINT_START）・ホームの累計も 0",

@@ -368,8 +368,7 @@ def run(ui):
     ui.click("t-sfx")
     time.sleep(0.4)
     ui.check("設定: オフにすると保存に sfx:false", ui.ev("JSON.parse(localStorage.getItem('make10.progress.v4')).sfx"), False)
-    ui.click("reset")
-    ui.click("reset")
+    ui.reset_progress()   # 11.50 から開発者パネルのボタン
     time.sleep(0.4)
     ui.check("進捗をリセットしても、効果音の設定は変わらない（オフのまま）",
              [ui.ev("G.sfx"), ui.ev("JSON.parse(localStorage.getItem('make10.progress.v4')).sfx")], [False, False])
@@ -492,8 +491,7 @@ def vol_ui(ui, where, page, io=MAIN_IO):
     time.sleep(0.2)
     ui.check("%s設定の音量: オンに戻すと動かせる" % where, ui.ev("$('sfxvol').disabled"), False)
     if io["reset"]:
-        ui.ev("$('reset').click()")
-        ui.ev("$('reset').click()")
+        ui.reset_progress()   # 11.50 から開発者パネルのボタン
         time.sleep(0.4)
         ui.check("%s設定の音量: 進捗をリセットしても変わらない（60%%）" % where, [ui.ev(io["vol"]), ui.ev(io["saved"])], [60, 60])
     # 古い保存データ・壊れた値

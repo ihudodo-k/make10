@@ -158,8 +158,7 @@ def run(ui):
 
     # ── 8. 進捗をリセットしても言語は戻さない
     ui.ev("G.ci=5;G.cleared=5;G.lang='en';G.easy=true;save();applyLang(true)")
-    ui.click("reset")
-    ui.click("reset")
+    ui.reset_progress()   # 11.50 から開発者パネルのボタン
     ui.check("リセット: 進捗は消え、言語と設定のスイッチは残る",
              ui.ev("[G.ci,G.cleared,G.lang,G.easy,LANG]"), [0, 0, "en", True, "en"])
     ui.check("リセットのあと、設定の行は「English」のまま", ui.text("t-lang-v"), "English")

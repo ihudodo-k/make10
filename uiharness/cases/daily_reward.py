@@ -107,8 +107,7 @@ def run(ui):
     # ── 進捗をリセット: 前に渡した分をもう一度渡さない ──────────────
     ui.open(BASE, now=day_ms(3), daily=daily({1: "s", 2: "s", 3: "s"}))
     ui.ev("go('settings')")
-    ui.click("reset")
-    ui.click("reset")
+    ui.reset_progress()   # 11.50 から開発者パネルのボタン
     time.sleep(0.4)
     ui.ev("go('home')")
     ui.check("リセットの後: ヒントは初期値・渡した数は残り、ホームを描いても渡さない",
@@ -196,8 +195,7 @@ def run(ui):
     ui.open({"ci": 3, "cleared": 3, "hintStock": 100, "dRew": 0}, now=day_ms(1))
     ui.check("今の保存の残数（100）は変わらない", ui.ev("G.hintStock"), 100)
     ui.ev("go('settings')")
-    ui.click("reset")
-    ui.click("reset")
+    ui.reset_progress()   # 11.50 から開発者パネルのボタン
     time.sleep(0.4)
     ui.check("進捗をリセットすると 10", [ui.ev("G.hintStock"), ui.ev("(s=>s.hintStock)(%s)" % SAVED)], [10, 10])
 

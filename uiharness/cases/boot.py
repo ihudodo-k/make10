@@ -285,7 +285,7 @@ def home_layout(ui):
         ui.check("ホーム（%s・%d 問）: ロック中のトーストの数は CHAL_AT − 累計・2 行で画面に収まる・始まらない" % (lang, cl),
                  [ui.toasts(), ui.ev(LOCK_TOAST), ui.ev("SCR")], [[want], [want, True, True, True, "pre-line"], "home"])
     # ほかのトーストは今までどおり 1 行（lines の印が残らない）
-    ui.ev("toast(t('toast.reset'))")
+    ui.ev("toast(t('toast.exit_app'))")   # 11.50 まではリセットのトースト（その文は辞書から消した）
     ui.check("ホーム: ほかのトーストは 1 行のまま（lines が外れる）",
              ui.ev("[$('toast').classList.contains('lines'),getComputedStyle($('toast')).whiteSpace]"), [False, "nowrap"])
     # 開発者モードの解放は変えない: 合い言葉で解放すると、押せば挑戦が始まり、ロックのトーストは出ない（11.49 から、合い言葉はケースだけの文字列。ui.enter_dev()）

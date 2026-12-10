@@ -94,17 +94,16 @@ def run(ui):
     try:
         ui.open(None)
         ui.ev("G.ci=12;G.cleared=12;G.seen=COURSE.slice(0,12).map(codeOf);G.hintStock=3;go('settings')")
-        ui.click("reset")
-        ui.click("reset")
+        ui.reset_progress()   # 11.50 から開発者パネルのボタン
         time.sleep(0.3)
         ui.check("localStorage が使えなくても、リセットは画面の上で済む（累計 0・解いた問題 0・ヒント 10）・JS エラー 0",
                  [ui.ev("[G.ci,G.cleared,G.seen.length,G.hintStock]"), ui.errors()], [[0, 0, 0, 10], []])
     finally:
         ui.c.remove_on_new_document(sid)
     # ── 開発者パネルの表示 ─────────────────────────────────
-    ui.open(dict(base, dev=True, ci="x"))
+    ui.open(dict(base, dev=True, devGate=1, ci="x"))   # devGate（11.49）が無いと ui.open() が足し、字数が変わる
     ui.ev("devPanelShow(true);renderDevMeasured()")
-    n = len(json.dumps(dict(base, dev=True, ci="x"), ensure_ascii=False))
+    n = len(json.dumps(dict(base, dev=True, devGate=1, ci="x"), ensure_ascii=False))
     ui.check("開発者パネル: 退避があれば「あり（字数）」", ui.text("dv-broken-v"), "あり（%s 字）" % format(n, ","))
     ui.open(dict(base, dev=True))
     ui.ev("devPanelShow(true);renderDevMeasured()")

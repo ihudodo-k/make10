@@ -113,8 +113,7 @@ def run(ui):
     ui.open({"ci": 0, "cleared": 0, "fx": False})
     ui.check("保存にオフ（fx:false）があれば、読み直してもオフ", ui.ev("G.fx"), False)
     ui.ev("go('settings')")
-    ui.click("reset")
-    ui.click("reset")
+    ui.reset_progress()   # 11.50 から開発者パネルのボタン
     time.sleep(0.4)
     ui.check("進捗をリセットしても、正解の演出の設定は変わらない（オフのまま）", [ui.ev("G.fx"), ui.ev(SAVE + ".fx")], [False, False])
     ui.click("t-fx")

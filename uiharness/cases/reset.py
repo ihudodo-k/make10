@@ -4,6 +4,11 @@
 10.2 までは、リセットが累計 cleared を 0 に戻すのに、解いた問題 seen を残していた。累計は seen に無い問題を
 解いたときだけ増えるので、リセットの後にクラシックを解き直しても累計が 0 のまま増えず、挑戦が解放されなかった。
 10.3 から seen も空にする。デイリーの記録（make10.daily.v1）は今までどおり消さない。
+
+11.50 で設定の行をやめ、開発者パネルの節「進捗」のボタン #dv-progreset だけにした（ユーザーの指示）。
+- 設定にリセットの行が無い・6 つの言語の辞書に settings.reset・settings.reset_confirm・toast.reset が無い
+- 開発者パネルのボタンは 2 回押し（1 回目で確認の文・3.5 秒で元に戻る）。消すもの・残すものは今までどおり
+- アプリの組み立て（開発者を外す）にはボタンも処理も無い（ケース app が見る）
 """
 import json
 import time
@@ -15,10 +20,7 @@ STORE = "JSON.parse(localStorage.getItem('make10.daily.v1')||'null')"
 SAVED = "JSON.parse(localStorage.getItem('make10.progress.v4')||'null')"
 SOLVED_STAT = ("(()=>{const k=[...$('statlist').querySelectorAll('.stat')].find(e=>e.querySelector('.sk').textContent===t('stats.solved'));"
                "return k?k.querySelector('.sv b').textContent:null})()")
-# 確認の文が 1 行で、› に重ならない
-CONFIRM = ("(()=>{const b=$('reset'),s=b.querySelector('span'),r=document.createRange();r.selectNodeContents(s);"
-           "const q=[...r.getClientRects()];return [s.textContent,new Set(q.map(x=>Math.round(x.top))).size,"
-           "q[q.length-1].right<=b.querySelector('.chev').getBoundingClientRect().left]})()")
+KEYS = ["settings.reset", "settings.reset_confirm", "toast.reset"]
 
 
 def run(ui):
@@ -32,18 +34,29 @@ def run(ui):
             "hintStock": 40, "hints": {course[0]: 2},
             # 10.4: クラシックの 1 問目と 3 問目を「別の問題」で差し替えた記録・開発者モードの印
             "swap": {"0": free[30], "2": free[31]}, "dev": True}
-    # ── 確認の文 ───────────────────────────────────────────
-    for lang, want in [("ja", "もう一度押すと消えます（デイリー以外）"), ("en", "Tap again to erase (except Daily)")]:
-        ui.open(prog, lang=lang, daily=DAILY)
-        ui.ev("go('settings')")
-        ui.click("reset")
-        ui.check("確認の文（%s）: デイリー以外が消えると言う・1 行で › に重ならない" % lang, ui.ev(CONFIRM), [want, 1, True])
-    # ── リセット ───────────────────────────────────────────
+    # ── 設定と辞書（11.50）────────────────────────────────────
     ui.open(prog, daily=DAILY)
     ui.ev("go('settings')")
-    ui.click("reset")
-    ui.click("reset")
+    ui.check("設定にリセットの行が無い（#reset が無く、設定の画面に「リセット」の字が無い）",
+             [ui.ev("!!document.getElementById('reset')"), ui.ev("$('settings').innerText.includes('リセット')")], [False, False])
+    ui.check("6 つの言語の辞書に、リセットの 3 つのキーが無い",
+             ui.ev("LANGS.flatMap(l=>%s.filter(k=>k in (STR_CORE[l]||{})||k in (STR_APP[l]||{})).map(k=>l+' '+k))" % json.dumps(KEYS)), [])
+    # ── 開発者パネルのボタン ─────────────────────────────────────
+    ui.ev("devPanelShow(true)")
+    b = "$('dv-progreset')"
+    a = ui.ev("[devOpen,%s.textContent,!!%s.closest('#devpanel')]" % (b, b))
+    ui.click("dv-progreset")
+    c = ui.ev("[%s.textContent,G.ci,G.seen.length]" % b)
+    time.sleep(3.7)
+    ui.check("開発者パネルのボタン: 1 回目は確認の文だけで消さない・3.5 秒で元の文に戻る",
+             [a, c, ui.ev("%s.textContent" % b), ui.ev("G.ci")],
+             [[True, "進捗をリセット", True], ["もう一度押すと消えます（デイリー以外）", 150, len(seen)], "進捗をリセット", 150])
+    # ── リセット ───────────────────────────────────────────
+    ui.ev("go('settings')")
+    ui.reset_progress()
     time.sleep(0.4)
+    ui.check("2 回押しで消える・トースト「リセットしました」・ボタンの文は元に戻る",
+             [ui.toasts()[-1:], ui.ev("%s.textContent" % b)], [["リセットしました"], "進捗をリセット"])
     ui.check("リセットすると 解いた問題 seen も空になる（画面の上と保存の両方）",
              [ui.ev("[G.ci,G.cleared,G.seen.length,G.chalDone.length,G.freeChal.length,G.hist.length,G.hintStock]"),
               ui.ev("(s=>[s.ci,s.cleared,s.seen.length])(%s)" % SAVED)],

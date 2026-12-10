@@ -84,7 +84,7 @@
 | 振動 | Vibration | Vibración | Vibração | Vibration | Vibration | |
 | 正解の演出 | Solve animation | Animación al resolver | Animação ao resolver | Lösungsanimation | Animation de réussite | |
 | ヒント前の確認 | Confirm before hints | Confirmar antes de una pista | Confirmar antes da dica | Tipp bestätigen | Confirmer avant un indice | de は 11.29 で「Vor Tipps nachfragen」から短くした（スイッチの名前として、するかどうかが分かる形） |
-| 進捗をリセット | Reset progress | Restablecer progreso | Redefinir progresso | Fortschritt zurücksetzen | Réinitialiser la progression | |
+| ~~進捗をリセット~~ | Reset progress | Restablecer progreso | Redefinir progresso | Fortschritt zurücksetzen | Réinitialiser la progression | 11.50 で設定の行をやめ、開発者パネルのボタンだけにした（辞書から消した。当時の訳の記録として残す） |
 | 段階（ヒントの 1〜3） | step | paso | etapa | Stufe | étape | |
 | ダークモード（Web） | Dark mode | Modo oscuro | Modo escuro | Dunkelmodus | Mode sombre | |
 | データ移行（Web） | Transfer data | Transferir datos | Transferir dados | Daten übertragen | Transférer les données | |

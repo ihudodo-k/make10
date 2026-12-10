@@ -1026,7 +1026,6 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <div id="t-lang-list" class="langlist" hidden></div>
       <button class="toggle" id="go-help"><span data-i18n="settings.help"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="toggle" id="go-stats"><span data-i18n="settings.stats"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-      <button class="toggle" id="reset"><span data-i18n="settings.reset"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
     <!--DEV{-->
     <div id="dv-open-row" class="hide">
@@ -1253,6 +1252,9 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <div id="dv-dwC-all" style="font-size:10px;opacity:.7;font-variant-numeric:tabular-nums;word-break:break-all;margin:-2px 0 5px"></div>
       <div class="dv"><span>幅の整合（tokensWidth() ／ .expr 実測 offsetWidth）</span><b id="dv-wchk-v"></b></div>
       <div class="dv"><span>壊れた保存の退避（make10.progress.v4.broken。11.24）</span><b id="dv-broken-v"></b></div>
+      <h3 class="sec" data-sec="prog"><span class="mk"></span>進捗（11.50 で設定から移した）</h3>
+      <button id="dv-progreset" style="margin-top:4px">進捗をリセット</button>
+      <p class="small" style="margin-top:7px">2 回押しで消す。デイリーの記録・設定・言語・開発者モードは残す</p>
       <h3 class="sec" data-sec="copy"><span class="mk"></span>現在値（コードの初期値に反映するときの受け渡し用）</h3>
       <div style="display:flex;gap:6px;align-items:center">
         <input type="text" id="dv-copyline" readonly
@@ -1273,7 +1275,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.49";
+const APP_VERSION="11.50";
 /* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
    ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
    （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */
@@ -1516,7 +1518,6 @@ const STR_APP={ja:{
   "help.daily_reward":"3 日連続ごとに、クラシックのヒントを獲得。3 日で 1 つ、6 日で 2 つと増え、最大 5 つ。解かなかった日やギブアップで 1 つに戻る",
   "toast.chal_end":"挑戦モードは全問出題しました（クリア {done}/{total}）",
   "toast.chal_locked":{other:"あと {n} 問解くと解放されます\n（クラシック・フリープレイ）"},
-  "toast.reset":"リセットしました",
   "toast.exit_confirm":"もう一度タップでゲームを終了します",
   "toast.exit_app":"（アプリ版ではここで終了します）",
   "share.text":"Make10 のこの問題、解ける？ コード {code}",
@@ -1549,8 +1550,6 @@ const STR_APP={ja:{
   "settings.sec_other":"その他",
   "settings.help":"遊び方",
   "settings.stats":"統計",
-  "settings.reset":"進捗をリセット",
-  "settings.reset_confirm":"もう一度押すと消えます（デイリー以外）",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"自動",
   "settings.lang_auto_now":"{auto}（{lang}）",
@@ -1703,7 +1702,6 @@ en:{
   "help.daily_reward":"Get Classic hints for every 3-day streak: 1 at 3 days, 2 at 6 days, up to 5. A missed day or a give-up resets it to 1",
   "toast.chal_end":"All Challenge puzzles played ({done}/{total} cleared)",
   "toast.chal_locked":{one:"Solve {n} more puzzle to unlock\n(Classic or Free Play)",other:"Solve {n} more puzzles to unlock\n(Classic or Free Play)"},
-  "toast.reset":"Progress reset",
   "toast.exit_confirm":"Tap again to exit",
   "toast.exit_app":"(The app would close here)",
   "share.text":"Can you solve this Make10 puzzle? Code: {code}",
@@ -1736,8 +1734,6 @@ en:{
   "settings.sec_other":"Other",
   "settings.help":"How to play",
   "settings.stats":"Stats",
-  "settings.reset":"Reset progress",
-  "settings.reset_confirm":"Tap again to erase (except Daily)",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Auto",
   "settings.lang_auto_now":"{auto} ({lang})",
@@ -1889,7 +1885,6 @@ es:{
   "help.daily_reward":"Cada racha de 3 días da pistas para Clásico: 1 a los 3 días, 2 a los 6, hasta 5. Un día sin resolver o rendirte vuelve a 1",
   "toast.chal_end":"Desafío completado ({done}/{total} resueltos)",
   "toast.chal_locked":{one:"Resuelve {n} acertijo más para desbloquearlo\n(Clásico o Juego libre)",other:"Resuelve {n} acertijos más para desbloquearlo\n(Clásico o Juego libre)"},
-  "toast.reset":"Progreso restablecido",
   "toast.exit_confirm":"Toca otra vez para salir",
   "toast.exit_app":"(La app se cerraría aquí)",
   "share.text":"¿Puedes resolver este acertijo de Make10? Código: {code}",
@@ -1922,8 +1917,6 @@ es:{
   "settings.sec_other":"Otros",
   "settings.help":"Cómo jugar",
   "settings.stats":"Estadísticas",
-  "settings.reset":"Restablecer progreso",
-  "settings.reset_confirm":"Toca otra vez para borrar (salvo el del día)",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Automático",
   "settings.lang_auto_now":"{auto} ({lang})",
@@ -2075,7 +2068,6 @@ es:{
   "help.daily_reward":"A cada 3 dias seguidos, ganhe dicas no Clássico: 1 com 3 dias, 2 com 6, até 5. Um dia sem resolver ou desistir volta a 1",
   "toast.chal_end":"Desafio concluído ({done}/{total} resolvidos)",
   "toast.chal_locked":{one:"Resolva mais {n} enigma para desbloquear\n(Clássico ou Jogo livre)",other:"Resolva mais {n} enigmas para desbloquear\n(Clássico ou Jogo livre)"},
-  "toast.reset":"Progresso redefinido",
   "toast.exit_confirm":"Toque de novo para sair",
   "toast.exit_app":"(O app fecharia aqui)",
   "share.text":"Consegue resolver este enigma do Make10? Código: {code}",
@@ -2108,8 +2100,6 @@ es:{
   "settings.sec_other":"Outros",
   "settings.help":"Como jogar",
   "settings.stats":"Estatísticas",
-  "settings.reset":"Redefinir progresso",
-  "settings.reset_confirm":"Toque de novo para apagar (menos o do dia)",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Automático",
   "settings.lang_auto_now":"{auto} ({lang})",
@@ -2261,7 +2251,6 @@ de:{
   "help.daily_reward":"Je 3 Tage in Folge gibt es Tipps für Klassisch: 1 nach 3 Tagen, 2 nach 6, bis zu 5. Ein ausgelassener Tag oder Aufgeben setzt auf 1 zurück",
   "toast.chal_end":"Herausforderung beendet ({done}/{total} gelöst)",
   "toast.chal_locked":{one:"Löse noch {n} Rätsel zum Freischalten\n(Klassisch oder Freies Spiel)",other:"Löse noch {n} Rätsel zum Freischalten\n(Klassisch oder Freies Spiel)"},
-  "toast.reset":"Fortschritt zurückgesetzt",
   "toast.exit_confirm":"Zum Beenden erneut tippen",
   "toast.exit_app":"(Die App würde hier schließen)",
   "share.text":"Schaffst du dieses Make10-Rätsel? Code: {code}",
@@ -2294,8 +2283,6 @@ de:{
   "settings.sec_other":"Sonstiges",
   "settings.help":"Anleitung",
   "settings.stats":"Statistik",
-  "settings.reset":"Fortschritt zurücksetzen",
-  "settings.reset_confirm":"Zum Löschen erneut tippen (außer Tagesrätsel)",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Automatisch",
   "settings.lang_auto_now":"{auto} ({lang})",
@@ -2447,7 +2434,6 @@ fr:{
   "help.daily_reward":"Chaque série de 3 jours rapporte des indices pour Classique : 1 à 3 jours, 2 à 6, jusqu’à 5. Un jour manqué ou un abandon ramène à 1",
   "toast.chal_end":"Défi terminé ({done}/{total} résolues)",
   "toast.chal_locked":{one:"Résous encore {n} énigme pour débloquer\n(Classique ou Jeu libre)",other:"Résous encore {n} énigmes pour débloquer\n(Classique ou Jeu libre)"},
-  "toast.reset":"Progression réinitialisée",
   "toast.exit_confirm":"Touche encore pour quitter",
   "toast.exit_app":"(L’appli se fermerait ici)",
   "share.text":"Sauras-tu résoudre cette énigme Make10 ? Code : {code}",
@@ -2480,8 +2466,6 @@ fr:{
   "settings.sec_other":"Autres",
   "settings.help":"Comment jouer",
   "settings.stats":"Statistiques",
-  "settings.reset":"Réinitialiser la progression",
-  "settings.reset_confirm":"Touche encore pour effacer (sauf celle du jour)",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Automatique",
   "settings.lang_auto_now":"{auto} ({lang})",
@@ -43981,9 +43965,10 @@ function renderHome(){
     :`${G.chalDone.length} / ${CHAL.length}`;
   dlyHome();
 }
-$("reset").onclick=()=>{
-  const b=$("reset"),s=b.querySelector("span");
-  if(b.dataset.armed){
+/*DEV{*/
+/* 進捗をリセット（10.3。GAME-SPEC 9 章）。11.50 で設定の行をやめ、開発者パネルの節「進捗」のボタンだけにした（ユーザーの指示）。
+   2 回押し（3.5 秒の中）で消す。消すもの・残すものは今までどおり。開発者パネルの文なので辞書には入れない */
+function progressReset(){
     // 11.24: localStorage が使えない環境（触ると例外）でも、画面の上ではリセットを済ませる（最終テスト B-2。11.23 まではここで止まっていた）
     try{localStorage.removeItem(SAVE_KEY)}catch(e){}
     // 10.3 で seen（解いた問題）も空にした。10.2 までは残していたので、累計 cleared（seen に無い問題を解いたときだけ増える）が
@@ -43993,10 +43978,15 @@ $("reset").onclick=()=>{
     // 開発者モードの印 dev は残す
     // 10.8: デイリーの連続で渡した数 dRew は戻さない（デイリーの記録は残るので、戻すと前に渡した分をもう一度渡す）
     G.ci=0;G.cleared=0;G.seen=[];G.swap={};G.stats={n:0,sec:0,band:{}};G.hist=[];G.chalDone=[];G.chalShown=[];G.freeChal=[];G.chalRem=0;G.hints={};G.hintStock=HINT_START;save();
-    delete b.dataset.armed;s.textContent=t("settings.reset");toast(t("toast.reset"));return}
-  b.dataset.armed="1";s.textContent=t("settings.reset_confirm");
-  setTimeout(()=>{if(b.dataset.armed){delete b.dataset.armed;s.textContent=t("settings.reset")}},3500);
+}
+const PROG_RESET_TXT=["進捗をリセット","もう一度押すと消えます（デイリー以外）","リセットしました"];
+$("dv-progreset").onclick=()=>{
+  const b=$("dv-progreset");
+  if(b.dataset.armed){progressReset();delete b.dataset.armed;b.textContent=PROG_RESET_TXT[0];toast(PROG_RESET_TXT[2]);return}
+  b.dataset.armed="1";b.textContent=PROG_RESET_TXT[1];
+  setTimeout(()=>{if(b.dataset.armed){delete b.dataset.armed;b.textContent=PROG_RESET_TXT[0]}},3500);
 };
+/*}DEV*/
 /*DEV{*/
 /* 開発者に入る道（11.49。GAME-SPEC 4-5）。共有コードの入れ物に合い言葉を入れたときだけ。合い言葉そのものはどこにも書かない ――
    入れた文字列（大文字・小文字も前後の空白もそのまま）を UTF-8 にした SHA-256 の 16 進が devKey() と同じなら開発者にする。
@@ -44127,7 +44117,6 @@ function applyLang(redraw){
   renderFactTable();
   $("appver").textContent=t("settings.version",{v:APP_VERSION});
   if(!redraw)return;
-  delete $("reset").dataset.armed;          // 確認待ちの文は applyI18n が元の文に戻している
   renderSettings();renderHome();
   if(cur){                                  // 問題画面は隠れている。戻ったときに同じ問題を新しい言語で出す
     $("pmode").textContent=pmodeText(MODE);
@@ -44198,7 +44187,7 @@ const VIB_KEYS=["vibPick","vibHover","vibDrop","vibBtn"];   // 開発者パネ�
    スライダーを動かして実測値を読む、が 1 往復なので同時に開いているほうが速い。
    画面高 690px（clientHeight 275px）での実測は basic のみ 636px・basic+meas 964px で、
    どちらにしてもスクロールは要る ―― 片方を閉じても届く画面数が変わるだけなので開けておく */
-const DEV_SEC_DEFAULT={tok:1,tray:1,btn:1,basic:1,vib:1,ten:1,numfont:1,ring:1,sfx:1,meas:1,copy:0};   // tok・tray・btn は寸法（11.1）
+const DEV_SEC_DEFAULT={tok:1,tray:1,btn:1,basic:1,vib:1,ten:1,numfont:1,ring:1,sfx:1,meas:1,prog:1,copy:0};   // prog は進捗のリセット（11.50）   // tok・tray・btn は寸法（11.1）
 
 function applyDevVars(){
   // 開発者の値は開発者のときだけ（11.26。最終テスト C-2。11.25 までは、開発者の印が無くても保存にある値（10 の倍率・枠・吸着・動きの長さ）が効いていた）
