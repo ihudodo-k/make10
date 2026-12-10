@@ -173,9 +173,10 @@ def run(ui):
     ui.check("背景は単色（グラデーションなし）・地の色",
              ui.ev("(()=>{const c=getComputedStyle(document.body);return [c.backgroundImage,c.backgroundColor===%s('--ink')]})()" % V),
              ["none", True])
-    ui.check("バナーは地の色に上の線 1 本・文字は変数の色",
-             ui.ev("(()=>{const c=getComputedStyle($('banner'));return [c.backgroundColor===%s('--ink'),c.borderTopColor===%s('--edge'),"
-                   "c.borderTopWidth,c.color===%s('--bannerText')]})()" % (V, V, V)), [True, True, "1px", True])
+    ui.check("バナー（広告の置き場所）は地の色に上の線 1 本・高さ --bannerH・言葉も子要素も無い・読み上げない（11.43）",
+             ui.ev("(()=>{const b=$('banner'),c=getComputedStyle(b);return [c.backgroundColor===%s('--ink'),c.borderTopColor===%s('--edge'),"
+                   "c.borderTopWidth,b.getBoundingClientRect().height+'px'===getComputedStyle(document.documentElement).getPropertyValue('--bannerH').trim(),"
+                   "b.textContent.trim(),b.children.length,b.getAttribute('aria-hidden')]})()" % (V, V)), [True, True, "1px", True, "", 0, "true"])
     ui.ev("start('course')")
     ui.check("上のバーの情報は画面の中央・色は副次色（--slate ではない）",
              ui.ev("(()=>{const r=document.createRange();r.selectNodeContents($('pmode'));const b=r.getBoundingClientRect(),"

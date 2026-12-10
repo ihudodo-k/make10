@@ -24,8 +24,7 @@ KEY = re.compile(r'"([a-z]+\.[a-z0-9_]+)"')
 
 # 辞書に入れないもの（7.5 の決定）。足す・外すときは GAME-SPEC 13 章も直す
 EXCLUDE_HTML_IDS = ["dv-open-row",   # 設定画面の中の、開発者パネルの入口
-                    "devpanel",      # 開発者パネル
-                    "banner"]        # 広告バナーの仮の文
+                    "devpanel"]      # 開発者パネル（広告バナーの仮の文は 11.43 で無くした。#banner も見る）
 EXCLUDE_JS_CTX = ["STR_CORE", "STR_APP",          # 辞書そのもの
                   # 開発者パネル
                   "THEMES", "applyDevPos", "renderDevPanel", "fillDigitInk", "ago",
