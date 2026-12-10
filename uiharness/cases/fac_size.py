@@ -15,6 +15,7 @@
 - 式の横の 1 列を 1px ごとに本物のマウスで押し、つまんだ記号が決め方どおり
 - いちばん長い式（GAME-SPEC 4-5。((((5!)!)!)!)!+8!+3!+6!）で、式・枠・ヒントの箱がはみ出さない（360×640・390×844 も）
 Web のデイリーで同じ判定になることは、verify_daily.py のケース fac_pick が、同じ道具で本編と並べて見る。
+問題は制約の無い決まった 1 問で開く（2026-12-10。乱数のフリープレイの問題が ! を使えない問題だと、トレイから ! を運ぶ確かめが 10 回に 1 回ほど落ちていた）。
 """
 import time
 
@@ -30,6 +31,10 @@ NEW = {m: {**OLD[m], **FAC[m]} for m in OLD}
 VARS = {"num": "--numW", "numMx": "--numMx", "op": "--opW", "fac": "--facW", "facMl": "--facMl", "par": "--parW",
         "h": "--tokH", "numF": "--numF", "opF": "--opF", "facF": "--facF", "parF": "--parF", "btn": "--btnW",
         "ic": "--icW", "chipF": "--chipF", "trayGap": "--trayGap", "trayPad": "--trayPad"}
+# 制約の無い問題（rc が N）を決まった 1 問で開く（11.47）。11.46 までは start('free') の乱数の問題で、! を使えない問題
+# （トレイの ! が chip off）に当たると、トレイから ! を運ぶ確かめが 10 回に 1 回ほど落ちていた（ゲームは正しく断っていた）
+OPEN_N = "MODE='free';loadPuzzle(ALL().find(p=>p.rc==='N'));go('play')"
+FAC_ON = "!document.querySelector('#tray .chip[data-op=\"!\"]').classList.contains('off')"
 MODE = "(matchMedia('(max-height:700px)').matches?'compact':'normal')"
 SETUP = "clearAll();put('!',1);put('+',2);put('lp',3);render();"   # n ! + ( n n n
 PLACE = r"""window.__place=function(s){clearAll();let i=0;
@@ -143,7 +148,8 @@ def longest(ui, label):
 def run(ui):
     mode = "compact" if ui.viewport == "compact" else "normal"
     ui.open({"ci": 0, "cleared": 0})
-    ui.ev("go('home');start('free')")
+    ui.ev(OPEN_N)
+    ui.check("（前提）制約の無い問題で、トレイの ! が使える", ui.ev(FAC_ON), True)
     ui.ev(SETUP)
     check_metrics(ui, mode)
     ui.check("%s: TOKEN_METRICS の両方の組（17 項目ずつ）が、このファイルの値と同じ" % mode,
@@ -177,7 +183,7 @@ def run(ui):
             ui.c.metrics(w, h)
             try:
                 ui.open({"ci": 0, "cleared": 0})
-                ui.ev("go('home');start('free')")
+                ui.ev(OPEN_N)
                 ui.check("%d×%d は %s" % (w, h, md), ui.ev(MODE), md)
                 ui.ev(SETUP)
                 check_metrics(ui, md, "%d×%d " % (w, h))
