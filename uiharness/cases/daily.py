@@ -48,6 +48,16 @@ def value(ui):
     return ui.text("m-daily-v")
 
 
+# [2 行に割れた日の数, 統計の入口に重なった日の数, 左の空きが無くても収まるのに空きをやめた日の数]（11.45）
+PDAY_FIT = r"""(()=>{const d=$('pday'),i=d.parentElement,lh=parseFloat(getComputedStyle(i).lineHeight);let wrap=0,over=0,need=0;
+for(let k=0;k<366;k++){const day=new Date(2027,0,1+k,12);
+d.innerHTML=t("daily.top_date_html",{no:999,md:new Intl.DateTimeFormat(LANG,DATE_FMT[LANG]).format(day),wd:new Intl.DateTimeFormat(LANG,{weekday:"short"}).format(day)});pdayFit();
+if(d.getBoundingClientRect().height>lh*1.5)wrap++;
+const r=[...d.children].reduce((m,e)=>Math.max(m,e.getBoundingClientRect().right),0);if(r>$('dstats').getBoundingClientRect().left+0.5)over++;
+if(i.classList.contains('tight')){i.classList.remove('tight');if(d.getBoundingClientRect().height<=lh*1.5)need++;pdayFit()}}
+dlyTop();return [wrap,over,need]})()"""
+
+
 def run(ui):
     # ── ホームの 4 行目（解く前）──────────────────────────────
     ui.open(PROG, now=NOW)
@@ -429,4 +439,16 @@ def run(ui):
               "毎日 0 時に更新（端末時刻）"])
     ui.check("遊び方のモードに 4 行目", ui.ev("document.querySelector('#help [data-i18n-html$=m4_html]').textContent"),
              "デイリー：1 日 1 問")
+    # 11.45: 上のバーの番号と日付（#pday）は、1 年のどの日付と番号 #999 でも 1 行で、統計の入口（#dstats）に重ならない。
+    # 収まるときは左右同じ空き（画面の軸）、割れるときだけ左の空きをやめる（pdayFit()）
+    vw, vh = ui.ev("[innerWidth,innerHeight]")
+    for w, h in ((320, 568), (360, 640), (390, 844)):
+        ui.c.metrics(w, h)
+        for lang in ("ja", "en", "es", "pt-BR", "de", "fr"):
+            ui.open({"ci": 0, "cleared": 120}, lang=lang, now=NOW)
+            ui.click("m-daily")
+            time.sleep(0.2)
+            ui.check("%d×%d・%s: 上のバーの番号と日付（1 年のどの日付・番号 #999 でも）が 1 行で、統計の入口に重ならず、収まる日は左右同じ空き" % (w, h, lang),
+                     ui.ev(PDAY_FIT), [0, 0, 0])
+    ui.c.metrics(vw, vh)
     ui.check_no_errors("デイリーを回しても JS エラー 0")

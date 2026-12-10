@@ -844,6 +844,9 @@ button.pressed,[role="button"].pressed{opacity:.5}
 #dstatlist .stat .sv{justify-content:center}
 #dstats{position:absolute;top:0;right:calc(var(--btnW) + 9px);z-index:1}
 #play.dplay .top .info{padding:0 calc(var(--btnW) + 9px)}
+/* 番号と日付が 1 行に収まらないとき（320px。英語の「Mon, / Dec 7」のように 2 行に割れていた）だけ、軸に乗せるための左の空きをやめる（11.45。
+   Web の #dmid.tight と同じ考え）。収まるかは pdayFit() が測る（日付を書いたときと、画面の大きさが変わったとき）*/
+#play.dplay .top .info.tight{padding-left:0}
 @media (max-height:700px){#dstatlist .stat{height:66px}#dstatlist .stat .sv b{font-size:22px}}
 /* 解いた後の並びが画面に収まらない低い画面だけ、列の中を縦に動かせる（Web の 13-5 と同じ考え）*/
 #app.dscroll{overflow-y:auto}
@@ -1263,7 +1266,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.44";
+const APP_VERSION="11.45";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -43835,7 +43838,7 @@ function go(s){
   $("navback").classList.toggle("hide",!isSheet);
   $("gear").classList.toggle("hide",s!=="home");
   if(s==="home")renderHome();
-  if(s==="play")enterPlay();      // #play の hide を外した後。前に呼ぶとまた 0 を測る
+  if(s==="play"){enterPlay();pdayFit()}      // #play の hide を外した後。前に呼ぶとまた 0 を測る（pdayFit も同じ。11.45）
   if(s==="settings")renderSettings();
   if(s==="stats")renderStats();
 }
@@ -45182,7 +45185,14 @@ function dlyHome(){
   dlyReward();               // Web のデイリーで解いた日も、ここで数える（10.8）
 }
 /* 問題画面の上のバーの 2 行目「#31　11月25日（水）」*/
-function dlyTop(){const v=dlyDateVars(TODAY);$("pday").innerHTML=t("daily.top_date_html",{no:PUZZLE.no,md:v.md,wd:v.wd})}
+function dlyTop(){const v=dlyDateVars(TODAY);$("pday").innerHTML=t("daily.top_date_html",{no:PUZZLE.no,md:v.md,wd:v.wd});pdayFit()}
+/* 上のバーの番号と日付（#pday）が 2 行に割れるなら、左の空きをやめる（11.45）。デイリーでないときは空きを戻すだけ */
+function pdayFit(){
+  const i=$("pday").parentElement;
+  i.classList.remove("tight");
+  const d=$("pday");   // 割れたかは高さで見る（行の高さの 1.5 倍を超えたら 2 行）
+  if(SCR==="play"&&dlyOn()&&d.getBoundingClientRect().height>parseFloat(getComputedStyle(i).lineHeight)*1.5)i.classList.add("tight");
+}
 /* デイリーに入る。その日を決め、解いた後・ギブアップの後なら結果の画面、まだなら問題の画面 */
 function dlyOpen(){
   const td=dlyToday();
@@ -45559,7 +45569,7 @@ function dlyAggResend(){
   if(marked)saveDaily();
   if(PUZZLE&&dayRecord()&&dayRecord().sent)dlyAggRead(PUZZLE.no);
 }
-window.addEventListener("resize",()=>{if(SCR==="play"&&dlyOn()&&dayRecord())dlyLayout();if(SCR==="stats")statFit();ovPlace($("hcbox"));ovPlace($("gubox"))});
+window.addEventListener("resize",()=>{pdayFit();if(SCR==="play"&&dlyOn()&&dayRecord())dlyLayout();if(SCR==="stats")statFit();ovPlace($("hcbox"));ovPlace($("gubox"))});
 
 load();try{lastSavedRaw=localStorage.getItem(SAVE_KEY)}catch(e){}applyLang();applyTheme();applyDevSizes();applyDevVars();tapMode=G.tap;
 // 絵柄は 1 定義から流し込む（4.5）。役割が固定になったので差し替えは起きない（5.1）
