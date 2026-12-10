@@ -10,6 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 数字の字（11.38。Oxanium を数字だけにしたもの）。先に読み始めて、今の字から替わる間を短くする -->
+<link rel="preload" href="fonts/oxanium/digits.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{
  /* 動きの曲線は「減速して止まる」この 1 つだけ（8.3。行き過ぎて戻る --ease は消した。正解のときに数字が
@@ -180,6 +182,7 @@ body{background:var(--ink);
    #devbody は縦のスクロールだけをブラウザーに任せる（pan-y）。横の動きは pointermove で届く */
 #devpanel input[type=range]{pointer-events:none}
 #devbody{touch-action:pan-y}
+#devpanel input[type=range]:disabled{opacity:.35}   /* 動かせないスライダー（数字の太さで、太さが 1 つしかない字。11.37） */
 /* 設定の音量の行（11.30・D1.26）。効果音の行のすぐ下。見た目はスイッチの行と同じ（行の高さ 48px・左に名前）。右にスライダー。
    スライダーは pointer-events:none で、行の swipeRange() が動かす（縦のスワイプで値が変わらない。11.9）。効果音がオフなら薄くして動かせない */
 .toggle.volrow{cursor:default;touch-action:pan-y;gap:16px;padding-top:10.5px;padding-bottom:10.5px}
@@ -410,6 +413,15 @@ body.rings #hint::before{border-color:var(--ring)}
 .num{width:var(--numW);height:var(--tokH);flex:0 0 auto;background:none;color:var(--paper);
  display:flex;align-items:center;justify-content:center;font-size:var(--numF);font-weight:700;
  font-variant-numeric:tabular-nums;margin:0 var(--numMx)}
+/* 数字の字（11.38・D1.29。ユーザーが決めた）。式の数字 .num・正解の「10」（.eq.hit）・遊び方の見本の盤の数字と 10（.dnum・.deq）だけを Oxanium にする。
+   字は docs/fonts/oxanium/digits.woff2（google/fonts の Oxanium を数字 0〜9 だけにした可変フォント。太さ 200〜800。SIL OFL 1.1。ライセンスの文は同じ所の OFL.txt。
+   元の字の名前を避けた中立の名前）。太さ・横・縦の倍率は DEV_DEFAULT の numW・numX・numY で、numFace() が --nfW・--nfX・--nfY に入れる。
+   横・縦は字だけを包んだ .ng（numGlyphs()）を transform で伸ばすので、数字の箱・式の並び・吸着・外す判定は字によらない。
+   字の読み込みが遅れた・読めなかったときは今の字（Zen Kaku Gothic New）で出す（font-display:swap）。届いたら numFace() が 10 の位置を決め直す。
+   演算子・括弧・トレイ・ほかの文字は今のまま。@font-face の場所だけは本編と Web で違う（Web は ../fonts/。照合は sync が場所をそろえて見る） */
+@font-face{font-family:"M10 Digits";src:url(fonts/oxanium/digits.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+30-39}
+html .num,html .eq.hit,html .dnum,html .deq{font-family:"M10 Digits","Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif;font-weight:var(--nfW)}
+html.numsc .ng{display:inline-block;transform:scale(var(--nfX),var(--nfY))}
 /* 正解したとき、式の下に細い線が中央から左右へ引かれ、少し見せて消える（8.4。答えに下線を引く）。数字は動かず、光らない。
    線は式エリア .field の中の .ruleline。幅（式の幅）と上下の位置は ruleLine() が算術で決めて、変数 --ruleW・--ruleY で渡す
    （DOM は測らない）。動かすのは transform と opacity だけ。曲線は、伸びるのが減速（--zoneEase）、消えるのがゆっくり。
@@ -1070,7 +1082,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
     <p data-i18n="help.daily_once"></p>
     <p class="hico"><span class="hi" id="hi-hint" aria-hidden="true"></span><span data-i18n-html="daily.help_hint_html"></span></p>
     <p class="hico"><span class="hi" id="hi-giveup" aria-hidden="true"></span><span data-i18n-html="daily.help_giveup_html"></span></p>
-    <!-- 3 日連続でヒント（10.8。11.33 から続くほど増え、最大 5 つ。本編だけ。Web のデイリーの遊び方には無い）-->
+    <!-- 3 日連続でヒント（10.8。11.39 から続くほど増え、最大 5 つ。本編だけ。Web のデイリーの遊び方には無い）-->
     <p data-i18n="help.daily_reward"></p>
     <p data-i18n="daily.help_4"></p>
     <!-- 共有コード（9.5。9.4 までホームの欄の下にあった注記の文を、ここへ移した）-->
@@ -1177,6 +1189,14 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <h3 class="sec" data-sec="ten"><span class="mk"></span>正解の表示</h3>
       <div class="dv"><span>正解したときの 10 の倍率（決定 3.5）</span><b id="dv-tenScale-v"></b></div>
       <input type="range" id="dv-tenScale" min="1" max="4" step="0.05">
+      <!-- 数字の字（11.36〜11.38。常設の道具。効果音と同じく残す）。字は Oxanium（11.38）。範囲は JS の NUM_W・NUM_SX・NUM_SY、既定は DEV_DEFAULT の numW・numX・numY -->
+      <h3 class="sec" data-sec="numfont"><span class="mk"></span>数字の字（Oxanium）</h3>
+      <div class="dv"><span>数字の太さ（決定 480）</span><b id="dv-numW-v"></b></div>
+      <input type="range" id="dv-numW" step="10">
+      <div class="dv"><span>数字の横の倍率（決定 0.89）</span><b id="dv-numX-v"></b></div>
+      <input type="range" id="dv-numX" step="0.01">
+      <div class="dv"><span>数字の縦の倍率（決定 1）</span><b id="dv-numY-v"></b></div>
+      <input type="range" id="dv-numY" step="0.01">
       <h3 class="sec" data-sec="ring"><span class="mk"></span>丸ボタンの輪（仮・実機で決める）</h3>
       <div class="dv"><span>「全部消す」「ヒント」の薄い輪</span><button id="dv-btnRing" style="padding:3px 9px;font-size:11px"></button></div>
       <!-- 効果音（11.5 で試作・11.11 で常設）。場面ごとに案を選ぶボタンと、鳴らすボタン。全体の音量。今の案の 1 行 -->
@@ -1234,7 +1254,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.33";
+const APP_VERSION="11.39";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。
@@ -1486,10 +1506,6 @@ const STR_APP={ja:{
   "stats.avg":"平均時間",
   "stats.chal":"挑戦モード",
   "stats.hints_used":"ヒント使用回数",
-  "stats.band_easy":"やさしい",
-  "stats.band_normal":"ふつう",
-  "stats.band_hard":"むずかしい",
-  "stats.band_chal":"挑戦",
   "stats.empty":"まだありません",
   "stats.banned":"{op}禁止",
   "stats.hist_meta":{other:"難易度 {d}・{n}秒"},
@@ -1677,10 +1693,6 @@ en:{
   "stats.avg":"Avg. time",
   "stats.chal":"Challenge",
   "stats.hints_used":"Hints used",
-  "stats.band_easy":"Easy",
-  "stats.band_normal":"Normal",
-  "stats.band_hard":"Hard",
-  "stats.band_chal":"Challenge",
   "stats.empty":"Nothing yet",
   "stats.banned":"No {op}",
   "stats.hist_meta":{one:"Difficulty {d} · {n}s",other:"Difficulty {d} · {n}s"},
@@ -1867,10 +1879,6 @@ es:{
   "stats.avg":"Tiempo medio",
   "stats.chal":"Desafío",
   "stats.hints_used":"Pistas usadas",
-  "stats.band_easy":"Fácil",
-  "stats.band_normal":"Normal",
-  "stats.band_hard":"Difícil",
-  "stats.band_chal":"Desafío",
   "stats.empty":"Nada todavía",
   "stats.banned":"Sin {op}",
   "stats.hist_meta":{one:"Dificultad {d} · {n} s",other:"Dificultad {d} · {n} s"},
@@ -2057,10 +2065,6 @@ es:{
   "stats.avg":"Tempo médio",
   "stats.chal":"Desafio",
   "stats.hints_used":"Dicas usadas",
-  "stats.band_easy":"Fácil",
-  "stats.band_normal":"Normal",
-  "stats.band_hard":"Difícil",
-  "stats.band_chal":"Desafio",
   "stats.empty":"Nada ainda",
   "stats.banned":"Sem {op}",
   "stats.hist_meta":{one:"Dificuldade {d} · {n} s",other:"Dificuldade {d} · {n} s"},
@@ -2247,10 +2251,6 @@ de:{
   "stats.avg":"Mittlere Zeit",
   "stats.chal":"Herausforderung",
   "stats.hints_used":"Genutzte Tipps",
-  "stats.band_easy":"Leicht",
-  "stats.band_normal":"Mittel",
-  "stats.band_hard":"Schwer",
-  "stats.band_chal":"Herausforderung",
   "stats.empty":"Noch nichts",
   "stats.banned":"Ohne {op}",
   "stats.hist_meta":{one:"Schwierigkeit {d} · {n} s",other:"Schwierigkeit {d} · {n} s"},
@@ -2437,10 +2437,6 @@ fr:{
   "stats.avg":"Temps moyen",
   "stats.chal":"Défi",
   "stats.hints_used":"Indices utilisés",
-  "stats.band_easy":"Facile",
-  "stats.band_normal":"Normal",
-  "stats.band_hard":"Difficile",
-  "stats.band_chal":"Défi",
   "stats.empty":"Rien pour l’instant",
   "stats.banned":"Sans {op}",
   "stats.hist_meta":{one:"Difficulté {d} · {n} s",other:"Difficulté {d} · {n} s"},
@@ -42482,7 +42478,10 @@ function conOf(p){
 const CHAL_AT=100;
 /* ヒントの残数の初期値。**テスト期間の暫定値**（GAME-SPEC 9）。
    初期値も丸めの閾値も、書くのはここ 1 箇所だけにする */
-const HINT_START=10, HINT_K=1000;   // 11.33: 最初のヒントの数は 10（11.32 までは 100）。今の保存の残数は変えない
+const HINT_START=10, HINT_K=1000;   // 11.39: 最初のヒントの数は 10（11.32 までは 100）。今の保存の残数は変えない
+/* 開発者パネルの数字の字のスライダーの範囲（11.36・11.37。11.38 から常設）。太さ・横の倍率・縦の倍率。既定は DEV_DEFAULT の numW・numX・numY。
+   load() はこの範囲の外の値を既定に戻す（11.24 の項目ごとの確かめと同じ） */
+const NUM_W=[200,800],NUM_SX=[0.6,1.4],NUM_SY=[0.8,1.6];
 /* 挑戦モードの報酬（5.0）。この問題数をクリアするごとにヒントを 1 個配る。
    上限は無い。配るのはクリア時だけで、出題（chalShown）では配らない */
 const CHAL_REWARD_N=2;
@@ -42493,6 +42492,8 @@ const CHAL_REWARD_N=2;
 const TIER_AT=[9,14];
 const tierOf=d=>d>=TIER_AT[1]?3:d>=TIER_AT[0]?2:1;
 const TIER_NAME=["","EASY","NORMAL","HARD"];   // 6.5 で英語に（6.4 は かんたん／ふつう／むずかしい）
+// 統計の難易度別クリア数の 4 つの名前（11.34。6 つの言語のどれでも同じ英語の大文字。上のバーの TIER_NAME と同じ形。11.39 までは辞書で言語ごとに訳していた）
+const BAND_NAME=[TIER_NAME[1],TIER_NAME[2],TIER_NAME[3],"CHALLENGE"];
 /* 共有の文面に入れる公開ページ（6.4）。問題の 4 つの数字や制約は入れない
    （受け取った人にアプリで解いてもらうため。GAME-SPEC 5-5）*/
 const SHARE_URL="https://make10.app/";
@@ -42604,11 +42605,14 @@ function loadFields(s){
     // 寸法のスライダー（11.1）の値。DEV_DEFAULT には入れない（Web のデイリーと同じ文のため）ので、
     // 上で捨てた sizeN / sizeC を、寸法の名前と数だけに絞って拾い直す。壊れた値・無い組は持たない
     for(const m of ["sizeN","sizeC"]){const o=sizeClean(dvs[m]);if(Object.keys(o).length)G.devVars[m]=o}
+    // 数字のフォントの候補の番号 numFont（11.35〜11.37）は 11.38 で撤去した。DEV_DEFAULT に無いので上で捨てている
     // 10 の上下のスライダー（11.7・11.8）は 11.10 で撤去した。tenYN / tenYC は DEV_DEFAULT に無いので上で捨てている。
     // 10 の倍率は 11.10 で既定を 1.8 → 2.8、11.21 で 2.8 → 3.5 にした。前の既定（1.8・2.8）のまま保存されていたら（パネルを触ると全部のキーが保存される）、新しい既定にする
     if(G.devVars.tenScale===1.8||G.devVars.tenScale===2.8)G.devVars.tenScale=DEV_DEFAULT.tenScale;
     // 11.24: 数の値は数のときだけ拾う（壊れた値は既定）。効果音（11.11 で常設）の案の番号も同じ。範囲の外の番号は鳴らすときに端の案に寄せる
     for(const k in DEV_DEFAULT)if(typeof DEV_DEFAULT[k]==="number"&&!Number.isFinite(G.devVars[k])){G.devVars[k]=DEV_DEFAULT[k];bad=true}
+    // 数字の字（11.38）。太さ・横・縦の倍率は、パネルのスライダーの範囲の外なら既定（壊れた値と同じ扱い）。無い（11.37 までの保存）ときは上のマージで既定
+    for(const [k,[a,b]] of [["numW",NUM_W],["numX",NUM_SX],["numY",NUM_SY]])if(!(G.devVars[k]>=a&&G.devVars[k]<=b)){G.devVars[k]=DEV_DEFAULT[k];bad=true}
   });
   // 節の開閉。撤去した節（tok / tray / btn）のキーが残っていても拾わない
   take("devSecs",isObj,v=>{G.devSecs={...DEV_SEC_DEFAULT,
@@ -42984,11 +42988,27 @@ function fit(){const w=$("exprwrap"),e=$("expr");
    10 の見えている字の縦の中心を、上の段の字の下端（本編 #pcode / #pday、Web #dinfo）と、式の字の上端（置いた数字・記号の字）の
    ちょうど真ん中に置く。動かすのは transform（--tenY）だけで、ほかの要素は動かない。
    11.16・D1.16 までは、10 の下の「正解」（.sub.ok）も --subY で一緒に動かしていた。11.17・D1.17 で「正解」を出さなくなったので、10 だけ。
-   字の上端・下端は、Range の箱（字の content area）に、canvas で測った字の高さ（actualBoundingBox）を当てて出す。
+   字の上端・下端は、Range の箱（字の content area）に、canvas で測った字の高さを当てて出す。字の高さは 11.38・D1.29 から、canvas に描いた字の画素で測る
+   （tenGlyphInk()。actualBoundingBox… は字のファイルの箱を返し、Oxanium では見えている字より 0.013em 高く、10 が 1.5px ずれた）。
    式は縮小の途中でも、置いた後の縮小率 curExprScale で測り直す（式の箱の中央が縮小の原点）。
    結果の画面（#play.done）では使わない（読み出し行を --roShift で式の上へ寄せる。DESIGN.md 3-1-6）。
    描き直し・画面の大きさ・倍率が変わったときに呼ぶ。ドラッグの最中は呼ばない */
 let tenCtx=null;
+/* 字 ch の見えている上の高さ・下の深さ（字の基準線から。1000px あたり）。cs の字（太さ・字の名前）で canvas に 500px で描き、色の付いた画素の行で測る（11.38・D1.29）。
+   字ごとに覚える（覚えるのは、ページの字が全部届いているときだけ。届く前の代わりの字で覚えないように）。数字の字が届いたら numFace() が忘れさせる */
+const tenGlyph=new Map();
+function tenGlyphInk(cs,ch){
+  const key=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontFamily}|${ch}`;
+  if(tenGlyph.has(key))return tenGlyph.get(key);
+  const ok=document.fonts.status==="loaded",P=500,N=P*2,c=tenCtx;
+  c.canvas.width=N;c.canvas.height=N;   // 大きさを入れ直すと、中身と字の指定が消える
+  c.font=`${cs.fontStyle} ${cs.fontWeight} ${P}px ${cs.fontFamily}`;c.fillText(ch,P/2,P*1.4);
+  const d=c.getImageData(0,0,N,N).data,row=y=>{for(let x=0;x<N;x++)if(d[(y*N+x)*4+3])return true;return false};
+  let t=0,b=N-1;while(t<N&&!row(t))t++;while(b>t&&!row(b))b--;
+  const v=t<N?[(P*1.4-t)*1000/P,(b+1-P*1.4)*1000/P]:null;
+  if(ok&&document.fonts.status==="loaded")tenGlyph.set(key,v);
+  return v;
+}
 function tenInk(el,f){
   let a=Infinity,b=-Infinity;
   const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
@@ -42997,12 +43017,15 @@ function tenInk(el,f){
     const r=document.createRange();r.selectNodeContents(n);
     const box=r.getBoundingClientRect();if(!box.height)continue;
     const cs=getComputedStyle(n.parentElement);
-    tenCtx=tenCtx||document.createElement("canvas").getContext("2d");
+    tenCtx=tenCtx||document.createElement("canvas").getContext("2d",{willReadFrequently:true});
     // canvas の字の高さは整数の px に丸めて返るので、1000px で測って縮める（52px の字を 2.8 倍すると、丸めの差が 1.4px になった）
     tenCtx.font=`${cs.fontStyle} ${cs.fontWeight} 1000px ${cs.fontFamily}`;
     const m=tenCtx.measureText(s),q=parseFloat(cs.fontSize)/1000,fa=Math.round(m.fontBoundingBoxAscent*q),
       k=box.height/(fa+Math.round(m.fontBoundingBoxDescent*q)),base=box.top+fa*k;   // 字の箱の高さは、字の大きさの px で丸めた値
-    a=Math.min(a,f(base-m.actualBoundingBoxAscent*q*k));b=Math.max(b,f(base+m.actualBoundingBoxDescent*q*k));
+    let up=-Infinity,dn=-Infinity;   // 字ごとの画素の高さ・深さのいちばん大きいもの（11.38・D1.29。前は measureText の actualBoundingBox…）
+    for(const ch of s){const g=ch.trim()&&tenGlyphInk(cs,ch);if(g){up=Math.max(up,g[0]);dn=Math.max(dn,g[1])}}
+    if(up===-Infinity)continue;
+    a=Math.min(a,f(base-up*q*k));b=Math.max(b,f(base+dn*q*k));
   }
   return [a,b];
 }
@@ -43120,6 +43143,7 @@ function render(closing){
   // デイリー（8.9）: ギブアップの後は、盤に解答例を出したまま、「10」の場所を「ギブアップ」にする（DAILY-SPEC 13-6）
   if(MODE==="daily"&&dayRecord()&&dayRecord().r==="g"){eq.className="eq gaveup";eq.textContent=t("daily.giveup_label");
     su.className="sub";su.textContent=""}
+  numGlyphs();                        // 数字の字を包む（11.36。11.38 から全員）。10 の位置を測る前に
   tenPlace();                         // 正解の「10」の位置（11.10）。式の縮小率が決まった後に測る
 }
 /* 直近に計算した隙間幅。ドラッグ中の判断に使う（画面が見えている前提） */
@@ -44099,6 +44123,9 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   // .eq の文字（normal 52px / compact 36px）に transform:scale で掛ける。
   // 上限は .top に届かない範囲（DESIGN.md 3-1-6）
   tenScale:3.5,
+  // 数字の字（11.38・D1.29。字は Oxanium。ユーザーが開発者パネルで決めた値）: 太さ（numW。200〜800）・横の倍率（numX）・縦の倍率（numY）。
+  // numFace() が CSS へ渡す。開発者でない人と Web のデイリーはこの既定
+  numW:480,numX:0.89,numY:1,
   // 段階 3 の全解答の見せ方は 7.1 で「2 段」に決めた。6.9 の hintSolMode（ア・イ）と
   // 7.0 の hintSolView（シート／2 段）は消した ―― 古い保存データに残っていても、
   // load() が DEV_DEFAULT に無いキーを捨てるので読まれない
@@ -44119,7 +44146,7 @@ const VIB_KEYS=["vibPick","vibHover","vibDrop","vibBtn"];   // 開発者パネ�
    スライダーを動かして実測値を読む、が 1 往復なので同時に開いているほうが速い。
    画面高 690px（clientHeight 275px）での実測は basic のみ 636px・basic+meas 964px で、
    どちらにしてもスクロールは要る ―― 片方を閉じても届く画面数が変わるだけなので開けておく */
-const DEV_SEC_DEFAULT={tok:1,tray:1,btn:1,basic:1,vib:1,ten:1,ring:1,sfx:1,meas:1,copy:0};   // tok・tray・btn は寸法（11.1）
+const DEV_SEC_DEFAULT={tok:1,tray:1,btn:1,basic:1,vib:1,ten:1,numfont:1,ring:1,sfx:1,meas:1,copy:0};   // tok・tray・btn は寸法（11.1）
 
 function applyDevVars(){
   // 開発者の値は開発者のときだけ（11.26。最終テスト C-2。11.25 までは、開発者の印が無くても保存にある値（10 の倍率・枠・吸着・動きの長さ）が効いていた）
@@ -44131,8 +44158,33 @@ function applyDevVars(){
   DEV_SWAP=dv.swapCatch;
   document.documentElement.style.setProperty("--tenScale",dv.tenScale);
   document.body.classList.toggle("rings",!!dv.btnRing);   // 丸ボタンの輪（色は CSS の --ring）
+  numFace(dv);                     // 数字の字（11.38）
   tenPlace();                      // 倍率が変わると、10 の位置も変わる（11.10）
   applyDevPos();
+}
+/* 数字の字（11.38・D1.29）。太さ・横・縦の倍率（DEV_DEFAULT の numW・numX・numY。本編の開発者は devVars）を CSS の --nfW・--nfX・--nfY へ渡し、
+   倍率が 1・1 でなければ html に numsc を付けて、数字の字を .ng で包む（numGlyphs()）。字が届いたら（読めなかったときも）10 の位置を決め直す
+   （10 の位置は見えている字で決まる。式の縮小・枠は字によらない）。本編は applyDevVars()、Web のデイリーは開いたときに DEV_DEFAULT で呼ぶ */
+function numFace(dv){
+  const r=document.documentElement,sc=dv.numX!==1||dv.numY!==1;
+  r.style.setProperty("--nfW",dv.numW);
+  r.classList.toggle("numsc",sc);
+  if(sc){r.style.setProperty("--nfX",dv.numX);r.style.setProperty("--nfY",dv.numY)}
+  else{r.style.removeProperty("--nfX");r.style.removeProperty("--nfY")}
+  numGlyphs();
+  const again=()=>{tenGlyph.clear();tenPlace()};   // 届く前の代わりの字で覚えた字の高さを忘れる
+  document.fonts?.load(`${dv.numW} 52px "M10 Digits"`,"0123456789").then(again,again);
+}
+/* html.numsc のとき、式の数字・正解の「10」・遊び方の見本の盤の数字と 10 の字を .ng で包む（11.36。11.38・D1.29 から全員）。伸ばすのは .ng だけ。
+   numsc が無ければ包みを外す。描き直す関数（本編と Web の render()）と numFace() から呼ぶ */
+function numGlyphs(){
+  const on=document.documentElement.classList.contains("numsc");
+  for(const e of [...$("expr").querySelectorAll(".num"),$("eq"),...document.querySelectorAll(".dnum,.deq")]){
+    const g=e.querySelector(":scope>.ng");
+    if(on&&!g&&(e.id!=="eq"||e.classList.contains("hit"))&&/^[0-9]+$/.test(e.textContent)){
+      const n=document.createElement("span");n.className="ng";n.textContent=e.textContent;e.textContent="";e.appendChild(n)}
+    else if(!on&&g)e.textContent=e.textContent;
+  }
 }
 /* パネルを上側／下側のどちらに付けるか。式を見たいときは下、トレイを見たいときは上 */
 function applyDevPos(){
@@ -44278,16 +44330,17 @@ $("dv-sizecopy").onclick=async()=>{
 /* 画面の高さが compact の境目をまたいだとき（DevTools でデバイスを変えたときなど）。寸法は resize が拾うので、
    ここは編集するモードの表示とスライダーの値を切り替えるだけ */
 matchMedia(COMPACT_MQ).addEventListener("change",()=>{if(devOpen)renderSizes()});
-/* .num と同じ font（body 継承の font-family、font-weight:700、指定 px）で
+/* .num と同じ font（11.38 から数字の字 M10 Digits・太さ numW。横の倍率 numX を掛ける。指定 px）で
    数字 0〜9 の描画（インク）幅を測る。箱の幅はレイアウトで固定なので、
    ここで見るのは「1文字が箱からはみ出すか」と「片側にどれだけ余白が残るか」だけ。 */
 const _mctx=document.createElement("canvas").getContext("2d");
 function digitInk(px){
-  _mctx.font=`700 ${px}px "Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif`;
+  const dv=G.dev&&G.devVars||DEV_DEFAULT;
+  _mctx.font=`${dv.numW} ${px}px "M10 Digits","Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif`;
   const w=[];
   for(let d=0;d<=9;d++){
     const m=_mctx.measureText(""+d);
-    w.push((m.actualBoundingBoxLeft||0)+(m.actualBoundingBoxRight||0));
+    w.push(((m.actualBoundingBoxLeft||0)+(m.actualBoundingBoxRight||0))*dv.numX);
   }
   return w;
 }
@@ -44360,6 +44413,9 @@ function renderDevMeasured(){
   $("dv-broken-v").textContent=br===null?"なし":`あり（${br.length.toLocaleString()} 字）`;
   const dvAll=G.devVars||DEV_DEFAULT;
   $("dv-copyline").value=Object.keys(DEV_DEFAULT).map(k=>`${k}:${dvAll[k]}`).join(" ");
+  // 数字の字（11.36〜11.38）。範囲は NUM_W・NUM_SX・NUM_SY
+  for(const [k,[a,b],f] of [["numW",NUM_W,v=>""+v],["numX",NUM_SX,v=>v.toFixed(2)+"倍"],["numY",NUM_SY,v=>v.toFixed(2)+"倍"]]){
+    const e=$("dv-"+k);e.min=a;e.max=b;e.value=dvAll[k];$("dv-"+k+"-v").textContent=f(dvAll[k])}
 }
 function devVarInput(key,suffix){
   $("dv-"+key).addEventListener("input",e=>{
@@ -44431,6 +44487,11 @@ $("dv-min").onclick=()=>{
   const min=$("devpanel").classList.toggle("min");
   $("dv-min").textContent=min?"ひらく":"たたむ";
 };
+for(const k of ["numW","numX","numY"])$("dv-"+k).addEventListener("input",e=>{   // 数字の字の太さ・横・縦の倍率（11.36〜11.38）
+  G.devVars={...DEV_DEFAULT,...(G.devVars||{})};
+  G.devVars[k]=+e.target.value;
+  applyDevVars();save();renderDevMeasured();
+});
 $("dv-btnRing").onclick=()=>{
   G.devVars={...DEV_DEFAULT,...(G.devVars||{})};
   G.devVars.btnRing=G.devVars.btnRing?0:1;
@@ -44532,7 +44593,7 @@ function renderStats(){
   // 単位が空（es・pt-BR・de・fr の問。11.28）なら単位の span を出さない
   $("statlist").innerHTML=rows.map(([k,v,u])=>`<div class="stat"><div class="sv">${
     v===null?'<span class="none">—</span>':`<b>${v}</b>${u?`<span class="su">${u}</span>`:""}`}</div><div class="sk">${k}</div></div>`).join("");
-  const bands=[["3-8",t("stats.band_easy")],["9-13",t("stats.band_normal")],["14-16",t("stats.band_hard")],["17+",t("stats.band_chal")]];
+  const bands=[["3-8",BAND_NAME[0]],["9-13",BAND_NAME[1]],["14-16",BAND_NAME[2]],["17+",BAND_NAME[3]]];   // 名前は言語によらない（11.34）
   const mx=Math.max(1,...bands.map(([b])=>st.band[b]||0));
   const hh=$("stathist");
   hh.innerHTML="";
@@ -45023,14 +45084,14 @@ function dlyStreak(no){
    到達 = デイリーの記録の、解いた日（r="s"）が続いた区間の中で、連続日数が 3・6・9… 日に届いた日。
    ギブアップの日・解いていない日で区間は切れる。Web で解いた日も同じ記録なので数える。
    数えるのは今日（端末の日付）までの日だけ（時計を進めて解いた先の日は、時計を戻すと数えない）。
-   11.33 から、区間の中の m 回目の到達で min(m, DREW_MAX) 個（3 日目 1・6 日目 2・… 15 日目からは 5）。区間が切れたら 1 から。
+   11.39 から、区間の中の m 回目の到達で min(m, DREW_MAX) 個（3 日目 1・6 日目 2・… 15 日目からは 5）。区間が切れたら 1 から。
    さかのぼって渡さないため、DREW_V2_FROM より前の日の到達は、10.8〜11.32 と同じ 1 つと数える（m は区間の最初から数える）。
    dlyRewardDue() はその合計（渡すべきヒントの数の合計）。記録が増えても合計は減らない（区間がつながると、後の到達の m は
    増えるか同じ）ので、渡した数 G.dRew との差だけを渡す。合計が G.dRew より少なくなっても G.dRew は下げない（二度渡さない）*/
 const DREW_EVERY=3, DREW_MAX=5;
-// 新しい数え方（m 回目で min(m,5) 個）を使い始めるデイリーの番号。この番号の日から後に届いた分だけ（11.33）。
-// **main に取り込む日（日本時間）のデイリーの番号を入れる**（仮の値 44 = 2026-12-08。#1 は 2026-10-26）
-const DREW_V2_FROM=44;
+// 新しい数え方（m 回目で min(m,5) 個）を使い始めるデイリーの番号。この番号の日から後に届いた分だけ（11.39）。
+// main に取り込んだ日（日本時間 2026-12-10）のデイリーの番号 46（#1 は 2026-10-26）
+const DREW_V2_FROM=46;
 function dlyRewardDue(){
   const last=Math.min(dlyToday().no,DAILY_DAYS.length);
   let n=0,run=0;

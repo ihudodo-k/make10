@@ -13,6 +13,9 @@
 - 古い保存データ（devVars の tenYN / tenYC・前の既定の倍率 1.8・2.8）で壊れない。どちらも 3.5 にする。開発者パネルに上下のスライダーが無い
 - 開発者パネルの倍率のスライダーは 1〜4（11.15。4 より上は 4 に止まる）。4 倍でも位置の決め方（上の段の字の下端と式の字の上端の真ん中）が
   保たれ、重ならない（クラシックの 1 問目・いちばん長い解答例）
+- 数字の字（11.38。Oxanium・太さ 480・横 0.89・縦 1。開発者でなくても）は上のどの確かめにも入っている。開発者のスライダー（11.36・11.37）で
+  縦 1.6（上限）・太さ 200・800 にしても、伸ばした後の見えている字で 10 の位置は真ん中から 2px 以内・重ならない（クラシックの 1 問目。字の形で画素の端が 1px ほど揺れるので 2px）。
+  式の字が式の場所（.exprwrap の overflow:hidden）で切れるのは見ない（11.36 の報告。GAME-SPEC 4-5）
 """
 import base64
 import json
@@ -31,6 +34,8 @@ BOXES = ("(()=>{const r=s=>{const e=document.querySelector(s);if(!e)return null;
 # 解いてから結果の画面になるまで、描画のたびに 10 の箱の上端を記録する（__ty）
 TRACE = ("window.__ty=[];(function f(){const b=$('eq').getBoundingClientRect();__ty.push([performance.now(),b.top,"
          "$('eq').classList.contains('hit')]);if(__ty.length<150)requestAnimationFrame(f)})()")
+# 字を包む .ng（11.36）の縦の倍率。無ければ null
+NGD = "(e=>e?+new DOMMatrix(getComputedStyle(e).transform).d.toFixed(3):null)(document.querySelector('%s'))"
 # 上の段の、いま見えている行（本編 #pcode / #pday、Web #dinfo）
 TOPS = "['#pcode','#pday','#dinfo'].filter(s=>{const e=document.querySelector(s);return !!(e&&e.offsetParent)})"
 
@@ -63,7 +68,7 @@ def ink_rows(ui, r):
     return out
 
 
-def measure(ui):
+def measure(ui, pad=0):
     """[上の段の字の下端, 式の字の上端, 10 の字の上端・下端, #sub の箱の中の字の行の数]（画面の y。下端は最後の行の次）"""
     others = ["#devpanel", "#result", "#ruleline"]
     hide(ui, ["#eq", "#sub"] + others, True)
@@ -73,7 +78,8 @@ def measure(ui):
     et = min(ink_rows(ui, rect(ui, "#exprwrap")))
     hide(ui, ["#play .readout"] + others, False)
     hide(ui, ["#sub", "#play .top", "#field"] + others, True)
-    g = ink_rows(ui, rect(ui, "#eq"))
+    r = rect(ui, "#eq")
+    g = ink_rows(ui, {**r, "t": r["t"] - pad, "b": r["b"] + pad})   # pad: 字が #eq の箱の外へ伸びるとき（11.36 の縦の倍率）
     hide(ui, ["#sub", "#play .top", "#field"] + others, False)
     hide(ui, ["#eq"] + others, True)
     s = ink_rows(ui, rect(ui, "#sub"))
@@ -81,13 +87,13 @@ def measure(ui):
     return {"tb": tb, "et": et, "ten": [min(g), max(g) + 1], "sub": len(s)}
 
 
-def check_place(ui, label):
+def check_place(ui, label, pad=0, tol=1):
     """正解した画面で、真ん中に置かれていること・10 の下に字が無いこと・重ならないこと"""
-    m = measure(ui)
+    m = measure(ui, pad)
     mid = (m["tb"] + m["et"]) / 2
     c = (m["ten"][0] + m["ten"][1]) / 2
-    ui.check("%s: 10 の字の中心（%.1f）が、上の段の字の下端（%d）と式の字の上端（%d）の真ん中（%.1f）から 1px 以内"
-             % (label, c, m["tb"], m["et"], mid), abs(c - mid) <= 1, True)
+    ui.check("%s: 10 の字の中心（%.1f）が、上の段の字の下端（%d）と式の字の上端（%d）の真ん中（%.1f）から %dpx 以内"
+             % (label, c, m["tb"], m["et"], mid, tol), abs(c - mid) <= tol, True)
     ui.check("%s: 10 の下に「正解」の文字は無い（11.17。#sub は空・#sub の箱に字の画素が無い）" % label,
              [ui.ev("$('sub').textContent"), ui.ev("$('sub').className"), m["sub"]], ["", "sub", 0])
     ui.check("%s: 10 は上の段にも式にも重ならない（余白 %dpx・%dpx）" % (label, m["ten"][0] - m["tb"], m["et"] - m["ten"][1]),
@@ -202,4 +208,24 @@ def run(ui):
     ui.ev(TRACE)
     ui.solve(wait=2.0)
     check_result(ui, "本編の中のデイリー")
+    # ── 数字の字（11.38）を開発者のスライダーで動かしたとき（11.36・11.37）──
+    for dv in ({"numY": 1.6}, {"numW": 200}, {"numW": 800}, {"numW": 200, "numY": 1.6}, {"numW": 800, "numY": 1.6}, {"numX": 1, "numY": 1}):
+        ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": dv})
+        ui.ev("go('home');start('course')")
+        ui.ev("window.__fr=0;document.fonts.ready.then(()=>{render();window.__fr=1})")
+        for _ in range(50):
+            if ui.ev("window.__fr"):
+                break
+            time.sleep(0.05)
+        time.sleep(0.2)
+        ui.solve(wait=0.9)
+        ui.ev("hideWin()")
+        time.sleep(0.4)
+        w, x, y = dv.get("numW", 480), dv.get("numX", 0.89), dv.get("numY", 1)
+        lb = "数字の字の太さ %d・横 %s・縦 %s" % (w, x, y)
+        sc = None if (x, y) == (1, 1) else y
+        ui.check("%s: 式の数字と 10 の字の縦の倍率（.ng。1・1 なら包まない）・太さ" % lb,
+                 [ui.ev(NGD % "#expr .num .ng"), ui.ev(NGD % "#eq .ng"),
+                  ui.ev("[getComputedStyle(document.querySelector('#expr .num')).fontWeight,getComputedStyle($('eq')).fontWeight]")], [sc, sc, [str(w), str(w)]])
+        check_place(ui, lb, pad=120, tol=2)
     ui.check_no_errors("JS エラー 0")

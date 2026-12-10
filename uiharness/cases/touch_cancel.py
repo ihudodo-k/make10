@@ -74,7 +74,8 @@ def check_all(ui, where=""):
         xs, y = fac_points(ui)
         x = xs[spot]
         ui.check("%s%s の上: 指の真下は記号ではない ―― 数字か、数字の左右の空き（式の行。normal の 2 の左）。つまめる範囲の中" % (where, spot[2]),
-                 ui.ev("document.elementFromPoint(%s,%s).className" % (x, y)) in ("num", "expr"), True)
+                 # 11.38・D1.29 から数字の字は .num の中の .ng（横の倍率で包む）。.ng は数字として数える
+                 ui.ev("(e=>e.classList.contains('ng')&&e.parentElement.classList.contains('num')?'num':e.className)(document.elementFromPoint(%s,%s))" % (x, y)) in ("num", "expr"), True)
         touch(ui, "touchStart", x, y)
         time.sleep(0.05)
         slide(ui, x, y, 21, -14)

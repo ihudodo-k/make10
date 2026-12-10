@@ -146,8 +146,8 @@ def run(ui):
         b.ev("go('settings');document.getElementById('reset').click();document.getElementById('reset').click()")
         time.sleep(0.6)
         front_a(ui)
-        ui.check("B でリセットすると、A も読み直して 0（進み・累計・解いた問題・ヒントの残数 100）・ホームの累計も 0",
-                 [ui.ev("[G.ci,G.cleared,G.seen.length,G.hintStock]"), ui.text("ctot")], [[0, 0, 0, 100], "累計 0 問"])
+        ui.check("B でリセットすると、A も読み直して 0（進み・累計・解いた問題・ヒントの残数 10。11.39 から HINT_START）・ホームの累計も 0",
+                 [ui.ev("[G.ci,G.cleared,G.seen.length,G.hintStock,HINT_START]"), ui.text("ctot")], [[0, 0, 0, 10, 10], "累計 0 問"])
         # ── 設定と言語も合う ─────────────────────────────────
         b.front()
         b.ev("go('settings');document.getElementById('t-tap').click();document.getElementById('t-lang').click();document.getElementById('t-lang-en').click()")

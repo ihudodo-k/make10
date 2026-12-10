@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""デイリーを 3 日連続で解くと、ヒントが増える（10.8。試作。11.33 から、区間の m 回目の到達で min(m, 5) 個。DREW_V2_FROM より前の日の到達は 1 つ。GAME-SPEC 5-4・21 章。DAILY-SPEC 21 章）。
+"""デイリーを 3 日連続で解くと、ヒントが増える（10.8。試作。11.39 から、区間の m 回目の到達で min(m, 5) 個。DREW_V2_FROM より前の日の到達は 1 つ。GAME-SPEC 5-4・21 章。DAILY-SPEC 21 章）。
 
 - 達成 = デイリーの記録の、解いた日が続いた区間ごとの「長さ ÷ 3（切り捨て）」の合計（今日までの日だけ）
 - 本編は G.dRew（もう渡した数）との差だけを渡す。ホームを描くとき・本編の中のデイリーで解いたとき
@@ -141,7 +141,7 @@ def run(ui):
     ui.open(old, now=day_ms(6), daily=daily({1: "s", 2: "s", 3: "s", 4: "s", 5: "s", 6: "s"}))
     ui.check("古い保存データで始めた後: 次の達成（6 日目）で 1 つ増える", ui.ev(STATE), [51, 2])
 
-    # ══ 11.33: 続くほど増える（区間の m 回目の到達で min(m, 5) 個）。DREW_V2_FROM の日から後に届いた分だけ ══
+    # ══ 11.39: 続くほど増える（区間の m 回目の到達で min(m, 5) 個）。DREW_V2_FROM の日から後に届いた分だけ ══
     F = ui.ev("DREW_V2_FROM")
     ui.check("最初のヒントの数は 10・最大は 5・新しい数え方を使い始める番号は整数", ui.ev("[HINT_START,DREW_MAX,Number.isInteger(DREW_V2_FROM)]"), [10, 5, True])
     # Web で 1 日ずつ解いた記録（F〜F+20 の 21 日）で、毎日本編を開く
@@ -190,7 +190,7 @@ def run(ui):
     ui.open(dict(BASE, dRew=1), now=day_ms(F + 2), daily=daily({k: "s" for k in range(F - 4, F + 3)}))
     ui.check("F-4〜F+2 の 7 日: 前の日の到達（F-2）は 1 つ・F+1 の 2 回目は 2 つ（合計 3。差の 2 だけ渡す）",
              [ui.ev("dlyRewardDue()"), ui.ev(STATE)], [3, [52, 3]])
-    # 最初のヒントの数（11.33 から 10）。今の残数は変えない
+    # 最初のヒントの数（11.39 から 10）。今の残数は変えない
     ui.open(None, now=day_ms(1))
     ui.check("新しく始めると、ヒントの残数 10", ui.ev("G.hintStock"), 10)
     ui.open({"ci": 3, "cleared": 3, "hintStock": 100, "dRew": 0}, now=day_ms(1))

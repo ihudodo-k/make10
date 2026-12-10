@@ -25,7 +25,7 @@ curExprScale MIN_SCALE applyScale scaleFor fit zoneCalc devSnap layoutZones clos
 captureCloseSet showZones hideZones DEV_CATCH DEV_SWAP buzz lastHot ghost gmove startDrag nearest nearZone
 nearSwap tgt onMove onUp clearAll GHOST_LIFT inkCtx dragBox measureDrag offRow DEV_DEFAULT btnOf btnOff HINT_ROW HINT_GLYPH HINT_TEXT hintExprW
 hintExprScale SHARE_BTN NEXT_BTN pretty ICON_HCLOSE ICON_SHARE toastT dropFacRun pressedBtn pressOff
-RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_BASE sfxKey SFX_TUNE SFX_BRIGHT_MAX sfxOut SFX_VOL_MAX SFX_LIM sfxLim sfxLimiter sfxUserVol sfxTune sfxCtx winFx sfxInit sfxVis sfxVoice sfxPlay sfx SW_ENGAGE swipeRange clearPress useHint pressHint tenCtx tenInk tenPlace helpMore""".split()
+numFace numGlyphs RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_BASE sfxKey SFX_TUNE SFX_BRIGHT_MAX sfxOut SFX_VOL_MAX SFX_LIM sfxLim sfxLimiter sfxUserVol sfxTune sfxCtx winFx sfxInit sfxVis sfxVoice sfxPlay sfx SW_ENGAGE swipeRange clearPress useHint pressHint tenCtx tenGlyph tenGlyphInk tenInk tenPlace helpMore""".split()
 REQUIRED_JS_ANON = [
     '@document.body.appendChild(ghost);',
     '@$("tray").addEventListener("pointerdown",e=>{',
@@ -81,7 +81,10 @@ REQUIRED_CSS = [
     "#app", ".bottom", "button", "button:active", ".hide", ".ic", ".top", ".iconbtn", ".iconbtn:active",
     ".top .info", ".readout", ".eq", ".eq.idle", ".eq.hit", ".eq.miss", ".eq.ban", ".eq.part",
     ".sub", ".sub.warn", ".field",
-    ".exprwrap", ".expr", ".num", ".ruleline", ".ruleline.on", "@keyframes ruledraw", "@keyframes rulefade", ".tok", ".tok.op", ".tok.fac",
+    ".exprwrap", ".expr", ".num",
+    # 11.38・D1.29: 数字の字（Oxanium）。@font-face は場所だけが違うので CSS_EXCLUDE に入れ、下で場所をそろえて照合する
+    "html .num,html .eq.hit,html .dnum,html .deq", "html.numsc .ng",
+    ".ruleline", ".ruleline.on", "@keyframes ruledraw", "@keyframes rulefade", ".tok", ".tok.op", ".tok.fac",
     ".tok.lp,.tok.rp", ".tok.lone", ".tok.dead", ".tok.lift", ".tok.swap", "@keyframes glow", ".tok.shine",
     ".zone", ".zone.snap", ".zone.live", ".zone.hot", ".tray", ".chip", ".chip:active", ".chip.sel",
     ".chip.off", ".chip .stock", "@keyframes shake", ".chip.shake", ".foot", "#ghost",
@@ -227,6 +230,11 @@ def run(ui):
     ui.check("CSS: 複製するはずの規則がそろっている（18-3）",
              [k for k in REQUIRED_CSS if k not in same], [])
     main_sel = {k for k, _ in mc}
+    # 数字の字の @font-face（11.38・D1.29）。Web は ../fonts/ から読む。場所をそろえれば本編と同じで、どちらも 1 つだけ
+    mf = [b for k, b in mc if k == "@font-face"]
+    df = [b.replace("url(../fonts/", "url(fonts/") for k, b in dc if k == "@font-face"]
+    ui.check("CSS: 数字の字の @font-face は本編と Web で 1 つずつ・場所（Web は ../fonts/）のほかは同じ・字は docs/fonts/oxanium/",
+             [len(mf), len(df), mf == df, all("url(fonts/oxanium/digits.woff2)" in b for b in mf)], [1, 1, True, True])
     ui.check("CSS: 除外の一覧のセレクタは、本編にある",
              [k for k in dui.CSS_EXCLUDE if k not in main_sel], [])
     # 本編（アプリ）の中のデイリーが、Web から 1 文字も変えずに写した規則（8.9。DAILY-SPEC 21 章）。

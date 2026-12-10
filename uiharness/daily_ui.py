@@ -43,7 +43,9 @@ JS_EXCLUDE = {
     "saveDaily": "本編は days と cur だけを書き、set は保存にあるものを書き戻す（DAILY-SPEC 21-3）",
 }
 # 本編と同じセレクタだが、手を入れてある CSS の規則（DAILY-SPEC 18-3）
-CSS_EXCLUDE = {}
+CSS_EXCLUDE = {
+    "@font-face": "数字の字（11.38・D1.29）の場所が違う（Web は ../fonts/）。sync が場所をそろえて照合する",
+}
 
 
 def read(path):

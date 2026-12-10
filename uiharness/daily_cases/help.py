@@ -329,8 +329,9 @@ def run(ui):
              look["bad"], [])
     ui.check("見本の大きさの倍率と、金の色（盤の変数から取れている）", [look["dk"], look["gold"]], [0.55, "rgb(220, 189, 110)"])
     # 金を使うのは「10」だけ（1 章）。遊び方の中では、見本の「10」の 1 つだけ（play・result の金の確かめは、遊び方の外を見ている）
+    # D1.29 から、数字の字は .ng で包む（横の倍率）。10 の中の .ng は 10 の色を受け継ぐだけなので、10 の一部として数えない
     ui.check("遊び方の中で金を使っているのは、見本の「10」だけ",
-             ui.ev("[...document.querySelectorAll('#dhelpsheet *')].filter(e=>getComputedStyle(e).color===%r)"
+             ui.ev("[...document.querySelectorAll('#dhelpsheet *')].filter(e=>!e.matches('.deq>.ng')&&getComputedStyle(e).color===%r)"
                    ".map(e=>e.className+':'+e.textContent)" % look["gold"]), ["deq:10"])
     click("dhelp-close")
 
