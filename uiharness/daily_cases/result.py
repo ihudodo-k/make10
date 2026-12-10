@@ -140,7 +140,7 @@ def run(ui):
              [ui.scrolls(), ui.ev("app.classList.contains('scrolly')")], [False, False])
     ui.check("金を使っているのは「10」だけ",
              ui.ev("[...document.querySelectorAll('#app *')].filter("
-                   "e=>!e.closest('#dhelpsheet')&&getComputedStyle(e).color===%r).map(e=>e.id)" % GOLD), ["eq"])
+                   "e=>!e.closest('#dhelpsheet')&&!e.matches('#eq>.ng')&&getComputedStyle(e).color===%r).map(e=>e.id)" % GOLD), ["eq"])   # 10 の中の .ng（D1.29）は 10 の一部
     # 全解答を送る
     ui.ev("document.getElementById('sol-next').click()")
     ui.check("箱を押すと次の解答（2/N）",
