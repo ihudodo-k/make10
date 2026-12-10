@@ -48,7 +48,7 @@ try{if(!/[?&]date=/.test(location.search)){const x=JSON.parse(localStorage.getIt
 <style>
 /* ── 本編から複製した規則（セレクタごとに本編と同じ。手を入れない）── */
 :root{--zoneEase:cubic-bezier(.22,.72,.3,1); --dur:.3s; --hotDur:.2s; --bannerH:52px; --bannerGap:14px}
-body[data-theme="ai"]{--ink:#121213;--panel:#121213;--edge:#3A3A3C;--paper:#FFFFFF; --teal:#4FC3B0;--slate:#5F6064;--coral:#E26A57;--gold:#DCBD6E;--line:154,156,161; --dim:#9A9CA1; --ring:color-mix(in srgb,var(--paper) 22%,transparent); --bannerText:#404145}
+body[data-theme="ai"]{--ink:#121213;--panel:#121213;--edge:#3A3A3C;--paper:#FFFFFF; --teal:#4FC3B0;--slate:#5F6064;--coral:#E26A57;--gold:#DCBD6E;--line:154,156,161; --dim:#9A9CA1; --ring:color-mix(in srgb,var(--paper) 22%,transparent)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden}
 body{background:var(--ink); color:var(--paper); font-family:"M10 Digits","Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif; font-weight:500;display:flex;justify-content:center;overscroll-behavior:none;touch-action:manipulation}
@@ -117,7 +117,9 @@ html #pcodev,html #mv-code,html #codein,html #mv-in,html input,html textarea{fon
 .tok{flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-weight:600; color:color-mix(in srgb,var(--paper) 76%,transparent); cursor:grab;user-select:none;touch-action:none;transition:color .15s,opacity .15s}
 .tok.op{width:var(--opW);height:var(--tokH);font-size:var(--opF)}
 .tok.fac{width:var(--facW);height:var(--tokH);font-size:var(--facF);margin-left:var(--facMl)}
-.tok.lp,.tok.rp{width:var(--parW);height:var(--tokH);font-size:var(--parF);font-weight:500; color:color-mix(in srgb,var(--paper) 58%,transparent)}
+/* 括弧の色は演算子と同じ 76%（11.44・D1.33。11.43・D1.32 までは 58% で、白では灰色に見え、計算に効いていない括弧 .tok.dead（--slate・.45）と
+   見分けにくかった）。演算子との違いは太さ（500）と大きさ。効いていない括弧は 76% の括弧と明るさの比 4.5 以上で離れる */
+.tok.lp,.tok.rp{width:var(--parW);height:var(--tokH);font-size:var(--parF);font-weight:500; color:color-mix(in srgb,var(--paper) 76%,transparent)}
 .tok.lone{color:var(--coral)}
 .tok.dead{color:var(--slate);opacity:.45}
 /* 置いた記号をつまんだ間（11.4・D1.8）: 記号は式から抜け、元の位置には枠が開く（dragLive）。10.x〜11.3 は薄く残していた（opacity .22）。
@@ -486,7 +488,7 @@ body.pop #app{z-index:3}
 #dhelpbody code sup{font-size:.62em;line-height:0;position:relative;top:-.62em;vertical-align:baseline;margin-left:.04em}
 /* 遊び方の見本の盤（13-10。D0.16）。画像は使わず、盤と同じ部品（数字・記号・枠・「10」。「正解」は D1.17 で消した）を小さく描く。
    大きさは、盤の寸法の変数（applyMetrics() が流す --numW・--numF・--opW・--opF・--parW・--parF・--tokH・--numMx・--chipF）に
-   倍率 --dk を掛けて取る。色・太さは盤の部品と同じ変数と同じ指定（--paper・--gold・--edge、76%・58%・34% など）。
+   倍率 --dk を掛けて取る。色・太さは盤の部品と同じ変数と同じ指定（--paper・--gold・--edge、76%・34% など）。
    盤の見た目を変えたら、ここも合わせる ―― 置いていかれたら、verify_daily.py のケース help が赤になる（盤の実物と比べている）。
    class を盤と別の名前にしてあるのは、盤の処理が .zone・.tok・.num を画面全体から探して class を付け外しするため
    （同じ名前だと、ドラッグのたびに見本の枠が消えたり、差し替えの下線が付いたりする）。
@@ -513,7 +515,7 @@ body.pop #app{z-index:3}
 .dtok{flex:0 0 auto;height:var(--dH);display:flex;align-items:center;justify-content:center;font-weight:600;
  color:color-mix(in srgb,var(--paper) 76%,transparent)}
 .dtok.op{width:var(--doW);font-size:var(--doF)}
-.dtok.par{width:var(--dpW);font-size:var(--dpF);font-weight:500;color:color-mix(in srgb,var(--paper) 58%,transparent)}
+.dtok.par{width:var(--dpW);font-size:var(--dpF);font-weight:500;color:color-mix(in srgb,var(--paper) 76%,transparent)}
 /* 置ける場所の枠（盤の .zone.live と同じ線と地）。吸着したときの明るさ（.zone.hot と同じ）は .dhot に重ねる */
 .dslot{position:relative;flex:0 0 auto;width:var(--doW);height:var(--dH)}
 .dslot>*{position:absolute;inset:0}
@@ -586,7 +588,7 @@ body.pop #app{z-index:3}
    カレンダーの点 --calDot は、黒と白の 60% では地との比が 2.36 になるので、副次色を 75% にする（比 3.08） */
 html:not(.dark){color-scheme:light;--popDim:50%}
 html:not(.dark) body[data-theme="ai"]{--ink:#FFFFFF;--panel:#FFFFFF;--edge:#D3D6DA;--paper:#1A1A1B;--slate:#A3A7AD;--coral:#C8372D;--gold:#E6B422;
- --line:211,214,218;--dim:#6B6F76;--bannerText:#A3A7AD}
+ --line:211,214,218;--dim:#6B6F76}
 html:not(.dark) #dcal{--calDot:color-mix(in srgb,var(--dim) 75%,var(--ink))}
 html:not(.dark) #toast{box-shadow:0 8px 22px rgba(0,0,0,.08)}
 html:not(.dark) #ghost{text-shadow:0 3px 10px rgba(0,0,0,.15)}
@@ -760,7 +762,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.32";
+const DAILY_VERSION="1.33";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;

@@ -14,6 +14,7 @@ import json
 import time
 
 from uiharness import daily_ui as dui
+from uiharness.cases import look as LOOK
 
 NAME = "色（白とダークモード）"
 
@@ -77,6 +78,8 @@ def run(ui):
     row = rows[no - 1]
 
     def scan(where):
+        r = ui.ev(LOOK.PAREN)
+        ui.check("%s・括弧（D1.33）: ふつうの括弧は演算子と同じ色・効いていない括弧とは明るさの比 4.5 以上（比 %s）" % (where, r[2]), r[:2], [True, True])
         got = ui.ev(SCAN)
         ui.check("%s: 見えている文字は、どれも地との比が 2 以上" % where, got["low"], [])
         ui.check("%s: 黒と白の色を使っている要素が無い" % where, got["dark"], [])
@@ -130,6 +133,8 @@ def run(ui):
         ui.check("ダークモードを入れても、盤は描き直さない（置いた式がそのまま）", ui.ev("expr.innerHTML"), before)
         scan_dark = ui.ev(SCAN)
         ui.check("黒と白の設定: 見えている文字は、どれも地との比が 2 以上", scan_dark["low"], [])
+        r = ui.ev(LOOK.PAREN)
+        ui.check("黒と白の設定・括弧（D1.33）: ふつうの括弧は演算子と同じ色・効いていない括弧とは明るさの比 4.5 以上（比 %s）" % r[2], r[:2], [True, True])
         ui.ev("document.getElementById('dset-close').click()")
 
         # 開き直しても黒と白。描く前（head の中）に決まる

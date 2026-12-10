@@ -446,8 +446,10 @@ html #pcodev,html #mv-code,html #codein,html #mv-in,html input,html textarea{fon
  cursor:grab;user-select:none;touch-action:none;transition:color .15s,opacity .15s}
 .tok.op{width:var(--opW);height:var(--tokH);font-size:var(--opF)}
 .tok.fac{width:var(--facW);height:var(--tokH);font-size:var(--facF);margin-left:var(--facMl)}
+/* 括弧の色は演算子と同じ 76%（11.44・D1.33。11.43・D1.32 までは 58% で、白では灰色に見え、計算に効いていない括弧 .tok.dead（--slate・.45）と
+   見分けにくかった）。演算子との違いは太さ（500）と大きさ。効いていない括弧は 76% の括弧と明るさの比 4.5 以上で離れる */
 .tok.lp,.tok.rp{width:var(--parW);height:var(--tokH);font-size:var(--parF);font-weight:500;
- color:color-mix(in srgb,var(--paper) 58%,transparent)}
+ color:color-mix(in srgb,var(--paper) 76%,transparent)}
 .tok.lone{color:var(--coral)}
 .tok.dead{color:var(--slate);opacity:.45}
 /* 置いた記号をつまんだ間（11.4・D1.8）: 記号は式から抜け、元の位置には枠が開く（dragLive）。10.x〜11.3 は薄く残していた（opacity .22）。
@@ -583,7 +585,7 @@ html #pcodev,html #mv-code,html #codein,html #mv-in,html input,html textarea{fon
 .dtok{flex:0 0 auto;height:var(--dH);display:flex;align-items:center;justify-content:center;font-weight:600;
  color:color-mix(in srgb,var(--paper) 76%,transparent)}
 .dtok.op{width:var(--doW);font-size:var(--doF)}
-.dtok.par{width:var(--dpW);font-size:var(--dpF);font-weight:500;color:color-mix(in srgb,var(--paper) 58%,transparent)}
+.dtok.par{width:var(--dpW);font-size:var(--dpF);font-weight:500;color:color-mix(in srgb,var(--paper) 76%,transparent)}
 /* 置ける場所の枠（盤の .zone.live と同じ線と地）。吸着したときの明るさ（.zone.hot と同じ）は .dhot に重ねる */
 .dslot{position:relative;flex:0 0 auto;width:var(--doW);height:var(--dH)}
 .dslot>*{position:absolute;inset:0}
@@ -1261,7 +1263,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.43";
+const APP_VERSION="11.44";
 /* ═══ 画面の文の辞書（7.5。GAME-SPEC 13 章）═══
    画面に出る文はここに入れ、HTML と JS には直書きしない（CLAUDE.md 実装のルール）。
    キーは「場所.中身」。文に数字や記号が入るときは {名前} の印を入れて、t(key,{名前:値}) で置き換える。

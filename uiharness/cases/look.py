@@ -36,6 +36,18 @@ def uses(ui, var):
     return ui.ev("%s(%r)" % (USES, var))
 
 
+# 括弧の見分け（11.44・D1.33）。式の行に、演算子・ふつうの括弧・計算に効いていない括弧（.tok.dead）を 1 つずつ足して色を読み、
+# 地の色に重ねた明るさで比べる。[ふつうの括弧の色が演算子と同じ, ふつうの括弧と効いていない括弧の明るさの比 >= 4.5, 比]
+PAREN = r"""(()=>{const P=s=>{let m=s.match(/color\(srgb ([-\d.e]+) ([-\d.e]+) ([-\d.e]+)(?: \/ ([\d.]+))?\)/);
+if(m)return [m[1]*255,m[2]*255,m[3]*255,m[4]===undefined?1:+m[4]];m=s.match(/rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/);
+return [+m[1],+m[2],+m[3],m[4]===undefined?1:+m[4]]};
+const mk=c=>{const t=document.createElement('span');t.className='tok '+c;t.textContent='(';$('expr').append(t);const s=getComputedStyle(t),r=[s.color,+s.opacity];t.remove();return r};
+const bg=P(getComputedStyle(document.body).backgroundColor),L=([c,o])=>{const f=P(c),a=f[3]*o;
+const v=[0,1,2].map(i=>{const x=(a*f[i]+(1-a)*bg[i])/255;return x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4)});return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]};
+const op=mk('op'),lp=mk('lp'),dd=mk('lp dead'),a=L(lp),b=L(dd),r=(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+return [lp[0]===op[0]&&lp[1]===op[1],r>=4.5,+r.toFixed(2)]})()"""
+
+
 def run(ui):
     # ── 1. 金は 3 か所だけ ────────────────────────────────
     ui.open({"ci": 137, "cleared": 162, "hintStock": 10})
@@ -178,6 +190,8 @@ def run(ui):
                    "c.borderTopWidth,b.getBoundingClientRect().height+'px'===getComputedStyle(document.documentElement).getPropertyValue('--bannerH').trim(),"
                    "b.textContent.trim(),b.children.length,b.getAttribute('aria-hidden')]})()" % (V, V)), [True, True, "1px", True, "", 0, "true"])
     ui.ev("start('course')")
+    r = ui.ev(PAREN)
+    ui.check("括弧（11.44）: ふつうの括弧は演算子と同じ色（76%%）・計算に効いていない括弧（--slate・.45）とは明るさの比 4.5 以上で見分けられる（比 %s）" % r[2], r[:2], [True, True])
     ui.check("上のバーの情報は画面の中央・色は副次色（--slate ではない）",
              ui.ev("(()=>{const r=document.createRange();r.selectNodeContents($('pmode'));const b=r.getBoundingClientRect(),"
                    "c=getComputedStyle($('pcode')).color;return [Math.abs((b.left+b.right)/2-innerWidth/2)<1,"
