@@ -88,7 +88,7 @@ def run(ui):
     base = [r[3] for r in pr["rows"]]
 
     # ══ 古い保存データ（sizeN / sizeC が無い）・壊れた値 ══
-    old = {"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "delta": 18}}
+    old = {"ci": 0, "cleared": 0, "dev": True, "devGate": 1, "devVars": {"dur": 300, "delta": 18}}   # devGate（11.49）が無いと ui.open() が足し、保存の文字が変わる
     ui.open(old)
     raw = ui.ev("localStorage.getItem(%s)" % json.dumps(SAVE_KEY))
     ui.ev("go('home');start('free')")
@@ -122,7 +122,7 @@ def run(ui):
              ["%s · " % mode, True])
     ui.check("寸法の 3 節は既定で開く（節の並びは、寸法の 3 節の後に今までの節）",
              ui.ev("[...document.querySelectorAll('#devbody h3.sec')].map(h=>h.dataset.sec+(h.querySelector('.mk').textContent==='▾'?'+':'-'))"),
-             ["tok+", "tray+", "btn+", "basic+", "vib+", "ten+", "numfont+", "ring+", "sfx+", "meas+", "copy-"])   # 効果音の節（11.11 で常設）・数字の字（11.35。11.38 から常設）
+             ["tok+", "tray+", "btn+", "basic+", "vib+", "ten+", "numfont+", "ring+", "sfx+", "meas+", "prog+", "copy-"])   # 効果音の節（11.11 で常設）・数字の字（11.35。11.38 から常設）・進捗（11.50）
     for k, v in TRY.items():
         slide(ui, k, v)
     st = ui.ev(STATE)
