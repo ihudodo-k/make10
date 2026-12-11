@@ -13,7 +13,7 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
-        <!-- 状態バーと画面の下のバーは、本編の黒の地（--ink #121213）に明るい字（APP-PLAN 4 章）。
+        <!-- 状態バーと画面の下のバーは、本編の黒の地（変数 ink #121213）に明るい字（APP-PLAN 4 章）。
              Android 15 から画面の端まで描くのが既定で、そこでは色はページの地が透けて見える（字の明るさは capacitor.config.json の SystemBars） -->
         <item name="android:statusBarColor">#121213</item>
         <item name="android:navigationBarColor">#121213</item>
