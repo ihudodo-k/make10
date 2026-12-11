@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# npx cap sync android が LF で書き直す 2 つ。取り出しも LF にして、sync の後に git status に出ないようにする（app/README.md）
+app/android/capacitor.settings.gradle eol=lf
+app/android/app/capacitor.build.gradle eol=lf

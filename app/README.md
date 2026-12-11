@@ -16,33 +16,51 @@ Capacitor 9 は Node 24 以上が要る（このパソコンは Node 22）ので
 
 ## 道具を入れる（人が行う。1 回だけ）
 
-このパソコンには Android Studio と JDK が入っていない（2026-12-11 に確かめた）。
+2026-12-11 に入れた（Android Studio・Temurin 21・SDK の API 36）。入れ直すときの手順:
 
 1. **Android Studio** を入れる: https://developer.android.com/studio から Windows 用を落として入れる（既定のまま進める）。
-   最初の起動の「Setup Wizard」で **Standard** を選ぶと、Android SDK（`C:\Users\0ihud\AppData\Local\Android\Sdk`）と、
-   Android Studio に付いている JDK（JBR。`C:\Program Files\Android\Android Studio\jbr`）が入る。別に JDK を入れなくてよい
-2. Android Studio の **Settings → Languages & Frameworks → Android SDK** で、**SDK Platforms** の **Android 16（API 36）** と、
-   **SDK Tools** の **Android SDK Build-Tools**・**Android SDK Platform-Tools** に印があることを見る（無ければ印を付けて Apply）
-3. PowerShell で使えるように、環境変数を足す（ユーザーの環境変数。入れた後に PowerShell を開き直す）:
+   最初の起動の「Setup Wizard」で **Standard** を選ぶと、Android SDK（`C:\Users\0ihud\AppData\Local\Android\Sdk`）が入る。
+   **Android Studio に付いている JDK（jbr）は使わない**: 今は Java 25 で、Gradle 8.14.3 は Java 25 の上で動かない（Java 25 は Gradle 9.1.0 から。
+   Gradle と AGP の版は上げない）
+2. **JDK は Temurin 21 を入れる**: https://adoptium.net/ から Windows 用の JDK 21（.msi）を落として入れる。インストーラーの途中の
+   「Set JAVA_HOME variable」を入れる（JAVA_HOME が `C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\` のようになる）
+3. **SDK に API 36 を足す**: 初回の案内（Standard）では API 37 だけが入る。Android Studio の **Settings → Languages & Frameworks → Android SDK**
+   の **SDK Platforms** で **Android 16（API 36）** に印を付けて Apply。**SDK Tools** の **Android SDK Build-Tools**・**Android SDK Platform-Tools** にも印があることを見る
+4. ANDROID_HOME を足す（ユーザーの環境変数。入れた後に PowerShell を開き直す）:
    ```
-   [Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\Program Files\Android\Android Studio\jbr", "User")
    [Environment]::SetEnvironmentVariable("ANDROID_HOME", "$env:LOCALAPPDATA\Android\Sdk", "User")
    ```
+5. **Python はフルパスで流す**: この PC では `python` と `py` が Microsoft Store の案内に向いていて動かない。
+   `C:\Users\0ihud\AppData\Local\Python\bin\python.exe` を使う
 
 ## 組み立てる（人が流す。PowerShell で）
+
+**フォルダーの名前**: 本体のフォルダー `C:\ゲーム\make10` の名前に英数字以外があると、AGP が「Your project path contains non-ASCII characters」で止める。
+`subst M: C:\ゲーム\make10` で英数字だけのドライブ M: に見せ、`M:\app\android` で gradlew を流す（`overridePathCheck` は使わない）。
+
+- subst は再起動で消える。再起動したら、もう一度 `subst M: C:\ゲーム\make10` を流す（M: が既にあれば要らない。`subst` だけで今の割り当てが出る）
+- M: は本体のフォルダーそのもの（写しではない）。**M: の中で消したものは本体からも消える**
 
 最初に Node のパスを足す（この PC では Node が PATH に入っていない。その窓の中だけ効く）:
 
 ```
 $env:Path = "C:\Users\0ihud\tools\node-v22.23.3-win-x64;" + $env:Path
-cd C:\ゲーム\make10
-python make10.py app
+subst M: C:\ゲーム\make10
+cd M:\
+C:\Users\0ihud\AppData\Local\Python\bin\python.exe make10.py app
 cd app
 npm.cmd ci
 npx.cmd cap sync android
 cd android
+.\gradlew.bat --version
 .\gradlew.bat assembleDebug
 ```
+
+- `.\gradlew.bat --version` の「Launcher JVM」が 21（`21.0.13.1 (Eclipse Adoptium …)`）で、「Daemon JVM」が Temurin 21 の場所であることを見る（25 や jbr なら JAVA_HOME が jbr を向いている）
+- Temurin を入れる前から開いていた窓（PowerShell や、そこから立ち上げた道具）には JAVA_HOME が入っていない。開き直す
+- できると `BUILD SUCCESSFUL`（2026-12-12 に、この手順で 38 秒。APK は約 5.0 MB）
+- `cap sync` が書き直す `capacitor.settings.gradle`・`capacitor.build.gradle` は、`.gitattributes` で行の終わりを LF に決めてあるので、
+  sync の後も `git status` に出ない
 
 - できたもの: `app\android\app\build\outputs\apk\debug\app-debug.apk`（署名なしの試しの版。Git に入れない）
 - 端末に入れる: 端末の「開発者向けオプション」で USB デバッグを入れて USB でつなぎ、`npx.cmd cap run android`（`app\` の中で）。
