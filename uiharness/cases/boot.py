@@ -249,9 +249,9 @@ def home_layout(ui):
                    "s.borderBottomWidth,s.borderBottomColor===%s('--edge'),$('codego').textContent]})()" % V),
              [NONE, "0px", "0px", NONE, "0px", "1px", True, "ひらく"])
     ui.check("ホーム: はみ出さない（横・縦）・画面の幅を超える要素が無い", ui.ev(HOME_FIT), [True, True, 0])
-    ui.check("ホーム: 共有コードの欄の下に注記は無い（9.4。説明は遊び方へ移した）・モードの上の余白",
+    ui.check("ホーム: 共有コードの欄の下に注記は無い（9.4。説明は遊び方へ移した）・モードの上の余白（11.51 から空白 .hg-modes の高さ）",
              ui.ev("[!!document.querySelector('.sharenote'),'home.code_note' in STR,$('home').lastElementChild===document.querySelector('.share'),"
-                   "getComputedStyle(document.querySelector('.modes')).marginTop]"),
+                   "Math.round(document.querySelector('.hg-modes').getBoundingClientRect().height)+'px']"),
              [False, False, True, "104px" if N else "56px"])
     # ロック中（クリア 100 問未満）: 薄くせず、無効の色
     ui.open({"ci": 0, "cleared": 0})

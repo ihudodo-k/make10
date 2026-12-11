@@ -213,7 +213,12 @@ body{background:var(--ink);
    4.5 まではプレイ画面だけを CSS の :has で除いていたが、出す画面が
    画面ごとに違う（左上＝設定/統計/遊び方、右上＝ホームのみ）ので、
    SCREENS を切り替える go() の 1 か所にまとめた */
-#home{overflow-y:auto}
+/* ホームは縦の flex（11.51）。題・主役・モード・共有コードは縮めず、間の 3 つの空白 .hgap だけが、収まらない高さのときに
+   元の高さの比のとおり縮む（flex-shrink は基の高さに比べて縮める）。収まる高さでは空白は元の高さのまま（11.50 と同じ見た目）。
+   空白が 0 になっても収まらない（字の大きさ 2 倍など）ときだけ、今までどおり縦にスクロールする */
+#home{overflow-y:auto;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#home>*{flex-shrink:0}
+#home>.hgap{flex:0 1 auto;min-height:0}
 .bottom{position:relative;flex:0 0 auto}
 .overlays{position:absolute;bottom:100%;left:0;right:0;margin-bottom:8px;
  display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:5}
@@ -230,7 +235,11 @@ button:active{background:var(--edge)}
  line-height:22px;margin:14px 0 0}
 /* 主役は「進んだ問題数」。#cnum の中に大きい数字 #chero と「/ 1000 問」#cden を縦に積む
    （#cnum の文字は 7.3 までと同じ「137 / 1000 問」のまま）*/
-.hero{margin-top:80px;text-align:center}
+.hero{text-align:center}
+/* 間の空白（11.50 まではそれぞれの上の margin だった。値は同じ）。主役の上・モードの上・共有コードの上 */
+.hg-hero{height:80px}
+.hg-modes{height:104px}
+.hg-share{height:40px}
 #cnum,#chero,#cden{display:block}
 #chero{font-size:104px;font-weight:700;line-height:1.05;color:var(--paper);font-variant-numeric:tabular-nums}
 #cden{font-size:14px;color:var(--dim);margin-top:2px}
@@ -246,7 +255,7 @@ button:active{background:var(--edge)}
 /* モード 4 行（8.9 でデイリーを 4 行目に足した。DESIGN.md 6-4）。面もアイコンも持たず、細い線で区切る。右端に ›（押せる手がかり）。
    線の幅 = 行の幅（264 / 228px）。挑戦の値（あと N 問・N / 1471・全問クリア）は名前の下の小さい字。
    上の余白と低い画面の行の高さは、9.4 で共有コードの注記を消したので、8.9 で詰める前の値（104 / 56px・52px）に戻した */
-.modes{width:264px;margin:104px auto 0;border-top:1px solid var(--edge)}
+.modes{width:264px;margin:0 auto;border-top:1px solid var(--edge)}
 .mode{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
  width:100%;height:64px;padding:0;background:none;border:0;border-bottom:1px solid var(--edge);border-radius:0}
 .mode:active{background:none;opacity:.6}
@@ -259,7 +268,7 @@ button:active{background:var(--edge)}
 .mode.lock .mt,.mode.lock .chev{color:var(--slate)}
 .mode.lock:active{opacity:1}
 /* 共有コードの欄は下線だけ、「ひらく」は文字だけ（面と枠をやめた）。下線は欄とボタンを通して 1 本 */
-.share{display:flex;align-items:stretch;margin:40px 48px 0;border-bottom:1px solid var(--edge)}
+.share{display:flex;align-items:stretch;margin:0 48px;border-bottom:1px solid var(--edge)}
 .share input{flex:1;min-width:0;background:none;border:0;border-radius:0;outline:none;
  color:var(--paper);font:inherit;font-size:15px;font-weight:700;padding:8px 0;
  letter-spacing:.1em;text-transform:uppercase}
@@ -747,13 +756,15 @@ button.pressed,[role="button"].pressed{opacity:.5}
   .top{margin-bottom:0}
   .field{padding:6px;margin-bottom:6px;min-height:72px}
   /* ホームと統計（7.4）。低い端末では主役の数字と余白を詰める */
-  .hero{margin-top:40px}
+  .hg-hero{height:40px}
   #chero{font-size:80px}
   .hero .bar{width:150px}
-  .modes{width:228px;margin-top:56px}
+  .modes{width:228px}
+  .hg-modes{height:56px}
   .mode{height:52px}
   .mode .mt{font-size:17px}
-  .share{margin:18px 32px 0}
+  .share{margin:0 32px}
+  .hg-share{height:18px}
   .stat{height:66px}
   .stat .sv b,.stat .sv .none{font-size:22px}
 }
@@ -876,6 +887,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
   <!-- ホーム -->
   <div id="home">
     <div class="title">Make10</div>
+    <div class="hgap hg-hero" aria-hidden="true"></div>
 
     <!-- 主役は進んだ問題数（7.4）。#cnum の文字は「137 / 1000 問」のまま（大きい数字と小さい分母に分けただけ）-->
     <div class="hero">
@@ -884,6 +896,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <div class="small" data-i18n-pre="home.course"> <span id="cpct">0</span>%　<span id="ctot"></span></div>
     </div>
 
+    <div class="hgap hg-modes" aria-hidden="true"></div>
     <div class="modes">
       <button class="mode" id="m-course"><span class="mt" data-i18n="home.course"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="mode" id="m-free"><span class="mt" data-i18n="home.free"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -892,6 +905,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <button class="mode" id="m-daily"><span class="mt" data-i18n="home.daily"></span><span class="mv" id="m-daily-v"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
 
+    <div class="hgap hg-share" aria-hidden="true"></div>
     <div class="share">
       <input id="codein" data-i18n-ph="home.code_placeholder" maxlength="64">
       <button id="codego" data-i18n="home.code_open"></button>
@@ -1275,7 +1289,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.50";
+const APP_VERSION="11.51";
 /* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
    ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
    （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */

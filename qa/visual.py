@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""見た目（最終テスト 7）。7 つの画面の大きさ × 日本語・英語（Web は白・黒も）× 画面ごとに、
+"""見た目（最終テスト 7）。8 つの画面の大きさ（11.51 で 384×742 を足した） × 日本語・英語（Web は白・黒も）× 画面ごとに、
 - 横にはみ出す（文書が横に動く・字のある要素が画面の外へ出る）
 - 字が切れる（overflow が隠す・省略記号で、中身が箱より広い）
 - 字のある要素どうしが重なる（親子でないもの。面積の 25% 以上）
@@ -21,7 +21,8 @@ import time
 from common import browser, safe_output, Report, ROOT
 from storage_fuzz import Page
 
-SIZES = [(320, 568), (360, 640), (360, 690), (390, 844), (412, 915), (768, 1024), (1440, 900)]
+# 384×742 は実機（Galaxy）のアプリの中の広さ（11.51。それまでの大きさはホームが収まらない高さ 701〜807 を通らなかった）
+SIZES = [(320, 568), (360, 640), (360, 690), (384, 742), (390, 844), (412, 915), (768, 1024), (1440, 900)]
 SHOTS = os.path.join(ROOT, "qa", "shots")
 
 CHECK = r"""((isPlay)=>{const W=innerWidth,H=innerHeight,out=[];
@@ -172,7 +173,7 @@ def main():
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--fonts", action="store_true", help="字の大きさ 1.3・2 倍だけ")
     ap.add_argument("--langs", default="ja,en,es,pt-BR,de,fr", help="言語（, で区切る）")
-    ap.add_argument("--sizes", default="", help="画面の大きさ（320x568,360x640 のように。既定は 7 つ）")
+    ap.add_argument("--sizes", default="", help="画面の大きさ（320x568,360x640 のように。既定は 8 つ）")
     a = ap.parse_args()
     rep = Report("見た目")
     with browser(8830) as (chrome, murl, durl):
