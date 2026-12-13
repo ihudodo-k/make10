@@ -149,13 +149,13 @@ def body(ui):
 
     # ── スライダー以外は今までどおり ──
     sec = "#devbody h3.sec[data-sec='ten']"
-    was = ui.ev("$('dv-tenScale').hidden")
+    was = ui.ev("$('dv-tenScaleN').hidden")
     ui.ev("document.querySelector(\"%s\").scrollIntoView({block:'center'})" % sec)
     time.sleep(0.2)
     tap(ui, sec)
-    ui.check("節の見出しを指で押すと、その節が折りたたまれる／開く", ui.ev("$('dv-tenScale').hidden"), not was)
+    ui.check("節の見出しを指で押すと、その節が折りたたまれる／開く", ui.ev("$('dv-tenScaleN').hidden"), not was)
     tap(ui, sec)
-    ui.check("もう一度押すと戻る", ui.ev("$('dv-tenScale').hidden"), was)
+    ui.check("もう一度押すと戻る", ui.ev("$('dv-tenScaleN').hidden"), was)
     ui.ev("$('dv-btnRing').scrollIntoView({block:'center'})")
     time.sleep(0.2)
     tap(ui, "#dv-btnRing")

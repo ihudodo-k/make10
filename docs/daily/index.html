@@ -69,6 +69,9 @@ button.pressed,[role="button"].pressed{opacity:.5}
 .readout{flex:1 1 0;min-height:104px;display:flex;flex-direction:column; align-items:center;justify-content:center;gap:10px;padding:4px 0}
 .eq{font-size:52px;font-weight:700;line-height:1.1; font-variant-numeric:tabular-nums; transition:color .18s;text-align:center;word-break:break-word}
 .eq.idle{font-size:21px;font-weight:500;color:var(--dim)}
+/* 10 の倍率は画面の形で分ける（11.52・D1.36）: ゆったりした形は --tenScaleN（既定 3.0）、詰めた形（@media (max-height:700px)）は --tenScaleC（既定 3.5）。
+   値は DEV_DEFAULT の tenScaleN・tenScaleC から JS が流し、どちらを使うかはここで決める（tenPlace() は決まった --tenScale を読む）*/
+:root{--tenScale:var(--tenScaleN)}
 .eq.hit{color:var(--gold);transform:translateY(var(--tenY,0px)) scale(var(--tenScale));transform-origin:50% 100%}
 .eq.miss{opacity:.5}
 .eq.ban{opacity:.75}
@@ -154,6 +157,7 @@ html #pcodev,html #mv-code,html #codein,html #mv-in,html input,html textarea{fon
   .eq{font-size:36px}
   .eq.idle{font-size:17px}
   .eq.part{font-size:25px}
+  :root{--tenScale:var(--tenScaleC)}   /* 詰めた形の 10 の倍率（11.52・D1.36） */
   .chip{height:42px}
   .foot{margin:0 6px 8px}
   .top{margin-bottom:0}
@@ -768,7 +772,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.35";
+const DAILY_VERSION="1.36";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -3083,7 +3087,7 @@ function tenPlace(){
     eq.style.transform="none";
     const [t0,b0]=tenInk(eq,v=>v),eb=eq.getBoundingClientRect().bottom;
     eq.style.transform="";
-    const s=+rs.getPropertyValue("--tenScale")||1,at=(v,k)=>eb+(v-eb)*k;   // 原点は下端（.eq.hit の transform-origin）
+    const s=+getComputedStyle(document.documentElement).getPropertyValue("--tenScale")||1,at=(v,k)=>eb+(v-eb)*k;   // 原点は下端（.eq.hit の transform-origin）。倍率は形で CSS が選ぶ（11.52・D1.36）
     if(isFinite(tb+et+t0+b0))y=(tb+et)/2-(at(t0,s)+at(b0,s))/2;
   }
   rs.setProperty("--tenY",y.toFixed(2)+"px");
@@ -3642,8 +3646,9 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   vibPick:16,vibHover:10,vibDrop:24,vibBtn:15,
   // 正解したときの「10」の倍率（6.5。実機で 1.8 に決めた。1.6 で試した後に変更）。
   // .eq の文字（normal 52px / compact 36px）に transform:scale で掛ける。
-  // 上限は .top に届かない範囲（DESIGN.md 3-1-6）
-  tenScale:3.5,
+  // 上限は .top に届かない範囲（DESIGN.md 3-1-6）。11.10 で 2.8、11.21 で 3.5（ブラウザーの詰めた形で見て決めた）。
+  // 11.52・D1.36 から形で分ける: ゆったりした形（高さ 701 以上）tenScaleN 3.0（アプリの 384×742 で見て決めた）・詰めた形 tenScaleC 3.5
+  tenScaleN:3,tenScaleC:3.5,
   // 数字の字（11.38・D1.29。字は Oxanium。ユーザーが開発者パネルで決めた値）: 太さ（numW。200〜800）・横の倍率（numX）・縦の倍率（numY）。
   // 11.40・D1.30 から、太さ 480・横 0.89 は字のファイルに入っている（NUM_FILE）ので、横・縦はファイルに対して掛ける倍率（既定 1・1）。
   // numFace() が CSS へ渡す。開発者でない人と Web のデイリーはこの既定
@@ -4830,8 +4835,9 @@ window.addEventListener("resize",()=>{applyMetrics();dmidFit();if(cur){fit();ten
 
 loadDaily();applySet();applyDark();
 applyLang();applyMetrics();
-// 正解の「10」の倍率。本編は開発者パネルの applyDevVars() が流す。デイリーは既定値をそのまま流す
-document.documentElement.style.setProperty("--tenScale",DEV_DEFAULT.tenScale);
+// 正解の「10」の倍率。本編は開発者パネルの applyDevVars() が流す。デイリーは既定値をそのまま流す（D1.36 から形で分けた 2 つ。どちらを使うかは CSS）
+document.documentElement.style.setProperty("--tenScaleN",DEV_DEFAULT.tenScaleN);
+document.documentElement.style.setProperty("--tenScaleC",DEV_DEFAULT.tenScaleC);
 numFace(DEV_DEFAULT);   // 数字の字（D1.29。本編は applyDevVars() が流す。デイリーは既定値）
 $("dtest").classList.toggle("hide",!TEST_MODE);
 $("applink").classList.toggle("hide",!APP_LINK);

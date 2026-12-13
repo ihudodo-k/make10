@@ -21,7 +21,7 @@ from uiharness import ui as uilib
 
 NAME = "開発者モードに入る道"
 
-DV = {"tenScale": 7, "dur": 999, "catch": 99}
+DV = {"tenScaleN": 7, "tenScaleC": 7, "dur": 999, "catch": 99}   # 10 の倍率は 11.52 から形で 2 つ
 STATE = "[G.dev,SCR,$('codein').placeholder===t('home.code_bad'),G.ci,G.cleared]"
 
 
@@ -95,18 +95,18 @@ def run(ui):
     # ── 古い保存（印 devGate が無い）──
     old = json.dumps({"ci": 3, "cleared": 120, "dev": True, "devVars": DV, "devSecs": {"basic": 0}})
     ui.open(old)
-    ui.check("印の無い保存の開発者は、開発者でなくなる・devVars と devSecs は残る・開発者の値は効かない（10 の倍率は既定 3.5）",
-             [ui.ev("G.dev"), ui.ev("[G.devVars.tenScale,G.devVars.dur,G.devVars.catch,G.devSecs.basic]"),
+    ui.check("印の無い保存の開発者は、開発者でなくなる・devVars と devSecs は残る・開発者の値は効かない（10 の倍率は既定。ゆったりした形 3・詰めた形 3.5）",
+             [ui.ev("G.dev"), ui.ev("[G.devVars.tenScaleN,G.devVars.dur,G.devVars.catch,G.devSecs.basic]"),
               ui.ev("getComputedStyle(document.documentElement).getPropertyValue('--tenScale').trim()"),
               ui.ev("G.ci"), ui.ev("G.cleared")],
-             [False, [7, 999, 99, 0], "3.5", 3, 120])
+             [False, [7, 999, 99, 0], "3.5" if ui.viewport == "compact" else "3", 3, 120])
     s = stored(ui)
     ui.check("保存し直すと印 devGate: 1 が付き、dev は false・devVars は残る",
-             [s.get("dev"), s.get("devGate"), s.get("devVars", {}).get("tenScale")], [False, 1, 7])
+             [s.get("dev"), s.get("devGate"), s.get("devVars", {}).get("tenScaleN")], [False, 1, 7])
     ui.check("合い言葉を入れ直せば開発者に戻り、保存の値が効く（10 の倍率 7）",
              [ui.enter_dev(), ui.ev("getComputedStyle(document.documentElement).getPropertyValue('--tenScale').trim()")], [True, "7"])
     reopen(ui)
-    ui.check("それからは開き直しても開発者のまま（印は 1 回だけ）", ui.ev("[G.dev,G.devVars.tenScale]"), [True, 7])
+    ui.check("それからは開き直しても開発者のまま（印は 1 回だけ）", ui.ev("[G.dev,G.devVars.tenScaleN]"), [True, 7])
     ui.open(json.dumps({"ci": 0, "cleared": 0, "dev": True, "devGate": 2}))
     ui.check("印の値が 1 でない保存も、開発者でなくなる", ui.ev("G.dev"), False)
 

@@ -12,7 +12,7 @@ import time
 
 NAME = "最終テストの小さな直し"
 
-DV = {"tenScale": 7, "catch": 99, "swapCatch": 98, "dur": 999, "vibPick": 99, "devTop": 1}
+DV = {"tenScaleN": 7, "tenScaleC": 7, "catch": 99, "swapCatch": 98, "dur": 999, "vibPick": 99, "devTop": 1}
 # 全要素の字の大きさを k 倍にする（Android の文字の大きさの設定の近似。qa/visual.py と同じ）
 FONT = ("((k)=>{const L=[...document.querySelectorAll('*')].map(e=>[e,parseFloat(getComputedStyle(e).fontSize)]);"
         "for(const [e,f] of L)e.style.setProperty('font-size',(f*k)+'px','important')})(%s)")
@@ -43,10 +43,11 @@ def run(ui):
     root = "getComputedStyle(document.documentElement)"
     probe = ("[%s.getPropertyValue('--tenScale').trim(),%s.getPropertyValue('--dur').trim(),DEV_CATCH,DEV_SWAP,"
              "(buzz('vibPick'),__VIB.slice(-1)[0]),$('devpanel').classList.contains('dvtop')]" % (root, root))
+    TEN = "3.5" if ui.viewport == "compact" else "3"      # 10 の倍率の既定は画面の形で分ける（11.52）
     ui.open({"ci": 0, "cleared": 0, "dev": False, "devVars": DV})
     ui.ev(vib)
-    ui.check("C-2: 開発者でないと、保存にある開発者の値は効かない（10 の倍率 3.5・動き 0.3s・吸着 40／40・振動 16ms・パネルは下）",
-             ui.ev(probe), ["3.5", "0.3s", 40, 40, 16, False])
+    ui.check("C-2: 開発者でないと、保存にある開発者の値は効かない（10 の倍率は既定（ゆったりした形 3・詰めた形 3.5。11.52）・動き 0.3s・吸着 40／40・振動 16ms・パネルは下）",
+             ui.ev(probe), [TEN, "0.3s", 40, 40, 16, False])
     ui.enter_dev()   # 11.49 から、合い言葉はケースだけの文字列（devKey() を差し替える）
     time.sleep(0.2)
     ui.check("C-2: 合い言葉で開発者になると、その場で保存の値が効く（7・0.999s・99／98・99ms・上）",
@@ -57,7 +58,7 @@ def run(ui):
              ui.ev(probe), ["7", "0.999s", 99, 98, 99, True])
     ui.open({"ci": 0, "cleared": 0, "dev": True})
     ui.ev(vib)
-    ui.check("C-2: 開発者でも、保存に値が無ければ既定", ui.ev(probe), ["3.5", "0.3s", 40, 40, 16, False])
+    ui.check("C-2: 開発者でも、保存に値が無ければ既定", ui.ev(probe), [TEN, "0.3s", 40, 40, 16, False])
     # ── C-3 ─────────────────────────────────────────────
     ok = {"n": 5, "s": 40, "g": 3, "s0": 12, "b": [10, 10, 10, 10, 0]}
     ui.check("C-3: 集計の返事は、数どうしが合うときだけ使う（合う・ヒントなし > 解いた数・帯の和 ≠ 解いた数・ヒントなし = 解いた数・全部 0）",

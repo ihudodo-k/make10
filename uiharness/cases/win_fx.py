@@ -47,7 +47,7 @@ def run(ui):
     ui.open({"ci": 0, "cleared": 0, "hintStock": 10})
     ui.check("古い保存データ（fx が無い）: 正解の演出はオン", ui.ev("G.fx"), True)
     prep(ui)
-    scale = ui.ev("(G.devVars||DEV_DEFAULT).tenScale")
+    scale = ui.ev("DEV_DEFAULT[matchMedia(COMPACT_MQ).matches?'tenScaleC':'tenScaleN']")   # 形で分けた倍率（11.52）
     for lv, load, vib in LEVELS:
         s = solve(ui, load)
         pre = "オン・段階 %d: " % lv

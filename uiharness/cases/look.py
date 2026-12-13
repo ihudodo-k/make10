@@ -169,9 +169,9 @@ def run(ui):
     ui.ev("start('course')")
     r3 = ui.ev(RING)
     ui.check("古い保存データ: 輪のキーが補われる（0）・ほかのキーは読める・節「丸ボタンの輪」は既定で開",
-             [ui.ev("G.devVars.btnRing"), ui.ev("G.devVars.dur"), ui.ev("G.devVars.tenScale"), r3["on"], r3["clear"],
+             [ui.ev("G.devVars.btnRing"), ui.ev("G.devVars.dur"), ui.ev("[G.devVars.tenScaleN,G.devVars.tenScaleC]"), r3["on"], r3["clear"],
               ui.ev("({...DEV_SEC_DEFAULT,...G.devSecs}).ring"), ui.ev("G.devSecs.basic")],
-             [0, 250, 2, False, NONE, 1, 0])
+             [0, 250, [2, 2], False, NONE, 1, 0])   # 前のキー tenScale の 2（前の既定でない値）は両方の形に（11.52）
     ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"btnRing": 1}})
     ui.ev("start('course')")
     ui.check("保存してある輪ありは、開き直しても輪あり（開発者）", ui.ev(RING)["on"], True)

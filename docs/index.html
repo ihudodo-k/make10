@@ -374,8 +374,9 @@ body.rings #hint::before{border-color:var(--ring)}
  transition:color .18s;text-align:center;word-break:break-word}
 .eq.idle{font-size:21px;font-weight:500;color:var(--dim)}
 /* 正解でも色は変えない。いちばん明るい白にするだけで、あとは既存の演出で伝える。
-   「10」は大きく見せる（6.5）。倍率は devVars.tenScale（既定 3.5。11.10 で 1.8 → 2.8、11.21 で 2.8 → 3.5 に上げた。
-   開発者パネル「正解の表示」のスライダーは調整用に残す）を applyDevVars() が --tenScale として流す。
+   「10」は大きく見せる（6.5）。倍率は devVars.tenScaleN・tenScaleC（11.52 から形で分けた。既定はゆったりした形 3.0・詰めた形 3.5。
+   11.10 で 1.8 → 2.8、11.21 で 2.8 → 3.5 に上げた。開発者パネル「正解の表示」のスライダーは調整用に残す）を
+   applyDevVars() が --tenScaleN・--tenScaleC として流し、どちらを --tenScale に使うかは CSS が形で決める。
    6.4 までは font-size を 52px → 60px に変えていたが、それだと .eq の行の高さが変わり
    下の .sub が押される。transform はレイアウトを起こさないので読み出し行の中身も
    上下の要素も動かない。原点は下端の中央 ―― 下の .sub（正解）には近づかず、
@@ -385,6 +386,9 @@ body.rings #hint::before{border-color:var(--ring)}
 /* 正解の「10」だけ金（7.3。金を使う 3 か所の 1 つ）*/
 /* 位置（11.10・D1.11）: --tenY（tenPlace() が測って入れる px）を倍率の前に足す ―― 倍率を掛けた後に、拡大されない px でずらす。
    transform なので、式・トレイなどほかの要素は動かない（DESIGN.md 3-1-6。11.16 まで一緒に動いていた下の「正解」は 11.17 で消した）*/
+/* 10 の倍率は画面の形で分ける（11.52・D1.36）: ゆったりした形は --tenScaleN（既定 3.0）、詰めた形（@media (max-height:700px)）は --tenScaleC（既定 3.5）。
+   値は DEV_DEFAULT の tenScaleN・tenScaleC から JS が流し、どちらを使うかはここで決める（tenPlace() は決まった --tenScale を読む）*/
+:root{--tenScale:var(--tenScaleN)}
 .eq.hit{color:var(--gold);transform:translateY(var(--tenY,0px)) scale(var(--tenScale));transform-origin:50% 100%}
 .eq.miss{opacity:.5}
 /* 10 だが使えない記号を使った（7.3）。10 でない値（.miss の 50%）より濃くして「惜しい」を伝える。
@@ -748,6 +752,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
   .eq{font-size:36px}
   .eq.idle{font-size:17px}
   .eq.part{font-size:25px}
+  :root{--tenScale:var(--tenScaleC)}   /* 詰めた形の 10 の倍率（11.52・D1.36） */
   /* トークンとトレイの幅・高さ・文字サイズ・gap・padding、.iconbtn / #gear は
      JS の TOKEN_METRICS.compact が CSS 変数として流し込む。
      ここに数値を書くと二重管理になるので、変数にしていない値だけ残す */
@@ -1217,8 +1222,11 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <div class="dv"><span>ボタンを押す</span><b id="dv-vibBtn-v"></b></div>
       <input type="range" id="dv-vibBtn" min="0" max="80" step="1">
       <h3 class="sec" data-sec="ten"><span class="mk"></span>正解の表示</h3>
-      <div class="dv"><span>正解したときの 10 の倍率（決定 3.5）</span><b id="dv-tenScale-v"></b></div>
-      <input type="range" id="dv-tenScale" min="1" max="4" step="0.05">
+      <!-- 10 の倍率は画面の形で分ける（11.52）。ゆったりした形（高さ 701 以上）と詰めた形（700 以下） -->
+      <div class="dv"><span>10 の倍率・高さ 701 以上（決定 3.0）</span><b id="dv-tenScaleN-v"></b></div>
+      <input type="range" id="dv-tenScaleN" min="1" max="4" step="0.05">
+      <div class="dv"><span>10 の倍率・高さ 700 以下（決定 3.5）</span><b id="dv-tenScaleC-v"></b></div>
+      <input type="range" id="dv-tenScaleC" min="1" max="4" step="0.05">
       <!-- 数字の字（11.36〜11.38。常設の道具。効果音と同じく残す）。字は Oxanium（11.38）。範囲は JS の NUM_W・NUM_SX・NUM_SY、既定は DEV_DEFAULT の numW・numX・numY -->
       <h3 class="sec" data-sec="numfont"><span class="mk"></span>数字の字（Oxanium）</h3>
       <div class="dv"><span>数字の太さ（決定 480）</span><b id="dv-numW-v"></b></div>
@@ -1289,7 +1297,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.51";
+const APP_VERSION="11.52";
 /* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
    ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
    （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */
@@ -42634,8 +42642,10 @@ function loadFields(s){
     for(const m of ["sizeN","sizeC"]){const o=sizeClean(dvs[m]);if(Object.keys(o).length)G.devVars[m]=o}
     // 数字のフォントの候補の番号 numFont（11.35〜11.37）は 11.38 で撤去した。DEV_DEFAULT に無いので上で捨てている
     // 10 の上下のスライダー（11.7・11.8）は 11.10 で撤去した。tenYN / tenYC は DEV_DEFAULT に無いので上で捨てている。
-    // 10 の倍率は 11.10 で既定を 1.8 → 2.8、11.21 で 2.8 → 3.5 にした。前の既定（1.8・2.8）のまま保存されていたら（パネルを触ると全部のキーが保存される）、新しい既定にする
-    if(G.devVars.tenScale===1.8||G.devVars.tenScale===2.8)G.devVars.tenScale=DEV_DEFAULT.tenScale;
+    // 10 の倍率は 11.10 で既定を 1.8 → 2.8、11.21 で 2.8 → 3.5 にし、11.52 で形ごとのキー tenScaleN（3.0）・tenScaleC（3.5）に分けた。
+    // 前のキー tenScale は DEV_DEFAULT に無いので上で捨てている（パネルを触ると全部のキーが保存されるので、前の既定 1.8・2.8・3.5 のままなら新しい既定）。
+    // 前の既定でない値（開発者が自分で選んだ値）は、それまで両方の形で見ていた値なので、両方の形に入れる。新しいキーがあれば前のキーは見ない
+    {const o=dvs.tenScale;if(Number.isFinite(o)&&o!==1.8&&o!==2.8&&o!==3.5&&!("tenScaleN" in dvs)&&!("tenScaleC" in dvs)){G.devVars.tenScaleN=o;G.devVars.tenScaleC=o}}
     // 11.24: 数の値は数のときだけ拾う（壊れた値は既定）。効果音（11.11 で常設）の案の番号も同じ。範囲の外の番号は鳴らすときに端の案に寄せる
     for(const k in DEV_DEFAULT)if(typeof DEV_DEFAULT[k]==="number"&&!Number.isFinite(G.devVars[k])){G.devVars[k]=DEV_DEFAULT[k];bad=true}
     // 数字の字（11.38）。太さ・横・縦の倍率は、パネルのスライダーの範囲の外なら既定（壊れた値と同じ扱い）。無い（11.37 までの保存）ときは上のマージで既定
@@ -43067,7 +43077,7 @@ function tenPlace(){
     eq.style.transform="none";
     const [t0,b0]=tenInk(eq,v=>v),eb=eq.getBoundingClientRect().bottom;
     eq.style.transform="";
-    const s=+rs.getPropertyValue("--tenScale")||1,at=(v,k)=>eb+(v-eb)*k;   // 原点は下端（.eq.hit の transform-origin）
+    const s=+getComputedStyle(document.documentElement).getPropertyValue("--tenScale")||1,at=(v,k)=>eb+(v-eb)*k;   // 原点は下端（.eq.hit の transform-origin）。倍率は形で CSS が選ぶ（11.52・D1.36）
     if(isFinite(tb+et+t0+b0))y=(tb+et)/2-(at(t0,s)+at(b0,s))/2;
   }
   rs.setProperty("--tenY",y.toFixed(2)+"px");
@@ -44175,8 +44185,9 @@ const DEV_DEFAULT={dur:300,shrink:80,catch:40,swapCatch:40,hotDur:200,zoneMin:ZO
   vibPick:16,vibHover:10,vibDrop:24,vibBtn:15,
   // 正解したときの「10」の倍率（6.5。実機で 1.8 に決めた。1.6 で試した後に変更）。
   // .eq の文字（normal 52px / compact 36px）に transform:scale で掛ける。
-  // 上限は .top に届かない範囲（DESIGN.md 3-1-6）
-  tenScale:3.5,
+  // 上限は .top に届かない範囲（DESIGN.md 3-1-6）。11.10 で 2.8、11.21 で 3.5（ブラウザーの詰めた形で見て決めた）。
+  // 11.52・D1.36 から形で分ける: ゆったりした形（高さ 701 以上）tenScaleN 3.0（アプリの 384×742 で見て決めた）・詰めた形 tenScaleC 3.5
+  tenScaleN:3,tenScaleC:3.5,
   // 数字の字（11.38・D1.29。字は Oxanium。ユーザーが開発者パネルで決めた値）: 太さ（numW。200〜800）・横の倍率（numX）・縦の倍率（numY）。
   // 11.40・D1.30 から、太さ 480・横 0.89 は字のファイルに入っている（NUM_FILE）ので、横・縦はファイルに対して掛ける倍率（既定 1・1）。
   // numFace() が CSS へ渡す。開発者でない人と Web のデイリーはこの既定
@@ -44211,7 +44222,8 @@ function applyDevVars(){
   // shrink / delta / zoneMin は CSS では使わない。layoutZones() が使う
   DEV_CATCH=dv.catch;
   DEV_SWAP=dv.swapCatch;
-  document.documentElement.style.setProperty("--tenScale",dv.tenScale);
+  document.documentElement.style.setProperty("--tenScaleN",dv.tenScaleN);   // 10 の倍率は形で分ける（11.52）。どちらを使うかは CSS
+  document.documentElement.style.setProperty("--tenScaleC",dv.tenScaleC);
   document.body.classList.toggle("rings",!!dv.btnRing);   // 丸ボタンの輪（色は CSS の --ring）
   if(dv.numW!==NUM_FILE.w)numVarLoad();   // 太さを動かしたときだけ、元の可変フォントを読む（11.40）
   numFace(dv);                     // 数字の字（11.38）
@@ -44289,7 +44301,7 @@ function renderDevPanel(){
   $("dv-delta").value=dv.delta; $("dv-delta-v").textContent=dv.delta+"px";
   $("dv-zoneMin").value=dv.zoneMin; $("dv-zoneMin-v").textContent=dv.zoneMin+"px";
   for(const k of VIB_KEYS){$("dv-"+k).value=dv[k]; $("dv-"+k+"-v").textContent=dv[k]+"ms"}
-  $("dv-tenScale").value=dv.tenScale; $("dv-tenScale-v").textContent=dv.tenScale+"倍";
+  for(const k of ["tenScaleN","tenScaleC"]){$("dv-"+k).value=dv[k]; $("dv-"+k+"-v").textContent=dv[k]+"倍"}
   $("dv-btnRing").textContent=dv.btnRing?"輪あり":"輪なし（既定）";
   renderSfxDev();
   renderSizes();
@@ -44466,8 +44478,8 @@ function renderDevMeasured(){
   $("dv-scale-v").textContent=
     curExprScale>=1?"100%（縮小なし）":Math.round(curExprScale*100)+"%";
   // .eq の文字（normal 52px / compact 36px。CSS の値）× 倍率（6.5）
-  const eqBase=matchMedia("(max-height:700px)").matches?36:52;
-  const tenS=(G.devVars||DEV_DEFAULT).tenScale;
+  const cpt=matchMedia("(max-height:700px)").matches,eqBase=cpt?36:52;
+  const tenS=(G.dev&&G.devVars||DEV_DEFAULT)[cpt?"tenScaleC":"tenScaleN"];   // 形で分けた倍率（11.52）
   $("dv-eqsize-v").textContent=`${(eqBase*tenS).toFixed(1)}px（${eqBase}px × ${tenS}）`;
   // 数字の描画幅（両モード）と箱幅との差。Canvas 計測なので画面の表示状態に依らない。
   // TOKEN_METRICS を触ったときにこの片側余白がマイナスになっていないか見張る用
@@ -44506,7 +44518,7 @@ devVarInput("dur","ms"); devVarInput("shrink","%"); devVarInput("catch","px");
 devVarInput("hotDur","ms"); devVarInput("delta","px"); devVarInput("zoneMin","px");
 devVarInput("swapCatch","px");
 for(const k of VIB_KEYS)devVarInput(k,"ms");
-devVarInput("tenScale","倍");
+devVarInput("tenScaleN","倍");devVarInput("tenScaleC","倍");
 devVarInput("sfxVol","%");
 devVarInput("sfxPitch","倍");devVarInput("sfxLen","倍");devVarInput("sfxSub","%");
 /* 明るさのつまみは対数（11.12）: 位置 0〜1000 を 400〜20000Hz に。保存するのは Hz（整数） */

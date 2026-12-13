@@ -145,11 +145,11 @@ def stripped(ui):
         srv = cdp.serve(tmp, APP_PORT)
         a = uilib.UI(ui.c, "http://127.0.0.1:%d/index.html" % APP_PORT, ui.results, ui.viewport)
         a.case = ui.case
-        a.open({"ci": 3, "cleared": 120, "dev": True, "devGate": 1, "devVars": {"tenScale": 7, "dur": 999}})
+        a.open({"ci": 3, "cleared": 120, "dev": True, "devGate": 1, "devVars": {"tenScaleN": 7, "tenScaleC": 7, "dur": 999}})   # 10 の倍率は 11.52 から形で 2 つ
         ui.check("外した組み立て: 保存の dev が真でも開発者にならない・開発者の値は効かない・パネルも入口も無い・版は同じ",
-                 a.ev("[HAS_DEV,G.dev,G.devVars.tenScale,getComputedStyle(document.documentElement).getPropertyValue('--tenScale').trim(),"
+                 a.ev("[HAS_DEV,G.dev,G.devVars.tenScaleN,getComputedStyle(document.documentElement).getPropertyValue('--tenScale').trim(),"
                       "!!document.getElementById('devpanel'),!!document.getElementById('dv-open-row'),APP_VERSION]"),
-                 [False, False, 7, "3.5", False, False, ui.ev("APP_VERSION")])
+                 [False, False, 7, "3.5" if ui.viewport == "compact" else "3", False, False, ui.ev("APP_VERSION")])
         a.ev("devKey=()=>%s" % json.dumps(uilib.DEV_TEST_HASH))
         got = []
         for w in (uilib.DEV_TEST_KEY, "skip100"):

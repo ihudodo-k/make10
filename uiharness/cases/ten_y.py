@@ -2,7 +2,8 @@
 """正解の「10」の位置と大きさ（11.10。DESIGN.md 3-1-6。11.7・11.8 の上下にずらすスライダーは撤去した）。
 
 - 10 の見えている字の縦の中心を、上の段の字の下端（#pcode / #pday）と、式の字の上端のちょうど真ん中に置く（tenPlace()）
-- 倍率は 3.5（DEV_DEFAULT.tenScale。11.21 で 2.8 から上げた）。10 の下の「正解」は 11.17 で出さなくなった（11.16 までは 10 に付いて --subY で動いた）
+- 倍率は画面の形で分ける（11.52）: ゆったりした形（高さ 701 以上）は 3.0（DEV_DEFAULT.tenScaleN）・詰めた形（@media (max-height:700px)）は 3.5（tenScaleC。11.21 で 2.8 から上げた）。
+  384×742・360×720（ゆったり）と 360×690・320×568（詰めた）で倍率と位置を見る（normal の回だけ）。10 の下の「正解」は 11.17 で出さなくなった（11.16 までは 10 に付いて --subY で動いた）
 - 結果の画面（本編の中のデイリー）では計算しない（--roShift で読み出し行を式の上へ寄せる。11.17 から、10 の箱の下端が式の上端から
   normal 40px・compact 32px（RESULT_READ_GAP。ギブアップの後の「ギブアップ」と同じ決め方））
 ここで見ること（字の上端・下端は、ゲームのコードを通さず、画面の写真の画素から出す。地の色から 40 より離れた画素のある行）:
@@ -10,7 +11,8 @@
 - 10 の下に字が無い（#sub は空で、#sub の箱に字の画素が無い）・10 は上の段にも式にも重ならない
 - ほかの要素（上の段・読み出し行・式の場所・トレイ・下の段）は、解く前と 1px も変わらない
 - 正解していないとき（注意の文）は動かない・結果の画面ではずれ 0
-- 古い保存データ（devVars の tenYN / tenYC・前の既定の倍率 1.8・2.8）で壊れない。どちらも 3.5 にする。開発者パネルに上下のスライダーが無い
+- 古い保存データ（devVars の tenYN / tenYC・前のキー tenScale の前の既定 1.8・2.8・3.5）で壊れない。どれも新しい既定（3.0・3.5）にする。
+  前のキーに開発者が自分で選んだ値（2.2 など）があれば、両方の形にその値を入れる。新しいキーがあれば前のキーは見ない。開発者パネルに上下のスライダーが無い
 - 開発者パネルの倍率のスライダーは 1〜4（11.15。4 より上は 4 に止まる）。4 倍でも位置の決め方（上の段の字の下端と式の字の上端の真ん中）が
   保たれ、重ならない（クラシックの 1 問目・いちばん長い解答例）
 - 数字の字（11.38。Oxanium・太さ 480・横 0.89・縦 1。開発者でなくても。11.40 から字のファイルに入れた）は上のどの確かめにも入っている。開発者のスライダー（11.36・11.37）で
@@ -124,8 +126,44 @@ def check_result(ui, label):
              [[], True, True])
 
 
+TEN_N, TEN_C = 3, 3.5     # 11.52: ゆったりした形・詰めた形の 10 の倍率
+
+
+def form_scale(ui):
+    """今の画面の形の、既定の倍率"""
+    return TEN_C if ui.ev("matchMedia(COMPACT_MQ).matches") else TEN_N
+
+
+def forms(ui):
+    """ゆったりした形は 3.0・詰めた形は 3.5（11.52）。画面の大きさを変えて、開き直して解く。normal の回だけ"""
+    if ui.viewport != "normal":
+        return
+    try:
+        for (w, h, want) in ((384, 742, TEN_N), (360, 720, TEN_N), (360, 690, TEN_C), (320, 568, TEN_C)):
+            ui.c.metrics(w, h)
+            ui.open({"ci": 0, "cleared": 0})
+            ui.ev("go('home');start('course')")
+            time.sleep(0.3)
+            ui.solve(wait=0.9)
+            ui.ev("hideWin()")
+            time.sleep(0.3)
+            ui.check("%d×%d（%s）: 正解した 10 は倍率 %s・--tenScale も同じ" % (w, h, "詰めた形" if want == TEN_C else "ゆったりした形", want),
+                     [round(ui.ev("new DOMMatrix(getComputedStyle($('eq')).transform).a"), 3), ui.ev("getComputedStyle(document.documentElement).getPropertyValue('--tenScale').trim()")],
+                     [want, "%g" % want])
+            check_place(ui, "%d×%d" % (w, h))
+        # 開いたまま形をまたぐ（高さを変える）と、倍率と位置が付いてくる
+        ui.c.metrics(384, 690)
+        time.sleep(0.4)
+        ui.check("開いたまま 384×742 → 384×690 にすると、10 は詰めた形の 3.5", round(ui.ev("new DOMMatrix(getComputedStyle($('eq')).transform).a"), 3), TEN_C)
+        check_place(ui, "384×742 → 384×690")
+    finally:
+        ui.c.metrics(430, 900)
+
+
 def run(ui):
-    ui.check("倍率の既定は 3.5（DEV_DEFAULT.tenScale。11.21）", ui.ev("DEV_DEFAULT.tenScale"), 3.5)
+    ui.check("倍率の既定は、ゆったりした形 3.0・詰めた形 3.5（DEV_DEFAULT.tenScaleN・tenScaleC。11.52）・前のキー tenScale は無い",
+             ui.ev("[DEV_DEFAULT.tenScaleN,DEV_DEFAULT.tenScaleC,'tenScale' in DEV_DEFAULT]"), [TEN_N, TEN_C, False])
+    forms(ui)
     # ── クラシックの 1 問目 ──
     ui.open({"ci": 0, "cleared": 0})
     ui.ev("go('home');start('course')")
@@ -134,7 +172,7 @@ def run(ui):
     ui.solve(wait=0.9)
     ui.ev("hideWin()")
     time.sleep(0.3)
-    ui.check("クラシック: 正解した 10 は倍率 3.5（transform の拡大）", round(ui.ev("new DOMMatrix(getComputedStyle($('eq')).transform).a"), 3), 3.5)
+    ui.check("クラシック: 正解した 10 は倍率 %s（transform の拡大。この画面の形の既定）" % form_scale(ui), round(ui.ev("new DOMMatrix(getComputedStyle($('eq')).transform).a"), 3), form_scale(ui))
     check_place(ui, "クラシックの 1 問目")
     ui.check("クラシック: 上の段・読み出し行・式の場所・トレイ・下の段は、解く前と 1px も変わらない", ui.ev(BOXES), before)
     # 正解していないとき: 注意の文は動かない
@@ -161,19 +199,28 @@ def run(ui):
     ui.solve(wait=0.9)
     ui.ev("hideWin()")
     time.sleep(0.3)
-    ui.check("古い保存データ: tenYN / tenYC は捨て、前の既定の倍率 1.8 は 3.5 にする（11.21）",
-             ui.ev("[G.devVars.tenYN,G.devVars.tenYC,G.devVars.tenScale]"), [None, None, 3.5])
+    ui.check("古い保存データ: tenYN / tenYC と前のキー tenScale は捨て、前の既定の倍率 1.8 は新しい既定（3.0・3.5）にする（11.52）",
+             ui.ev("[G.devVars.tenYN,G.devVars.tenYC,G.devVars.tenScale,G.devVars.tenScaleN,G.devVars.tenScaleC]"), [None, None, None, TEN_N, TEN_C])
     check_place(ui, "古い保存データ（開発者）")
-    # 11.21: 前の既定 2.8 のまま保存されていても、新しい既定 3.5 にする
+    # 前の既定 2.8・3.5 のまま保存されていても、新しい既定にする（11.21・11.52）
+    for old in (2.8, 3.5):
+        ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "tenScale": old}})
+        ui.check("古い保存データ: 前の既定の倍率 %s は新しい既定（ゆったりした形 3.0・詰めた形 3.5）にする（11.52）" % old,
+                 ui.ev("[G.devVars.tenScaleN,G.devVars.tenScaleC,'tenScale' in G.devVars]"), [TEN_N, TEN_C, False])
+    # 新しいキーがある保存では、前のキーは見ない
+    ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "tenScale": 2.2, "tenScaleN": 2.6}})
+    ui.check("新しいキーがあれば前のキーは見ない（tenScaleN 2.6 のまま・tenScaleC は既定）", ui.ev("[G.devVars.tenScaleN,G.devVars.tenScaleC]"), [2.6, TEN_C])
     ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "tenScale": 2.8}})
-    ui.check("古い保存データ: 前の既定の倍率 2.8 は 3.5 にする（11.21）", ui.ev("G.devVars.tenScale"), 3.5)
     ui.ev("devPanelShow(true)")
-    ui.check("開発者パネル: 上下のスライダーは無く、倍率のスライダーは 1〜4（11.15。0.05 刻み）・書き出しに tenY が無い",
-             [ui.ev("!!document.getElementById('dv-tenY')"), ui.ev("[$('dv-tenScale').min,$('dv-tenScale').max,$('dv-tenScale').step]"),
-              "tenY" in ui.ev("$('dv-copyline').value")], [False, ["1", "4", "0.05"], False])
+    ui.check("開発者パネル: 上下のスライダーは無く、倍率のスライダーは 2 つ（ゆったりした形・詰めた形。1〜4・0.05 刻み）・書き出しに tenY と前のキーが無い",
+             [ui.ev("!!document.getElementById('dv-tenY')"), ui.ev("!!document.getElementById('dv-tenScale')"),
+              ui.ev("['N','C'].map(k=>[$('dv-tenScale'+k).min,$('dv-tenScale'+k).max,$('dv-tenScale'+k).step,$('dv-tenScale'+k+'-v').textContent])"),
+              "tenY" in ui.ev("$('dv-copyline').value"), '"tenScale"' in ui.ev("$('dv-copyline').value")],
+             [False, False, [["1", "4", "0.05", "3倍"], ["1", "4", "0.05", "3.5倍"]], False, False])
     ui.ev("devPanelShow(false)")
-    # 開発者が 1.8 以外の倍率を選んでいたら、それを使う（位置も合う）
+    # 開発者が前の既定でない倍率を選んでいたら、両方の形にそれを使う（位置も合う。11.52）
     ui.open({"ci": 0, "cleared": 0, "dev": True, "devVars": {"dur": 300, "tenScale": 2.2}})
+    ui.check("前のキーに開発者が選んだ 2.2: 両方の形に 2.2", ui.ev("[G.devVars.tenScaleN,G.devVars.tenScaleC]"), [2.2, 2.2])
     ui.ev("go('home');start('course')")
     ui.solve(wait=0.9)
     ui.ev("hideWin()")
@@ -190,9 +237,10 @@ def run(ui):
         time.sleep(0.3)
         ui.solve(wait=0.9)
         ui.ev("hideWin();devPanelShow(true)")
-        ui.ev("(e=>{e.value=4.2;e.dispatchEvent(new Event('input',{bubbles:true}))})($('dv-tenScale'))")
-        ui.check("倍率 4（%s）: スライダーは 4 まで動き（4.2 を入れても 4）、表示と devVars に 4" % label,
-                 [ui.ev("$('dv-tenScale').value"), ui.ev("$('dv-tenScale-v').textContent"), ui.ev("G.devVars.tenScale")], ["4", "4倍", 4])
+        k = "tenScaleC" if form_scale(ui) == TEN_C else "tenScaleN"      # 今の画面の形のスライダー
+        ui.ev("(e=>{e.value=4.2;e.dispatchEvent(new Event('input',{bubbles:true}))})($('dv-%s'))" % k)
+        ui.check("倍率 4（%s・%s）: スライダーは 4 まで動き（4.2 を入れても 4）、表示と devVars に 4" % (label, k),
+                 [ui.ev("$('dv-%s').value" % k), ui.ev("$('dv-%s-v').textContent" % k), ui.ev("G.devVars.%s" % k)], ["4", "4倍", 4])
         ui.ev("devPanelShow(false)")
         time.sleep(0.6)
         ui.check("倍率 4（%s）: 正解した 10 は 4 倍（transform の拡大）" % label, round(ui.ev("new DOMMatrix(getComputedStyle($('eq')).transform).a"), 3), 4)
