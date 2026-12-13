@@ -28,9 +28,11 @@ def run(ui):
 
     ui.check("サーバーの起点日は、ページの起点日と同じ（make10.py daily が両方に書く）",
              var("DAILY_START"), [start.isoformat()])
-    ui.check("受け付ける Origin は https://make10.app（ページの共有の URL と同じ出どころ）",
-             [var("ALLOW_ORIGIN"), re.findall(r'const DAILY_URL="(https://[^/"]+)/', page)],
-             [["https://make10.app"], ["https://make10.app"]])
+    # app-origin から ALLOW_ORIGIN は , で区切った一覧（デイリーのページとアプリの WebView の中の名前。APP-PLAN 3 章）
+    allow = [x.strip() for x in (var("ALLOW_ORIGIN")[0] or "").split(",") if x.strip()]
+    ui.check("受け付ける Origin の一覧は https://make10.app（ページの共有の URL と同じ出どころ）と、アプリの https://app.make10.app の 2 つ",
+             [allow, re.findall(r'const DAILY_URL="(https://[^/"]+)/', page)],
+             [["https://make10.app", "https://app.make10.app"], ["https://make10.app"]])
     ui.check("入口は api.make10.app の Custom Domain だけ（workers.dev の URL は開けない）",
              [re.findall(r'pattern\s*=\s*"([^"]+)"\s*,\s*custom_domain\s*=\s*true', live),
               re.findall(r"^\s*workers_dev\s*=\s*(\w+)", live, re.M)],

@@ -86,6 +86,7 @@ npm.cmd test             # wrangler を手元で立ち上げ、手元の D1 で�
    ```
    - `HTTP/2 400`・`{"e":"range"}`・`access-control-allow-origin: https://make10.app` が返れば、つながっている
    - `Origin` を付けないと `403`・`{"e":"origin"}`
+   - アプリの Origin（`-H "Origin: https://app.make10.app"`）でも同じ返事で、`access-control-allow-origin: https://app.make10.app`。`https://example.com` などは `403`
 
 **D0.37（別の端末へ移す）を置くとき（1 回だけ）**
 
@@ -125,7 +126,8 @@ npm.cmd test             # wrangler を手元で立ち上げ、手元の D1 で�
 
 - 受け付ける問題番号は、サーバーの今の日付（UTC）から見て前後 1 日（時間帯の差のぶん）
 - 時間は 1〜86,400 秒の整数（ギブアップのときは見ない）。ヒントは 0〜2。結果は `s`（解いた）か `g`（ギブアップ）
-- `Origin` が `https://make10.app` でない要求は断る
+- `Origin` が `wrangler.toml` の `ALLOW_ORIGIN`（`,` で区切った一覧。`https://make10.app` と、アプリの `https://app.make10.app`）に無い要求は断る（403 `{"e":"origin"}`。OPTIONS も）。
+  一覧にあれば、その Origin を `Access-Control-Allow-Origin` に返す（一覧に無ければ付けない）。比べるのは全部の文字（前方一致ではない）。一覧の前後の空白は捨て、空の項目は無視する（APP-PLAN 3 章）
 - 時間の帯は 30 秒未満・1 分未満・2 分未満・5 分未満・5 分以上（`src/index.js` の `BANDS`。ページの側と同じ値にする）
 - 移す受け口（D0.37）: コードは見間違えやすい字を除いた 31 字の 6 文字（`CODE_CHARS`。ページの `MOVE_RE` と同じ）・
   預かるのは 10 分・受け取ったらその場で消す（読むのと消すのは 1 文）・中身は 262,144 バイトまで（UTF-8 のバイト数。`XFER_MAX`。ページが送る中身は ASCII だけなので、文字数と同じ）・

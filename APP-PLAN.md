@@ -8,8 +8,8 @@
 
 | 段 | 中身 | 状態 |
 |---|---|---|
-| 第 1 段 | この計画・字をページの中から読む（11.47・D1.35）・Capacitor の土台と、アプリの中かどうかの判定（11.48） | ブランチ `app-prep` |
-| 第 2 段 | サーバーがアプリの Origin を受け付ける・共有とコピーを Capacitor の部品に・設定のライセンスとプライバシーポリシー・戻るボタンの残り・状態バーの色をテーマに合わせる | これから |
+| 第 1 段 | この計画・字をページの中から読む（11.47・D1.35）・Capacitor の土台と、アプリの中かどうかの判定（11.48） | 済み（main。11.47〜11.51） |
+| 第 2 段 | ~~サーバーがアプリの Origin を受け付ける~~（**作った**。ブランチ `app-origin`。本番へ置くのは人。3 章）・共有とコピーを Capacitor の部品に・設定のライセンスとプライバシーポリシー・戻るボタンの残り・状態バーの色をテーマに合わせる | サーバーは作った（本番はまだ）。ほかはこれから |
 | 第 3 段 | 署名・クローズドテスト（12 人以上・14 日）・ストアのページ・申告 → 製品版 | 人が行う作業が中心 |
 
 ---
@@ -55,13 +55,17 @@
 
 ## 3. サーバー（`worker/`）
 
-- 今は `ALLOW_ORIGIN = "https://make10.app"` の 1 つだけを受け付け、ほかは 403（`{"e":"origin"}`）
+- **作った（ブランチ `app-origin`。2026-12-13）。本番へ置くのは人（下の「本番に置く順番」）。** それまでは `ALLOW_ORIGIN = "https://make10.app"` の 1 つだけを受け付け、ほかは 403（`{"e":"origin"}`）だった
 - **アプリの Origin を決める**: Capacitor の Android は既定で `https://localhost`。**`server.hostname` を `app.make10.app` にする案**（11.48 の土台はこの形）。
   Origin が `https://app.make10.app` になり、ほかのアプリの `https://localhost` と区別できる。`make10.app` の下の名前なので、持ち主もはっきりする
   （この名前の DNS は作らない。WebView の中だけの名前で、外へは出ない）
-- **サーバーの変更**: `ALLOW_ORIGIN` を「`,` で区切った一覧」にし、要求の Origin が一覧にあれば、その Origin を `Access-Control-Allow-Origin` に返す
-  （一覧に無ければ今と同じ 403。`Vary: Origin` は今もある）。`wrangler.toml` は `ALLOW_ORIGIN = "https://make10.app,https://app.make10.app"`。
-  `worker/test/local_test.mjs` に、アプリの Origin で 200・ほかの Origin で 403・返事のヘッダーが要求の Origin、を足す
+- **サーバーの変更**（作った）: `ALLOW_ORIGIN` を「`,` で区切った一覧」にし（前後の空白は捨て、空の項目は無視する）、要求の Origin が一覧に**そのまま**あれば、その Origin を `Access-Control-Allow-Origin` に返す
+  （前方一致・後方一致では通さない。一覧に無い・Origin が無ければ今と同じ 403 `{"e":"origin"}` で、`Access-Control-Allow-Origin` は付けない。一覧そのものは返さない。`Vary: Origin` はいつも付ける）。
+  `/r`・`/x`・`/x/take` と OPTIONS（前もっての問い合わせ）の全部で同じ扱い（**OPTIONS は、それまで誰にでも 204 だった**のを、一覧に無い Origin には 403 にした）。
+  `wrangler.toml` は `ALLOW_ORIGIN = "https://make10.app,https://app.make10.app"`（`make10.py daily` が書くのは `DAILY_START` の行だけなので、ぶつからない）。
+  `worker/test/local_test.mjs` に、アプリの Origin で `/r` の GET・POST・OPTIONS と `/x`・`/x/take` が通りヘッダーがアプリの Origin・`make10.app` も今までどおり・
+  ほかの Origin（`https://example.com`・`http://app.make10.app`・`https://app.make10.app.example.com`・`https://x.app.make10.app`・`https://localhost`・Origin 無し）は 403・一覧の書き方の揺れ、を足した
+  （`npm.cmd test` 55/55。わざと壊した 7 つ（一覧の 1 つ目しか見ない・一覧の全部を返す・前方一致・空白を捨てない・空の項目を捨てない・OPTIONS を誰にでも 204・前の比べ方）がどれも赤）
 - **本番に置く順番**（今までと同じく**サーバーが先**）:
   1. サーバーの変更を `worker/` で `npm.cmd test` → `npm.cmd run deploy`（人が行う）。この時点で Web は何も変わらない（`make10.app` は今までどおり受け付ける）
   2. 本番で `curl.exe -i -H "Origin: https://app.make10.app" "https://api.make10.app/r?n=1"` が 200 で、`Access-Control-Allow-Origin: https://app.make10.app`

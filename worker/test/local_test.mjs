@@ -7,6 +7,7 @@
 //   2. 100 件を同時に送って、数が合うこと（2 回ぶん＝200 件）
 //   3. 別の端末へ移す（D0.37。DAILY-SPEC 10-1）: 預けて受け取れる・2 回目は受け取れない・期限・断る値・同時に受け取っても 1 回・回数の制限
 //   4. 中身の上限（D0.43）: Content-Length が上限より大きければ読まずに断る・無いときも上限を超えた時点で打ち切る
+//   5. 受け付ける Origin の一覧（app-origin）: アプリの Origin https://app.make10.app も通し、その Origin を返す・ほかは 403・一覧の書き方の揺れ
 // を確かめる。データは毎回、一時フォルダに作って終わったら消す（本番にも、手元の .wrangler にも残さない）。
 // 1 つでも落ちたら終了コード 1。
 //
@@ -153,6 +154,8 @@ async function run() {
   await runXfer();
   await runBody();
   await runHeaders();
+  await runOrigins();
+  await runOriginList();
   runIndex();
 }
 
@@ -182,6 +185,93 @@ async function runHeaders() {
   check("どの返事にも X-Content-Type-Options: nosniff（200・400・403・404・405・204・429）", got,
     kinds.map(([name]) => [name, true, "nosniff"]));
 }
+
+// ── アプリの Origin（app-origin。APP-PLAN 3 章）──
+// wrangler.toml の ALLOW_ORIGIN は「, で区切った一覧」。一覧にある Origin なら、その Origin を Access-Control-Allow-Origin に返す。
+// 一覧に無い・Origin が無いときは 403 {"e":"origin"}（OPTIONS も）で、Access-Control-Allow-Origin を付けない
+const APP = "https://app.make10.app";
+const OTHERS = [["https://example.com", "https://example.com"], ["http://app.make10.app", "http://app.make10.app"],
+  ["https://app.make10.app.example.com", "https://app.make10.app.example.com"], ["https://x.app.make10.app", "https://x.app.make10.app"],
+  ["https://localhost", "https://localhost"], ["Origin 無し", null]];
+const hdr = (o, x = {}) => ({ ...(o === null ? {} : { Origin: o }), "CF-Connecting-IP": ip(), ...x });
+const acao = (r) => r.headers.get("access-control-allow-origin");
+
+async function runOrigins() {
+  // /r: アプリの Origin で GET・POST・OPTIONS
+  let r = await get(TODAY, { Origin: APP });
+  check("アプリの Origin: GET /r は 200 で、Access-Control-Allow-Origin はアプリの Origin・Vary: Origin",
+    [r.status, (await r.json()).n, acao(r), r.headers.get("vary")], [200, TODAY, APP, "Origin"]);
+  r = await post({ n: TODAY - 1, r: "g", h: 0 }, { Origin: APP });
+  check("アプリの Origin: POST /r は 200 で足す（ヘッダーはアプリの Origin）", [r.status, (await r.json()).g >= 1, acao(r)], [200, true, APP]);
+  r = await fetch(BASE + "/r", { method: "OPTIONS", headers: { Origin: APP } });
+  check("アプリの Origin: OPTIONS /r は今までと同じ 204（ヘッダーはアプリの Origin）", [r.status, acao(r)], [204, APP]);
+  // make10.app も今までどおり
+  r = await get(TODAY);
+  const r2 = await post({ n: TODAY - 1, r: "g", h: 0 });
+  const r3 = await fetch(BASE + "/r", { method: "OPTIONS", headers: { Origin: ORIGIN } });
+  check("make10.app: GET・POST・OPTIONS /r は今までどおり 200・200・204 で、ヘッダーは make10.app",
+    [r.status, acao(r), r2.status, acao(r2), r3.status, acao(r3)], [200, ORIGIN, 200, ORIGIN, 204, ORIGIN]);
+  // ほかの Origin は、/r の GET・POST・OPTIONS と /x・/x/take の全部で 403 {"e":"origin"}・Access-Control-Allow-Origin なし
+  const got = [];
+  for (const [name, o] of OTHERS) {
+    const reqs = [["GET /r", () => fetch(`${BASE}/r?n=${TODAY}`, { headers: hdr(o) })],
+      ["POST /r", () => fetch(BASE + "/r", { method: "POST", headers: hdr(o, { "Content-Type": "text/plain" }), body: JSON.stringify({ n: TODAY, r: "g", h: 0 }) })],
+      ["OPTIONS /r", () => fetch(BASE + "/r", { method: "OPTIONS", headers: hdr(o) })],
+      ["POST /x", () => fetch(BASE + "/x", { method: "POST", headers: hdr(o, { "Content-Type": "text/plain" }), body: JSON.stringify({ days: {} }) })],
+      ["POST /x/take", () => fetch(BASE + "/x/take", { method: "POST", headers: hdr(o, { "Content-Type": "text/plain" }), body: JSON.stringify({ c: "ABCDEF" }) })],
+      ["OPTIONS /x", () => fetch(BASE + "/x", { method: "OPTIONS", headers: hdr(o) })]];
+    for (const [what, f] of reqs) {
+      const x = await f();
+      const j = await x.json().catch(() => null);
+      if (x.status !== 403 || !j || j.e !== "origin" || acao(x) !== null || x.headers.get("vary") !== "Origin") got.push([name, what, x.status, j, acao(x)]);
+    }
+  }
+  check(`ほかの Origin（${OTHERS.map(([n]) => n).join("・")}）は、/r の GET・POST・OPTIONS と /x・/x/take で 403 {"e":"origin"}・`
+    + "Access-Control-Allow-Origin なし・Vary: Origin", got, []);
+  check("ほかの Origin に断った後も、どの日も足していない（今日の数は 140 件のまま）", (await (await get(TODAY)).json()).s, 140);
+  // /x と /x/take: アプリの Origin で預けて受け取れる
+  let x = await xput({ days: {} }, { Origin: APP });
+  const c = (await x.json()).c;
+  check("アプリの Origin: /x に預けられる（200・ヘッダーはアプリの Origin）", [x.status, CODE.test(c), acao(x)], [200, true, APP]);
+  x = await xtake(c, { Origin: APP });
+  check("アプリの Origin: /x/take で受け取れる（200・ヘッダーはアプリの Origin）", [x.status, (await x.json()).d, acao(x)], [200, { days: {} }, APP]);
+  x = await fetch(BASE + "/x/take", { method: "OPTIONS", headers: { Origin: APP } });
+  check("アプリの Origin: OPTIONS /x/take は 204（ヘッダーはアプリの Origin）", [x.status, acao(x)], [204, APP]);
+  x = await xput({ days: {} });
+  check("make10.app: /x は今までどおり（200・ヘッダーは make10.app）", [x.status, acao(x)], [200, ORIGIN]);
+}
+
+// 一覧の書き方の揺れ: Worker の fetch を Node から直に呼ぶ（D1 に進まない要求だけ。GET /r?n=x は Origin の後の 400 {"e":"value"}）。
+// 要求の Origin の前後の空白は、Fetch の決まりで送る前に削られるので、要求の側の空白は見ない
+async function runOriginList() {
+  const call = async (list, o, method = "GET") => {
+    const req = new Request("https://api.make10.app/r?n=x", { method, headers: o === null ? {} : { Origin: o } });
+    const r = await workerMod.default.fetch(req, { ALLOW_ORIGIN: list, DAILY_START: start });
+    return [r.status, acao(r)];
+  };
+  const cases = [
+    ["1 つだけ", "https://make10.app", [[ORIGIN, [400, ORIGIN]], [APP, [403, null]]]],
+    ["2 つ", "https://make10.app,https://app.make10.app", [[ORIGIN, [400, ORIGIN]], [APP, [400, APP]], ["https://example.com", [403, null]]]],
+    ["前後と間に空白", "  https://make10.app ,\thttps://app.make10.app  ", [[ORIGIN, [400, ORIGIN]], [APP, [400, APP]]]],
+    ["空の項目（,, と末尾の ,）", ",https://make10.app,, ,https://app.make10.app,", [[ORIGIN, [400, ORIGIN]], [APP, [400, APP]], ["", [403, null]], [null, [403, null]]]],
+    ["順が逆", "https://app.make10.app,https://make10.app", [[ORIGIN, [400, ORIGIN]], [APP, [400, APP]]]],
+    ["前方一致では通さない", "https://make10.app,https://app.make10.app", [["https://make10.app.example.com", [403, null]], ["https://app.make10.app.example.com", [403, null]], ["https://make10.ap", [403, null]]]],
+    ["空の一覧", "", [[ORIGIN, [403, null]], ["", [403, null]]]],
+  ];
+  const got = [];
+  for (const [name, list, rows] of cases) for (const [o, want] of rows) {
+    const g = await call(list, o);
+    if (JSON.stringify(g) !== JSON.stringify(want)) got.push([name, o, g, want]);
+    if (want[0] === 403) {                                           // OPTIONS も同じ扱い
+      const p = await call(list, o, "OPTIONS");
+      if (JSON.stringify(p) !== JSON.stringify([403, null])) got.push([name, "OPTIONS", o, p]);
+    }
+  }
+  check("一覧の書き方の揺れ（1 つだけ・2 つ・空白・空の項目・順・前方一致・空）で、一覧にある Origin だけを通し、その Origin を返す", got, []);
+  check("ALLOW_ORIGIN（wrangler.toml）は、デイリーのページとアプリの 2 つ",
+    origins(readFileSync(join(HERE, "wrangler.toml"), "utf8").match(/^ALLOW_ORIGIN = "([^"]*)"/m)[1]), [ORIGIN, APP]);
+}
+const origins = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
 
 // ── 期限を過ぎた行を消す文が、索引を使うこと（D0.44）──
 function runIndex() {

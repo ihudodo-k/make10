@@ -1955,13 +1955,13 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
   - 足すのは 1 文の `UPDATE … SET n = n + 1`（読んでから書く形にしない）
   - **作るときに「100 件を同時に送って、数が合うか」を必ず試す**（11 章）。
     **試すのは手元の D1**（wrangler が手元で動かすもの）で、本番のデータベースに試しの数を残さない
-- ページとは別のオリジンなので、返事に `Access-Control-Allow-Origin: https://make10.app` を付ける。どの返事にも `Cache-Control: no-store` と
+- ページとは別のオリジンなので、返事に `Access-Control-Allow-Origin: https://make10.app` を付ける（**アプリ化から**: 受け付ける Origin は `wrangler.toml` の `ALLOW_ORIGIN` の一覧（`,` で区切る。`https://make10.app,https://app.make10.app`）で、要求の Origin が一覧にそのままあれば、その Origin を返す。一覧に無い・Origin が無いときは付けない。`Vary: Origin`。APP-PLAN 3 章）。どの返事にも `Cache-Control: no-store` と
   `X-Content-Type-Options: nosniff`（D0.45。返事を `Content-Type` のとおりにだけ読ませる）も付ける
 - **ズル（水増し）への備えは、値の範囲と `Origin` を確かめるだけ**（これより先はしない）
   - 問題番号: サーバーの今の日付（UTC）から見て、ありうる範囲（時間帯の差で前後 1 日）にあること
     （サーバーも起点日を持つ。値は `make10.py` の 1 か所から渡す。5 章）
   - 結果: 2 つの値のどちらか。時間: 範囲の中の整数（下限と上限は作るときに決める）。ヒントの回数: 0〜2
-  - `Origin` が `https://make10.app` であること
+  - `Origin` が `https://make10.app` であること（アプリ化から、アプリの WebView の中の名前 `https://app.make10.app` も。前方一致では通さない。OPTIONS も一覧に無ければ 403）
   - 外れたものは、足さずに断る
 - 無料の範囲（Workers Free）: Workers の要求が 1 日 100,000 回、D1 の書き込みが 1 日 100,000 行。
   どちらも UTC の 0 時（日本の 9 時）に戻る。超えた日はエラーが返り、ページは「通信できないとき」と

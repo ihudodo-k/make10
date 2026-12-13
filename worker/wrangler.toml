@@ -17,8 +17,9 @@ routes = [
 # 起点日（#1 の日。月曜）。**手で書き換えない** ―― `python make10.py daily` が、ページ（docs/daily/index.html）と
 # 同じ値をここへ書く（DAILY-SPEC 5 章）。食い違いは verify_daily.py のケース server が赤にする
 DAILY_START = "2026-10-26"
-# 受け付ける Origin（デイリーのページ）
-ALLOW_ORIGIN = "https://make10.app"
+# 受け付ける Origin の一覧（, で区切る）。デイリーのページと、アプリ（Capacitor）の WebView の中の名前（APP-PLAN 3 章）。
+# 要求の Origin が一覧にあれば、その Origin を Access-Control-Allow-Origin に返す
+ALLOW_ORIGIN = "https://make10.app,https://app.make10.app"
 
 [[d1_databases]]
 binding = "DB"

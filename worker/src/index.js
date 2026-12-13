@@ -88,10 +88,18 @@ const agg = (n, row) => row
   ? { n, s: row.s, g: row.g, s0: row.s0, b: [row.b0, row.b1, row.b2, row.b3, row.b4] }
   : { n, s: 0, g: 0, s0: 0, b: [0, 0, 0, 0, 0] };
 
+// 受け付ける Origin の一覧（ALLOW_ORIGIN を , で区切る。前後の空白は捨て、空の項目は無視する）。
+// デイリーのページ https://make10.app と、アプリ（Capacitor）の WebView の中の名前 https://app.make10.app（APP-PLAN 3 章）
+const origins = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
+
 export default {
   async fetch(req, env) {
+    // 要求の Origin が一覧にある（文字列として全部が同じ）ときだけ、その Origin を Access-Control-Allow-Origin に返す。
+    // 一覧に無い・Origin が無いときは Access-Control-Allow-Origin を付けない（一覧そのものは返さない）。Vary: Origin はいつも付ける
+    const origin = req.headers.get("Origin");
+    const allowed = origin !== null && origins(env.ALLOW_ORIGIN).includes(origin);
     // どの返事にも付ける。nosniff は、返事を Content-Type のとおりにだけ読ませる（中身から HTML などと推し量らせない。D0.45）
-    const cors = { "Access-Control-Allow-Origin": env.ALLOW_ORIGIN, "Vary": "Origin", "Cache-Control": "no-store",
+    const cors = { ...(allowed ? { "Access-Control-Allow-Origin": origin } : {}), "Vary": "Origin", "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff" };
     // 預かった中身は、受け取ったときに JSON の文字列のまま返すので、文字列も受け付ける
     const reply = (status, body) => new Response(typeof body === "string" ? body : JSON.stringify(body), {
@@ -100,12 +108,14 @@ export default {
     const url = new URL(req.url);
     const path = url.pathname;
     if (path !== "/r" && path !== "/x" && path !== "/x/take") return reply(404, { e: "path" });
-    // 事前確認は、ページの送り方（text/plain の単純な POST）では出ない。出たら、中身なしで返すだけ
+    // 事前確認は、ページの送り方（text/plain の単純な POST）では出ない。出たら、中身なしで返すだけ。
+    // 一覧に無い Origin には、GET・POST と同じく 403 {"e":"origin"}（app-origin から。それまでは誰にでも 204）
+    if (req.method === "OPTIONS" && !allowed) return reply(403, { e: "origin" });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: {
       ...cors, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type",
       "Access-Control-Max-Age": "86400" } });
     if (req.method !== "GET" && req.method !== "POST") return reply(405, { e: "method" });
-    if (req.headers.get("Origin") !== env.ALLOW_ORIGIN) return reply(403, { e: "origin" });
+    if (!allowed) return reply(403, { e: "origin" });
     if (path !== "/r") return xfer(req, env, path, reply);
 
     // 問題番号は、サーバーの今の日付（UTC）から見て、前後 1 日の範囲（時間帯の差のぶん）
