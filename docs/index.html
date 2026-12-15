@@ -1297,7 +1297,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.53";
+const APP_VERSION="11.54";
 /* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
    ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
    （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */
@@ -45543,7 +45543,8 @@ async function doShare(fromLock){
   if(!PUZZLE)return;
   const text=shareTextOf(PUZZLE,dayRecord(),aggData)+"\n"+DAILY_URL;
   let ok=false;
-  if(navigator.share&&!sharePc()){
+  if(IS_APP)ok=await appShare(text);               // アプリの中（D1.37）。閉じただけも開いたので数える。部品が無い・失敗はコピーへ
+  else if(navigator.share&&!sharePc()){
     try{await navigator.share({text});ok=true}
     catch(e){ok=!!e&&e.name==="AbortError"}        // 共有画面を閉じただけ。開いたので数える
   }

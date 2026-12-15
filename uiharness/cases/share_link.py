@@ -15,7 +15,11 @@
 - 共有ボタンで Share の部品を呼ぶ（本文と ?c= の付いた URL を改行でつないだ 1 つの文・題 Make10）。navigator.share は使わない
 - 共有の画面を閉じた（部品が「Share canceled」で断る）ときは、コピーもトーストもしない
 - 部品が無い・ほかの理由で失敗したときだけ、今までのコピー（同じ文）とトースト「共有の文面をコピーしました」
-Web の共有（navigator.share・コピー）はケース share_copy が見る
+本編の中のデイリーの共有（D1.37。Web のデイリーと同じ doShare()）も、アプリの中では同じ分かれ道:
+- 上のバーの共有で Share の部品を呼ぶ（共有文と URL を改行でつないだ 1 つの文）。navigator.share もコピーも使わない。共有 1 回に数える
+- 閉じた（Share canceled）ときはコピーもトーストもしない（Web の「閉じただけ」と同じく共有 1 回に数える）
+- 部品が失敗した・部品が無いときだけ、今までのコピーとトースト「コピーしました」
+Web の共有（navigator.share・コピー）はケース share_copy、Web のデイリーの共有は verify_daily.py の hint が見る
 """
 import json
 import time
@@ -159,5 +163,39 @@ def run(ui):
                 ui.check("アプリ: Share の部品が無ければ、同じ文をコピーしてトースト（navigator.share は使わない）",
                          [ui.ev("__CLIP"), ui.toasts(), ui.ev("__SHARE")], [[text], ["共有の文面をコピーしました"], []])
             ui.check_no_errors("アプリの共有: JS エラー 0")
+        finally:
+            ui.c.remove_on_new_document(sid)
+
+    # ── アプリの中の、本編の中のデイリーの共有（D1.37）──
+    now = int(time.mktime((2026, 11, 25, 12, 0, 0, 0, 0, -1)) * 1000)   # 起点日から 31 日目（ケース daily と同じ）
+    prog = {"ci": 137, "cleared": 162, "hintStock": 57}
+    for mode in ("ok", "cancel", "fail", "none"):
+        sid = ui.c.on_new_document(FAKE % {"share": "false" if mode == "none" else "true"})
+        try:
+            ui.open(prog, now=now)
+            ui.click("m-daily")
+            ui.ev(STUB)
+            if mode in ("cancel", "fail"):
+                ui.ev("__SHM='%s'" % mode)
+            pz = ui.ev("DAILY_DAYS[30]")
+            text = "Make10 DAILY #31\n%s\nこの 4 つの数字で 10 を作れる？\nhttps://make10.app/daily/" % " ".join(pz["id"])
+            ui.check("アプリのデイリー（%s）: IS_APP は真・本編の中のデイリーを開いている" % mode, ui.ev("[IS_APP,MODE,shareCount]"), [True, "daily", 0])
+            ui.click("share")
+            time.sleep(0.3)
+            got = [ui.ev("__CAPSHARE"), ui.ev("__SHARE"), ui.ev("__CLIP"), ui.toasts(), ui.ev("shareCount"), ui.text("hintstock")]
+            called = [] if mode == "none" else [{"title": "Make10", "text": text, "dialogTitle": "Make10"}]
+            if mode == "ok":
+                ui.check("アプリのデイリー: 共有ボタンで Share の部品を呼ぶ（共有文と URL を改行でつなぐ）・navigator.share もコピーもトーストも無い・共有 1 回でヒントがもらえる",
+                         got, [called, [], [], [], 1, "1"])
+            elif mode == "cancel":
+                ui.check("アプリのデイリー: 共有の画面を閉じた（Share canceled）ときはコピーもトーストも無い・Web の「閉じただけ」と同じく共有 1 回に数える",
+                         got, [called, [], [], [], 1, "1"])
+            elif mode == "fail":
+                ui.check("アプリのデイリー: 部品が失敗したら、同じ文をコピーして「コピーしました」",
+                         got, [called, [], [text], ["コピーしました"], 1, "1"])
+            else:
+                ui.check("アプリのデイリー: Share の部品が無ければ、同じ文をコピーして「コピーしました」（navigator.share は使わない）",
+                         got, [called, [], [text], ["コピーしました"], 1, "1"])
+            ui.check_no_errors("アプリのデイリーの共有（%s）: JS エラー 0" % mode)
         finally:
             ui.c.remove_on_new_document(sid)

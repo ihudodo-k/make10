@@ -772,7 +772,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.36";
+const DAILY_VERSION="1.37";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -4243,6 +4243,15 @@ function shareTextOf(p,rec,a){
   if(rec.r==="s"){v.time=fmtTime(rec.t);return t(pct===null?"daily.share_after":"daily.share_after_rank",v)}
   return t(pct===null?"daily.share_giveup":"daily.share_giveup_rate",v);
 }
+/* アプリの中か（D1.37）。本編の IS_APP と同じ決め方・同じ文。Web のデイリーはアプリに入らないので偽で、共有の動きは変わらない。
+   アプリの中では Capacitor の Share の部品で Android の共有の画面を出す（appShare も本編と同じ文。閉じただけなら真・部品が無い／失敗は偽でコピーへ）*/
+const IS_APP=(()=>{try{const c=window.Capacitor;return!!(c&&typeof c.isNativePlatform==="function"&&c.isNativePlatform())}catch(e){return false}})();
+async function appShare(text){
+  let S=null;try{const c=window.Capacitor;S=c&&c.Plugins&&c.Plugins.Share||null;if(S&&typeof c.isPluginAvailable==="function"&&!c.isPluginAvailable("Share"))S=null}catch(e){}
+  if(!S||typeof S.share!=="function")return false;
+  try{await S.share({title:"Make10",text,dialogTitle:"Make10"});return true}
+  catch(e){return /cancel/i.test(String(e&&e.message||e))}
+}
 /* パソコンかどうか（D0.22）。主に使う指す道具が細かく（マウス・トラックパッド）、重ねて指せる端末。
    スマホとタブレットは、主に使う道具が指（粗い・重ねられない）なので当たらない。タッチ画面の付いたノートパソコンは当たる。
    画面の幅やタッチの有無では決めない（幅の広いタブレットや、タッチ画面のパソコンを取り違える）。押すたびに見る */
@@ -4257,7 +4266,8 @@ async function doShare(fromLock){
   if(!PUZZLE)return;
   const text=shareTextOf(PUZZLE,dayRecord(),aggData)+"\n"+DAILY_URL;
   let ok=false;
-  if(navigator.share&&!sharePc()){
+  if(IS_APP)ok=await appShare(text);               // アプリの中（D1.37）。閉じただけも開いたので数える。部品が無い・失敗はコピーへ
+  else if(navigator.share&&!sharePc()){
     try{await navigator.share({text});ok=true}
     catch(e){ok=!!e&&e.name==="AbortError"}        // 共有画面を閉じただけ。開いたので数える
   }

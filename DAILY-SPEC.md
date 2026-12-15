@@ -368,6 +368,10 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
     Chromium は、Windows の共有画面へ、文をプレーンテキストの形式（`SetText`）、URL を Web リンクの形式（`SetWebLink`）と、
     **別々の形式で渡す**（`chrome/browser/webshare/win/share_operation.cc`）。送り先のアプリがリンクの形式だけを拾うと、文が落ちる。
     1 つの文にまとめれば、どの送り先でも片方だけが落ちることが無い。パソコンは、送り先のアプリが少なく、貼り付けのほうが確かなので、コピーにした
+  - **アプリの中（`IS_APP`。D1.37・本編 11.54）**: Capacitor の Share の部品で Android の共有の画面を出す（`appShare()`。本編 11.53 と同じ関数。渡すのは同じ「共有文＋改行＋URL」の 1 つの文・題と見出しは `Make10`）。
+    パソコンかどうかは見ない。閉じただけ（部品が `Share canceled` で断る）なら、コピーもトーストもしない（共有画面を閉じただけと同じく共有 1 回に数える）。
+    部品が無い・ほかの理由で失敗したときだけ、同じ文をコピーして「コピーしました」。`IS_APP`（本編 11.48 と同じ決め方）と `appShare()` は Web のページにも本編と同じ文で置いた（`sync` が照合する）。
+    Web のデイリーはアプリに入らないので `IS_APP` が偽で、動きは変わらない
   - **共有の回数と、ヒントがもらえる決まり（8 章）は変えていない**: 共有画面を開いた（閉じただけでも）か、コピーできたら、共有 1 回
 - 解いた後の文の ⏱ は時間（`1:42`）。**「→ 10」と同じ行に置く**（D0.23。間は半角の空白 2 つ。D0.21・D0.22 は次の行だった。式と結果と時間が 1 行で読める）。位置の行・ギブアップの文・解く前の文は変えていない。D0.20 までの 💡（使ったヒントの回数）と 🔥（連続日数）は、D0.21 で外した
 - **リンクを貼ったときの見た目（OGP。D0.20。D1.1 で英語にした）**: LINE や X に `https://make10.app/daily/` を貼ったときに、画像・題・説明が出る
@@ -2148,6 +2152,7 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
 | 枠 | `zoneCalc`・`devSnap`・`layoutZones`・`closeSet`・`afterInsert`・`afterRemove`・`captureCloseSet`・`showZones`・`hideZones`・`DEV_CATCH`・`DEV_SWAP`・`DEV_DEFAULT`・`buzz`・`lastHot` |
 | ドラッグ | `ghost`・`GHOST_LIFT`・`gmove`・`inkCtx`・`dragBox`・`measureDrag`・`offRow`・`startDrag`・`nearest`・`nearZone`・`nearSwap`・`tgt`・`onMove`・`onUp`・`facRe`・`facPick`・`endDrag`・`onCancel`・`dragLive`・`PICK_SLOP`（`GHOST_LIFT`・`inkCtx`・`dragBox`・`measureDrag`・`offRow` は D1.3 で、置いた階乗のつまめる範囲 `facRe`・`facPick` は D1.6 で、効果音の `SFX`・`SFX_GAP`・`SFX_BASE`（D1.26 で音量とリミッターの `SFX_VOL_MAX`・`SFX_USER_VOL`・`SFX_LIM`・`SFX_LIM_GAIN`・`sfxLim`・`sfxLimiter`・`sfxUserVol` と、スライダーの `SW_ENGAGE`・`SW_THUMB`・`swipeRange` を足し、`sfxOut`・`sfxTune`・`sfxPlay`・`sfxInit` を直した。D1.10 で `SFX_GAIN` に替え、つまんだ直後の吸着を鳴らさない `SFX_PICK_QUIET` を足した。D1.12 で `SFX_BASE` に戻し、案のキーの名前 `sfxKey` を足した。D1.13 で全体の調整の `SFX_TUNE`・`SFX_BRIGHT_MAX`・`SFX_WIN_CAP`・`sfxOut`・`sfxTune` を足し、D1.14 で `SFX_WIN_CAP` を消した。D1.15 で正解の演出の `winFx` を足した）・`sfxCtx`・`sfxInit`・`sfxVis`・`sfxVoice`・`sfxPlay`・`sfx` は D1.9 で（`useHint`・`pressHint`・`DATA` も D1.9 で直し、本編と同じ文のまま。名前の無い文に `document.addEventListener("pointerdown",sfxInit,true);`・`document.addEventListener("visibilitychange",sfxVis);` を足した）、タッチの取り消しで戻す `endDrag`・`onCancel` は D1.7 で、つまむと元の位置にも枠が開く `dragLive`・`PICK_SLOP` は D1.8 で足した（`tokensWidth`・`showZones`・`startDrag`・`onMove`・`onUp` と CSS の `.tok.lift` も D1.8 で直し、本編と同じ文のまま）。CSS の `.exprwrap` も D1.7 で `touch-action:none` を足し、本編と同じ規則のまま） |
 | ボタンの振動 | `btnOf`・`btnOff` |
+| 共有（D1.37） | `IS_APP`・`appShare`・`doShare`（`doShare` は D0.4 からデイリーの関数で、本編 8.9 が写した。D1.37 で照合の「そろっているはず」の一覧に足した） |
 | 全解答の箱 | `HINT_ROW`・`HINT_GLYPH`・`HINT_TEXT`・`hintExprW`・`hintExprScale`・`SHARE_BTN`・`NEXT_BTN`・`pretty`・`ICON_HCLOSE`（`pretty` と `ICON_HCLOSE` は D0.3 で足した。`hintExprScale` は使っていないが、1 文字も変えずに残してある） |
 | 名前の無い文 | `document.body.appendChild(ghost);`・トレイと式の `pointerdown` の 2 つ・`$("expr").addEventListener("pointerdown",facPick,true);`（D1.6）・ボタンの振動の `click` の 2 つ・`$("clear").onclick=clearPress;`（D1.21 から。D1.20 までは `$("clear").onclick=()=>clearAll();`。全部消すの音を鳴らす `clearPress` も本編と同じ文） |
 
@@ -2800,7 +2805,7 @@ Web のデイリー（この仕様書の 1〜20 章）とほぼ同じものを�
 - **みんなの結果と別の端末へ移す**: Capacitor のアプリは Origin が `https://make10.app` でなくなり、`worker/` が断る（17-3）。アプリの Origin を受け付けるように直す
   （直すまで、アプリでは「通信できないとき」と同じ扱いで、みんなの結果を出さない）
 - **共有**: Android の WebView は `navigator.share` を持たないので、共有の部品（Capacitor の Share）に切り替える。
-  **本編の問題の共有ボタンは 11.53 で切り替えた**（GAME-SPEC 5-5。部品 `@capacitor/share` はアプリに入っている）。本編の中のデイリーの共有（`doShare()`。Web と同じ文）はまだで、アプリではコピーになる
+  **本編の問題の共有ボタンは 11.53 で切り替えた**（GAME-SPEC 5-5。部品 `@capacitor/share` はアプリに入っている）。**本編の中のデイリーの共有（`doShare()`。Web と同じ文）も 11.54・D1.37 で切り替えた**（8 章の共有のしかた。閉じただけならコピーしない・部品が無い／失敗したときだけコピー）
 - **列の長さ**: アプリは出した時点の列しか持たない（今は Web と同じ 1,099 日 = 2029-10-28（日）まで）。どれだけ埋めるかはアプリ化のときに決める（ユーザーの判断）
 
 ### 21-9. デイリーを 3 日連続で解くと、本編のヒントが増える（10.8。11.39 から続くほど増える。ユーザーの指示）

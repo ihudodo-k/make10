@@ -308,6 +308,8 @@ def run(ui):
     ui.check("スマホ扱い: 共有画面に渡すのは text の 1 つだけ（title も url も無い）。text の最後の行が URL",
              ui.ev("[__SH.length,Object.keys(__SH[0]),__SH[0].text.split('\\n').pop(),__CP]"), [1, ["text"], URL, []])
     ui.check("スマホ扱い: 共有 1 回に数える。トーストは出ない", [ui.ev("shareCount"), ui.ev(BTN)[0], ui.ev(TOAST_JS)], [1, "1", None])
+    ui.check("Web: アプリの中ではない（IS_APP は偽・Capacitor は無い）ので、共有は今までどおり共有画面（D1.37）",
+             [ui.ev("IS_APP"), ui.ev("typeof window.Capacitor")], [False, "undefined"])
     ui.check("パソコンかどうかは、指す道具の問い合わせ 1 つで決める（押すたびに見る）",
              [ui.ev("__MQ"), ui.ev("SHARE_PC_MQ")], [["(hover: hover) and (pointer: fine)"]] + ["(hover: hover) and (pointer: fine)"])
     # ══ パソコン扱い: 共有画面を使わず、文と URL をコピーする（D0.22）══
