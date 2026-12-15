@@ -73,8 +73,9 @@ def run(ui):
     ui.check("正解: 金を使っているのは「10」だけ",
              ui.ev("[...document.querySelectorAll('#app *')].filter("
                    "e=>!e.closest('#dhelpsheet')&&!e.matches('#eq>.ng')&&getComputedStyle(e).color===%r).map(e=>e.id)" % GOLD), ["eq"])   # 10 の中の .ng（D1.29）は 10 の一部
-    ui.check("正解: 「10」は拡大して出る（本編と同じ倍率）",
-             ui.ev("(()=>{const m=new DOMMatrix(getComputedStyle(eq).transform);return [m.a,m.d]})()"), [3.5, 3.5])   # D1.11 から 2.8・D1.20 から 3.5（位置は ten_y が見る）
+    tw = 3.5 if ui.ev("innerHeight") <= 700 else 3     # D1.36 から画面の形で分ける（ゆったりした形 3.0・詰めた形 3.5）
+    ui.check("正解: 「10」は拡大して出る（本編と同じ倍率。この画面の形で %s 倍）" % tw,
+             ui.ev("(()=>{const m=new DOMMatrix(getComputedStyle(eq).transform);return [m.a,m.d]})()"), [tw, tw])   # D1.11 から 2.8・D1.20 から 3.5・D1.36 から形で 3.0・3.5（位置は ten_y が見る）
     ui.check("正解: 記録の旗が立つ（1 回だけ）", ui.ev("solved"), True)
     ui.check("正解のあともスクロールしない", ui.scrolls(), False)
     # 全解答のどれを組んでも正解になる
