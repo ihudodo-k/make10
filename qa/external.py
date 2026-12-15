@@ -143,10 +143,17 @@ def part_c(rep, chrome, murl, durl):
         e = m.errs()
         if e or r[1] or not r[2]:
             bad.append(("本編 ?lang=" + v[:40], r, e[:2]))
+        # 共有の URL の問題コード（11.53）。でたらめな値は黙ってホーム・URL から消える
+        n += 1
+        m.open(None, None, extra=MOCK, query="?c=%s" % enc)
+        r = m.ev("[window.__XSS,SCR,/[?&]c=/.test(location.href),document.getElementById('m-course').offsetParent!==null]")
+        e = m.errs()
+        if e or r[0] or r[1] != "home" or r[2] or not r[3]:
+            bad.append(("本編 ?c=" + v[:40], r, e[:2]))
     if bad:
         rep.bug("B", "URL のでたらめな値で JS エラー・HTML が出る・画面が空", bad[:5])
     else:
-        rep.ok("URL のでたらめな値 %d 通り（?date= ?lang= ?agg= ?try= #move= に HTML・5000 字・無い日付・%%00 など）で、JS エラー無し・HTML は出ない・画面が出る" % n, n)
+        rep.ok("URL のでたらめな値 %d 通り（?date= ?lang= ?agg= ?try= #move= と本編の ?c=（11.53。ホームのまま・URL から消える）に HTML・5000 字・無い日付・%%00 など）で、JS エラー無し・HTML は出ない・画面が出る" % n, n)
 
 
 def part_d(rep, chrome, murl, durl):

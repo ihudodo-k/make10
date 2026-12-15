@@ -67,7 +67,7 @@ def run(ui):
     code = ui.ev("codeOf(cur)")
     # 共有に付ける URL（GAME-SPEC 5-5）。アプリの SHARE_URL を読まず、仕様の値を直に書く
     # （7.8。読んでしまうと、値を間違えても気づけない）
-    url = "https://make10.app/"
+    url = "https://make10.app/?c=" + code     # 11.53 から問題コードを ?c= で付ける（開くとその問題。ケース share_link）
     # ── コードの見た目 ────────────────────────────────────
     ui.check("コードが #pcodev に出る", ui.text("pcodev"), code)
     ui.check("コード欄の並び",
@@ -182,6 +182,7 @@ def run(ui):
     ui.ev("start('course')")
     # ── 共有 ──────────────────────────────────────────────
     text = "Make10 のこの問題、解ける？ コード " + code
+    url = "https://make10.app/?c=" + code
     stub(ui, "ok")
     ui.click("share")
     ui.check("共有: 共有メニューに渡す文面",

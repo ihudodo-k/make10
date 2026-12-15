@@ -1297,7 +1297,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.52";
+const APP_VERSION="11.53";
 /* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
    ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
    （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */
@@ -2567,6 +2567,16 @@ function langOf(x){
   return null;
 }
 const LANG_URL=(()=>{try{return langOf(new URLSearchParams(location.search).get("lang"))}catch(e){return null}})();
+/* 共有の URL の問題コード ?c=（11.53。GAME-SPEC 5-5）。開いたときに 1 回だけ読み、すぐ URL から消す（history.replaceState。?lang= ほかは残す）。
+   消すのは、後の history.pushState() が今の URL を写す前（戻るで ?c= の付いた URL に戻り、再読み込みで同じ問題が開き直さないように）。
+   問題を開くのは起動の最後（go("home") の後）で、共有コードの入れ物と同じ byCode() だけを通す。開発者の合い言葉と開発者だけのコードを比べる処理には渡さない。
+   64 字（入れ物の maxlength）を超える値は読まない */
+const URL_CODE=(()=>{try{
+  const u=new URL(location.href);if(!u.searchParams.has("c"))return null;
+  const c=u.searchParams.get("c");u.searchParams.delete("c");
+  history.replaceState(history.state,"",u.pathname+u.search+u.hash);
+  return c.length<=64?c:null;
+}catch(e){return null}})();
 let LANG="ja";
 let STR={...STR_CORE.ja,...STR_APP.ja};
 let PLURAL=new Intl.PluralRules(LANG);
@@ -42526,6 +42536,8 @@ const BAND_NAME=[TIER_NAME[1],TIER_NAME[2],TIER_NAME[3],"CHALLENGE"];
 /* 共有の文面に入れる公開ページ（6.4）。問題の 4 つの数字や制約は入れない
    （受け取った人にアプリで解いてもらうため。GAME-SPEC 5-5）*/
 const SHARE_URL="https://make10.app/";
+// 共有の URL には問題コードを ?c= で付ける（11.53。開くとその問題が出る。URL_CODE）
+const shareUrlOf=p=>SHARE_URL+"?c="+codeOf(p);
 const shareText=p=>t("share.text",{code:codeOf(p)});
 
 /* ═══ 進捗（端末に保存） ═══ */
@@ -44607,16 +44619,26 @@ $("pcodev").onclick=copyCode;
 $("pcodev").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();copyCode()}};
 /* 共有（6.4）。端末の共有メニューを開く。navigator.share が無い環境では
    同じ文面（本文＋URL）をクリップボードへ。共有メニューを閉じただけ（AbortError）
-   のときは何もしない */
+   のときは何もしない。
+   アプリの中（IS_APP）では、Android の WebView に navigator.share が無いので、Capacitor の Share の部品で Android の共有の画面を出す（11.53。APP-PLAN 4 章）。
+   本文と URL は改行でつないで 1 つの文で渡す（部品に url を別に渡すと空白でつながる）。共有の画面を閉じただけ（部品は「Share canceled」で断る）のときは
+   何もしない。部品が無い・ほかの理由で失敗したときだけ、下のコピーに戻る */
+async function appShare(text){
+  let S=null;try{const c=window.Capacitor;S=c&&c.Plugins&&c.Plugins.Share||null;if(S&&typeof c.isPluginAvailable==="function"&&!c.isPluginAvailable("Share"))S=null}catch(e){}
+  if(!S||typeof S.share!=="function")return false;
+  try{await S.share({title:"Make10",text,dialogTitle:"Make10"});return true}
+  catch(e){return /cancel/i.test(String(e&&e.message||e))}
+}
 $("share").onclick=async()=>{
   if(MODE==="daily"){doShare(false);return}   // デイリー（9.1）は Web と同じ共有文と URL
   if(!cur)return;
-  const text=shareText(cur);
-  if(navigator.share){
-    try{await navigator.share({title:"Make10",text,url:SHARE_URL});return}
+  const text=shareText(cur),url=shareUrlOf(cur);
+  if(IS_APP){if(await appShare(text+"\n"+url))return}
+  else if(navigator.share){
+    try{await navigator.share({title:"Make10",text,url});return}
     catch(e){if(e&&e.name==="AbortError")return}
   }
-  try{await navigator.clipboard.writeText(text+"\n"+SHARE_URL);toast(t("toast.share_copied"),TOAST_QUICK)}
+  try{await navigator.clipboard.writeText(text+"\n"+url);toast(t("toast.share_copied"),TOAST_QUICK)}
   // .foot の中央（compact で 236px）に収まる長さにしてある。コードは出す（手で写せるように）
   catch(e){toast(t("toast.copy_failed",{code:codeOf(cur)}),TOAST_QUICK)}
 };
@@ -45647,6 +45669,8 @@ $("hi-share").appendChild($("share").querySelector("svg").cloneNode(true));
 // 復元すると閉じる手段が無くなるので、非表示中は開かない（保存値は保持）
 factShow(HIDDEN_UI.factTable?false:G.fact,false);
 go("home");
+// 共有の URL の ?c=（11.53。URL_CODE）。正しいコードなら、共有コードの入れ物に入れたときと同じく問題を開く（保存と記録への効き方も同じ）。正しくなければ黙ってホームのまま
+if(URL_CODE!=null){const p=byCode(URL_CODE.trim());if(p){MODE="share";loadPuzzle(p);go("play")}}
 </script>
 </body>
 </html>

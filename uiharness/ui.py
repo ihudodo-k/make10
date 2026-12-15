@@ -111,7 +111,7 @@ class UI:
         self.case = ""
 
     # ── 開く ───────────────────────────────────────────────
-    def open(self, save=None, lang="ja", nav=None, daily=None, keep_daily=False, now=None, agg=None, hconf=False):
+    def open(self, save=None, lang="ja", nav=None, daily=None, keep_daily=False, now=None, agg=None, hconf=False, query=None):
         """保存データを仕込んでから開き直す。save=None なら保存データ無し。save が文字なら、そのまま入れる（11.24）。
         壊れた保存の退避（make10.progress.v4.broken）は、開くたびに消す
 
@@ -127,6 +127,7 @@ class UI:
         hconf … ヒント前の確認（11.20。G.hconf）。**既定は False** ―― 開いた後に G.hconf=false にする（保存はしない）。
                ほかのケースは丸ボタンを押してすぐヒントが開く前提で書いてあるため。None なら保存のまま（既定はオン）。
                確認そのものを見るケース（hint_confirm）だけが None で開く
+        query … URL に足す値（11.53。たとえば "c=ABCDE"。?lang= の後ろに & でつなぐ。lang=None なら ? で始める）
         save の dict に "dev": True があり "devGate" が無ければ、"devGate": 1 を足す（11.49。印の無い保存の開発者は、ゲームが 1 回だけ開発者で
         なくすため。開発者として開くケースの書き方は今までどおりでよい）。印の無い古い保存そのものを見るときは、文字で渡す"""
         seed = ""
@@ -157,7 +158,10 @@ class UI:
                     "Object.defineProperty(navigator,'language',{get:()=>%s,configurable:true});"
                     "Object.defineProperty(navigator,'languages',{get:()=>%s,configurable:true});"
                     % nav_js(nav)})
-        self.c.goto(self.url + ("?lang=" + lang if lang else ""))
+        q = ["lang=" + lang] if lang else []
+        if query:
+            q.append(query)
+        self.c.goto(self.url + ("?" + "&".join(q) if q else ""))
         self.c.ev(SOLVE)
         if hconf is False:
             self.c.ev("typeof G==='object'&&(G.hconf=false)")
