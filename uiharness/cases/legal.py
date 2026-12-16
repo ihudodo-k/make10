@@ -8,12 +8,14 @@
     部品が開けなかった（completed が偽）・失敗した・部品が無いときだけ appNav（Capacitor 本体が外のホストへの移動を端末のブラウザーへ渡す）
 - ライセンス: シート #licenses。Oxanium と Zen Kaku Gothic New の著作権の表示と OFL の全文（docs/fonts の OFL.txt と同じ文）・
   Capacitor の表示（app/package.json の @capacitor の部品の名前が全部ある・MIT の文）。見出しと説明は辞書から。
+  APK に入るほかの部品（AndroidX・Apache Cordova・Kotlin・Guava・JSpecify）の名前の一覧と Apache License 2.0 の全文（条文のハッシュが同じ）。
   左上の ‹ と、アプリの戻るボタンで設定へ戻る。文が読めないときは「文を読み込めませんでした」
 - 金・赤を使わない・面と枠で囲まない
 - 360×640・320×568 で、6 つの言語のどれでも設定の 2 行の名前が右端の印に重ならず、ライセンスのシートが横にはみ出さず、
   ページは縦にもスクロールせず（シートの中だけ）
 実機の動き（本物の外のブラウザー）は人が確かめる（app/README.md）
 """
+import hashlib
 import json
 import os
 import time
@@ -41,6 +43,15 @@ FAKE = ("window.__capL=[];window.__ALOPEN=[];window.__ALM='ok';"
         "Plugins:{App:{addListener:(n,f)=>{window.__capL.push([n,f]);return Promise.resolve({remove(){}})},exitApp:()=>{}}}};"
         "if(%(launcher)s)window.Capacitor.Plugins.AppLauncher={openUrl:async o=>{window.__ALOPEN.push(o);"
         "if(window.__ALM==='fail')throw new Error('Activity not found');return {completed:window.__ALM!=='no'}}};")
+# APK に入るほかの部品（gradlew :app:dependencies --configuration releaseRuntimeClasspath。11.55）の見出しと、名前の一覧に必ずあるもの
+APACHE_GROUPS = ["AndroidX", "Apache Cordova", "Kotlin", "Guava", "JSpecify"]
+APACHE_MUST = ["androidx.core:core", "androidx.appcompat:appcompat", "androidx.webkit:webkit", "androidx.activity:activity",
+               "androidx.coordinatorlayout:coordinatorlayout", "androidx.core:core-splashscreen", "org.apache.cordova:framework",
+               "org.jetbrains.kotlin:kotlin-stdlib", "org.jetbrains.kotlinx:kotlinx-coroutines-core", "com.google.guava:listenablefuture",
+               "org.jspecify:jspecify"]
+# Apache License 2.0 の文（"Apache License" の行から "END OF TERMS AND CONDITIONS" まで。前後の改行を除く）の SHA-256。
+# AndroidX の部品の META-INF の LICENSE.txt と同じで、条文は https://www.apache.org/licenses/LICENSE-2.0.txt と同じ
+APACHE_SHA = "59899c6091b540582ed617e8eeaac4919dc985ccfc35459ee9752b699be5205b"
 BACK = "window.__capL.find(x=>x[0]==='backButton')[1]()"
 # window.open と、ページを移す appNav() を記録だけのものに
 STUB = "window.__WOPEN=[];window.open=(...a)=>{window.__WOPEN.push(a);return null};window.__NAV=[];appNav=u=>{window.__NAV.push(u)};"
@@ -118,7 +129,7 @@ def run(ui):
                    "[a,b].every(x=>x.includes('SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007')&&x.includes('PREAMBLE')&&x.includes('DEFINITIONS')&&x.includes('TERMINATION')&&x.includes('DISCLAIMER')"
                    "&&x.trim().endsWith('OTHER DEALINGS IN THE FONT SOFTWARE.'))]})()"), [True, True, True])
     ui.check("ライセンス: 字の名前の見出し", ui.ev("[...document.querySelectorAll('#licenses h4')].map(e=>e.textContent)"),
-             ["Oxanium", "Zen Kaku Gothic New", "Capacitor"])
+             ["Oxanium", "Zen Kaku Gothic New", "Capacitor", "AndroidX, Kotlin, Apache Cordova, Guava, JSpecify"])
     deps = sorted(k for k in json.load(open(os.path.join(ROOT, "app", "package.json"), encoding="utf-8"))["dependencies"] if k.startswith("@capacitor/"))
     cap = ui.ev("$('lic-capacitor').textContent")
     ui.check("ライセンス: Capacitor の表示に、アプリに入る @capacitor の部品（app/package.json の dependencies）の名前が全部ある",
@@ -126,6 +137,21 @@ def run(ui):
     ui.check("ライセンス: Capacitor の著作権の表示（Drifty Co.・Ionic）と MIT の文",
              [("Copyright (c) 2017-present Drifty Co." in cap), ("Copyright 2020-present Ionic" in cap), ("MIT License" in cap),
               ("Permission is hereby granted, free of charge" in cap), cap.rstrip().endswith("SOFTWARE.")], [True] * 5)
+    apa = ui.ev("$('lic-apache').textContent")
+    head, sep, lic = apa.partition("\n\n                                 Apache License")
+    lic = (sep + lic).strip("\n")
+    lines = head.split("\n")
+    ui.check("ライセンス: ほかの部品の名前の一覧が Apache License 2.0 の文より前にあり、見出しの並びが " + "・".join(APACHE_GROUPS),
+             [bool(sep), [l for l in lines if l and ":" not in l]], [True, APACHE_GROUPS])
+    ui.check("ライセンス: ほかの部品の名前（AndroidX・Cordova・Kotlin・Guava・JSpecify の主なもの）が一覧にある",
+             [m for m in APACHE_MUST if m not in lines], [])
+    ui.check("ライセンス: 一覧の名前は group:artifact の形（版の番号を付けない）・同じ名前が 2 度出ない",
+             [[l for l in lines if ":" in l and l.count(":") != 1], len([l for l in lines if ":" in l]) == len({l for l in lines if ":" in l})],
+             [[], True])
+    ui.check("ライセンス: Apache License 2.0 の全文（始まり・終わり・条文のハッシュ）",
+             [lic.lstrip().startswith("Apache License\n"), "Version 2.0, January 2004" in lic, "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION" in lic,
+              lic.rstrip().endswith("END OF TERMS AND CONDITIONS"), hashlib.sha256(lic.encode("utf-8")).hexdigest()],
+             [True, True, True, True, APACHE_SHA])
     ui.check("ライセンス: 金・赤を使わない・面と枠で囲まない（設定の 2 行も）", ui.ev(COLORS), [])
     ui.click("navback")
     ui.check("ライセンス: 左上の ‹ で設定へ戻る", ui.ev("SCR"), "settings")

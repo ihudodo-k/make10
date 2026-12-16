@@ -642,12 +642,14 @@ Web のデイリーも同じ（D1.29。DAILY-SPEC 13-1）。演算子・括弧�
   - 節「字」（`licenses.sec_fonts`）: `Oxanium`・`Zen Kaku Gothic New` の名前と、`docs/fonts/oxanium/OFL.txt`・`docs/fonts/zenkaku/OFL.txt` の全文
     （著作権の表示から SIL Open Font License 1.1 の終わりまで）。シートを開いたときに `fetch` で読む（`loadLicenses()`。アプリの `www/` にも同じ場所に入る。1 度読めたら読み直さない）
   - 節「部品」（`licenses.sec_parts`）: `Capacitor` ―― `@capacitor/core`・`@capacitor/android`（Copyright (c) 2017-present Drifty Co.）と `@capacitor/app`・`@capacitor/share`・
-    `@capacitor/app-launcher`（Copyright 2020-present Ionic）の著作権の表示と MIT License の全文。ページに直に書く
+    `@capacitor/app-launcher`（Copyright 2020-present Ionic）の著作権の表示と MIT License の全文。ページに直に書く。
+    その下に見出し `AndroidX, Kotlin, Apache Cordova, Guava, JSpecify` と `#lic-apache`: APK に入るほかの部品の名前の一覧（`gradlew :app:dependencies --configuration releaseRuntimeClasspath`。
+    `group:artifact` の形で、AndroidX・Apache Cordova・Kotlin・Guava・JSpecify の 5 つの見出しの下に 49 件。版は書かない）と Apache License 2.0 の全文（どれも Apache 2.0・NOTICE ファイル無し。APP-PLAN 5 章）
   - **ライセンスの本文と、字・部品の名前は訳さない・辞書に入れない**（英語のまま）。OFL.txt が読めなかったときは、その所に「文を読み込めませんでした」（`licenses.load_failed`。言語を替えると引き直す）
   - 本文 `#licenses pre.lic` は 11.5px・行間 1.6・`--paper` の 85%・折り返す（`white-space:pre-wrap`・`overflow-wrap:anywhere`。320px でも横にはみ出さない）。
     長いので、シートの中だけ縦に動く（`.sheet`。ページはスクロールしない）。題の行は上に残る（上の「シートの題の行」）
   - **アプリに入る部品を `app/package.json` に足したら、ここにも名前と著作権の表示を足す**（ケース `legal` が、`dependencies` の `@capacitor/…` の名前が全部あることを見る）
-- 検証はケース `legal`（2 行と並び・6 つの言語の文・Web の新しいタブ・アプリの部品と、部品が無い／開けない／失敗のときの道・シートの中身が OFL.txt と同じ・Capacitor の表示・
+- 検証はケース `legal`（2 行と並び・6 つの言語の文・Web の新しいタブ・アプリの部品と、部品が無い／開けない／失敗のときの道・シートの中身が OFL.txt と同じ・Capacitor の表示・ほかの部品の名前と Apache 2.0 の全文（条文のハッシュ）・
   `‹` と戻るボタン・読めないとき・金と赤と囲みが無い・360×640 と 320×568 で 6 つの言語のはみ出し）。外した組み立てで開くことはケース `app`、字は `localfont`、7 つの大きさは `qa/visual.py`
 
 プレイ画面。上から順に。

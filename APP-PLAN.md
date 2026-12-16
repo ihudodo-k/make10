@@ -99,7 +99,12 @@
 - **ライセンス**: 設定の 1 行（プライバシーポリシーの下）から開くシート。Oxanium と Zen Kaku Gothic New の、名前・著作権の表示・SIL Open Font License 1.1 の全文
   （`docs/fonts/*/OFL.txt` を開いたときに読む）と、Capacitor（`@capacitor/core`・`android`・`app`・`share`・`app-launcher`）の著作権の表示と MIT の全文。
   OFL と MIT の文は英語のまま（訳さない）。見出しと 1 行の説明だけを辞書に入れた。**部品を足したら、ここにも足す**（ケース `legal` が `app/package.json` と突き合わせる）
-- アプリの APK には、Capacitor が使う AndroidX などの Google のライブラリ（Apache License 2.0）も入る。これをライセンスの画面に足すかは、ストアに出す前に決める（11.55 では足していない）
+- ~~アプリの APK には、Capacitor が使う AndroidX などの Google のライブラリ（Apache License 2.0）も入る。これをライセンスの画面に足すかは、ストアに出す前に決める（11.55 では足していない）~~ **済み**（11.55 の追補。ユーザーの指示）:
+  `app/android` で `gradlew :app:dependencies --configuration releaseRuntimeClasspath` の一覧（解決後の版で 50 件）を取り、POM のライセンスを見た。どれも Apache License 2.0
+  （AndroidX 41・Apache Cordova の `org.apache.cordova:framework`・Kotlin と kotlinx-coroutines と `org.jetbrains:annotations`・Guava の `listenablefuture`・JSpecify）。
+  部品の中に NOTICE ファイルは無い。ライセンスの画面の「部品」の Capacitor の下に、名前の一覧（`group:artifact`。版は書かない。中身の無い `kotlinx-coroutines-bom` は除いた 49 件）と
+  Apache License 2.0 の全文（AndroidX の部品の `LICENSE.txt`。条文は apache.org の文と同じ）を置いた（`#lic-apache`。辞書に入れない）。
+  **Android の部品（Capacitor・`build.gradle` の依存）を足したら・版を上げたら、同じコマンドで一覧を取り直し、ここにも足す**（Apache 2.0 でないものがあれば、その文も足す）
 
 ## 6. Web とアプリで違う所
 
