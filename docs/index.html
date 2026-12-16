@@ -103,6 +103,12 @@ body{background:var(--ink);
 /* 遊び方の節見出しは、副次色のまま 13px・700・字間 4%（9.7）。12px・500 では本文（13px・--paper の 85%）の間で
    薄すぎて読みにくかった。色は --dim のままなので、本文より控えめ（--slate は無効専用なので使わない）*/
 #help h3{font-size:13px;font-weight:700;color:var(--dim);letter-spacing:.04em}
+/* ライセンス（11.55）。節見出しは遊び方と同じ様式。字・部品の名前は本文と同じ --paper の太字。本文は折り返す小さな字（英語の長い文と URL が
+   320px でも横にはみ出さない）。面と枠で囲まない（7.3）。金と赤は使わない */
+#licenses h3{font-size:13px;font-weight:700;color:var(--dim);letter-spacing:.04em}
+#licenses h4{font-size:13.5px;font-weight:700;color:var(--paper);margin:14px 0 4px}
+#licenses pre.lic{margin:0 0 6px;font-family:inherit;font-size:11.5px;line-height:1.6;color:var(--paper);opacity:.85;
+ white-space:pre-wrap;overflow-wrap:anywhere}
 #settings h3,#stats h3,#appver{padding-left:15px}
 /* バージョン表記は副次色の小さい字（7.3）。.small だけでは .sheet p（13px・--paper の 85%）に負ける */
 #appver{font-size:11.5px;color:var(--dim);opacity:1}
@@ -1045,6 +1051,10 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <div id="t-lang-list" class="langlist" hidden></div>
       <button class="toggle" id="go-help"><span data-i18n="settings.help"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="toggle" id="go-stats"><span data-i18n="settings.stats"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <!-- プライバシーポリシーとライセンス（11.55。APP-PLAN 5 章）。プライバシーポリシーは外のブラウザー（アプリ）・新しいタブ（Web）で開くので、
+           右端の印は外へ出る矢印（.chev と同じ線）。ライセンスはこのページの中のシート（#licenses）-->
+      <button class="toggle" id="go-privacy"><span data-i18n="settings.privacy"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/></svg></button>
+      <button class="toggle" id="go-licenses"><span data-i18n="settings.licenses"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
     <!--DEV{-->
     <div id="dv-open-row" class="hide">
@@ -1135,6 +1145,47 @@ button.pressed,[role="button"].pressed{opacity:.5}
     <h3 data-i18n="stats.recent"></h3>
     <div class="group" id="stathist"></div>
   </div>
+
+  <!-- ライセンス（11.55。APP-PLAN 5 章・GAME-SPEC 4-5）。見出しと 1 行の説明だけが辞書。字の名前・部品の名前・ライセンスの本文は英語のまま（訳さない）。
+       字の OFL の全文は docs/fonts の OFL.txt を開いたときに読む（data-src。アプリの www/ にも同じ場所に入る）。Capacitor の MIT は下に直に書く。
+       面と枠で囲まない（7.3）。長い文はシートの中だけ縦にスクロールする（.sheet）-->
+  <div id="licenses" class="hide sheet">
+    <h2 data-i18n="licenses.title"></h2>
+    <p data-i18n="licenses.intro"></p>
+    <h3 data-i18n="licenses.sec_fonts"></h3>
+    <h4>Oxanium</h4>
+    <pre class="lic" id="lic-oxanium" data-src="fonts/oxanium/OFL.txt"></pre>
+    <h4>Zen Kaku Gothic New</h4>
+    <pre class="lic" id="lic-zenkaku" data-src="fonts/zenkaku/OFL.txt"></pre>
+    <h3 data-i18n="licenses.sec_parts"></h3>
+    <h4>Capacitor</h4>
+    <pre class="lic" id="lic-capacitor">@capacitor/core, @capacitor/android
+Copyright (c) 2017-present Drifty Co.
+
+@capacitor/app, @capacitor/share, @capacitor/app-launcher
+Copyright 2020-present Ionic (https://ionic.io)
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+  </div>
+
 
 <!--DEV{-->
 <!-- 開発者パネル。#settings の中ではなく #app の直下（画面と同じ階層）に置く。
@@ -1297,7 +1348,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.54";
+const APP_VERSION="11.55";
 /* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
    ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
    （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */
@@ -1545,6 +1596,11 @@ const STR_APP={ja:{
   "share.text":"Make10 のこの問題、解ける？ コード {code}",
   "puzzle.missing":"（この試作には入っていない問題です）",
   "stats.title":"統計",
+  "licenses.title":"ライセンス",
+  "licenses.intro":"Make10 で使っている字と部品の著作権の表示とライセンス。ライセンスの文は英語のまま。",
+  "licenses.sec_fonts":"字",
+  "licenses.sec_parts":"部品",
+  "licenses.load_failed":"文を読み込めませんでした",
   "stats.by_level":"難易度別クリア数",
   "stats.recent":"最近解いた問題",
   "stats.solved":"解いた問題",
@@ -1572,6 +1628,8 @@ const STR_APP={ja:{
   "settings.sec_other":"その他",
   "settings.help":"遊び方",
   "settings.stats":"統計",
+  "settings.privacy":"プライバシーポリシー",
+  "settings.licenses":"ライセンス",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"自動",
   "settings.lang_auto_now":"{auto}（{lang}）",
@@ -1729,6 +1787,11 @@ en:{
   "share.text":"Can you solve this Make10 puzzle? Code: {code}",
   "puzzle.missing":"(This puzzle isn't in this prototype)",
   "stats.title":"Stats",
+  "licenses.title":"Licenses",
+  "licenses.intro":"Copyright notices and licenses for the fonts and components in Make10. License texts are in English.",
+  "licenses.sec_fonts":"Fonts",
+  "licenses.sec_parts":"Components",
+  "licenses.load_failed":"Could not load the text",
   "stats.by_level":"Clears by difficulty",
   "stats.recent":"Recently solved",
   "stats.solved":"Puzzles solved",
@@ -1756,6 +1819,8 @@ en:{
   "settings.sec_other":"Other",
   "settings.help":"How to play",
   "settings.stats":"Stats",
+  "settings.privacy":"Privacy policy",
+  "settings.licenses":"Licenses",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Auto",
   "settings.lang_auto_now":"{auto} ({lang})",
@@ -1912,6 +1977,11 @@ es:{
   "share.text":"¿Puedes resolver este acertijo de Make10? Código: {code}",
   "puzzle.missing":"(Este acertijo no está en este prototipo)",
   "stats.title":"Estadísticas",
+  "licenses.title":"Licencias",
+  "licenses.intro":"Avisos de derechos de autor y licencias de las fuentes y componentes de Make10. Los textos de las licencias están en inglés.",
+  "licenses.sec_fonts":"Fuentes",
+  "licenses.sec_parts":"Componentes",
+  "licenses.load_failed":"No se pudo cargar el texto",
   "stats.by_level":"Resueltos por dificultad",
   "stats.recent":"Resueltos recientemente",
   "stats.solved":"Acertijos resueltos",
@@ -1939,6 +2009,8 @@ es:{
   "settings.sec_other":"Otros",
   "settings.help":"Cómo jugar",
   "settings.stats":"Estadísticas",
+  "settings.privacy":"Política de privacidad",
+  "settings.licenses":"Licencias",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Automático",
   "settings.lang_auto_now":"{auto} ({lang})",
@@ -2095,6 +2167,11 @@ es:{
   "share.text":"Consegue resolver este enigma do Make10? Código: {code}",
   "puzzle.missing":"(Este enigma não está neste protótipo)",
   "stats.title":"Estatísticas",
+  "licenses.title":"Licenças",
+  "licenses.intro":"Avisos de direitos autorais e licenças das fontes e componentes do Make10. Os textos das licenças estão em inglês.",
+  "licenses.sec_fonts":"Fontes",
+  "licenses.sec_parts":"Componentes",
+  "licenses.load_failed":"Não foi possível carregar o texto",
   "stats.by_level":"Resolvidos por dificuldade",
   "stats.recent":"Resolvidos recentemente",
   "stats.solved":"Enigmas resolvidos",
@@ -2122,6 +2199,8 @@ es:{
   "settings.sec_other":"Outros",
   "settings.help":"Como jogar",
   "settings.stats":"Estatísticas",
+  "settings.privacy":"Política de privacidade",
+  "settings.licenses":"Licenças",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Automático",
   "settings.lang_auto_now":"{auto} ({lang})",
@@ -2278,6 +2357,11 @@ de:{
   "share.text":"Schaffst du dieses Make10-Rätsel? Code: {code}",
   "puzzle.missing":"(Dieses Rätsel ist nicht in diesem Prototyp)",
   "stats.title":"Statistik",
+  "licenses.title":"Lizenzen",
+  "licenses.intro":"Urheberrechtshinweise und Lizenzen der Schriften und Komponenten von Make10. Die Lizenztexte sind auf Englisch.",
+  "licenses.sec_fonts":"Schriften",
+  "licenses.sec_parts":"Komponenten",
+  "licenses.load_failed":"Text konnte nicht geladen werden",
   "stats.by_level":"Gelöst nach Schwierigkeit",
   "stats.recent":"Zuletzt gelöst",
   "stats.solved":"Gelöste Rätsel",
@@ -2305,6 +2389,8 @@ de:{
   "settings.sec_other":"Sonstiges",
   "settings.help":"Anleitung",
   "settings.stats":"Statistik",
+  "settings.privacy":"Datenschutzerklärung",
+  "settings.licenses":"Lizenzen",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Automatisch",
   "settings.lang_auto_now":"{auto} ({lang})",
@@ -2461,6 +2547,11 @@ fr:{
   "share.text":"Sauras-tu résoudre cette énigme Make10 ? Code : {code}",
   "puzzle.missing":"(Cette énigme n’est pas dans ce prototype)",
   "stats.title":"Statistiques",
+  "licenses.title":"Licences",
+  "licenses.intro":"Mentions de droits d’auteur et licences des polices et composants de Make10. Les textes des licences sont en anglais.",
+  "licenses.sec_fonts":"Polices",
+  "licenses.sec_parts":"Composants",
+  "licenses.load_failed":"Impossible de charger le texte",
   "stats.by_level":"Résolues par difficulté",
   "stats.recent":"Résolues récemment",
   "stats.solved":"Énigmes résolues",
@@ -2488,6 +2579,8 @@ fr:{
   "settings.sec_other":"Autres",
   "settings.help":"Comment jouer",
   "settings.stats":"Statistiques",
+  "settings.privacy":"Politique de confidentialité",
+  "settings.licenses":"Licences",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Automatique",
   "settings.lang_auto_now":"{auto} ({lang})",
@@ -43859,7 +43952,7 @@ function chalEnd(){
   if(MODE!=="chal")return;
   toast(t("toast.chal_end",{done:G.chalDone.length,total:CHAL.length}));
 }
-const SCREENS=["home","play","settings","help","stats","dailystats"];
+const SCREENS=["home","play","settings","help","stats","dailystats","licenses"];
 let SCR="home", retScr="home", exitArm=-Infinity;   // retScr = 設定に入る前の画面。exitArm は -Infinity から（0 だと開いて 2.5 秒の中の 1 回目が 2 回目に数えられ、アプリがすぐ終わる。11.48）
 function go(s){
   if(s==="settings"&&(SCR==="home"||SCR==="play"))retScr=SCR;
@@ -43871,13 +43964,14 @@ function go(s){
      - ホーム    : 左なし（戻る先が無い）／右に三本線
      - 問題画面  : .top の中の #back と #menu が担うので、どちらも出さない
      - 設定/統計/遊び方 : 左に戻る／右は空（その画面自体が設定なので開く意味がない）*/
-  const isSheet=(s==="settings"||s==="help"||s==="stats"||s==="dailystats");
+  const isSheet=(s==="settings"||s==="help"||s==="stats"||s==="dailystats"||s==="licenses");
   $("navback").classList.toggle("hide",!isSheet);
   $("gear").classList.toggle("hide",s!=="home");
   if(s==="home")renderHome();
   if(s==="play"){enterPlay();pdayFit()}      // #play の hide を外した後。前に呼ぶとまた 0 を測る（pdayFit も同じ。11.45）
   if(s==="settings")renderSettings();
   if(s==="stats")renderStats();
+  if(s==="licenses")loadLicenses();
 }
 /* 設定シートで「かんたん表示」「タップで配置する」を切り替えたときに立てる。
    トグルは設定シートにしか無いので、その場では問題画面を描き直せない
@@ -43904,7 +43998,7 @@ function goBack(){
   if(SCR==="play"){go("home");return}
   if(SCR==="settings"){go(retScr);return}
   if(SCR==="dailystats"){go("play");return}       // デイリーの統計（9.0）は問題の画面から開く
-  if(SCR==="help"||SCR==="stats"){go("settings");return}
+  if(SCR==="help"||SCR==="stats"||SCR==="licenses"){go("settings");return}
   const n=performance.now();
   if(n-exitArm<2500){
     if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App)
@@ -44673,6 +44767,31 @@ document.addEventListener("click",e=>{
   if(btnOf(e)&&!btnOff)buzz("vibBtn");
 });
 $("go-stats").onclick=()=>go("stats");
+/* プライバシーポリシー（11.55。APP-PLAN 5 章）。Web は新しいタブ。アプリの中（IS_APP）は、端末のブラウザーで開き、アプリの WebView は make10.app へ移らない
+   （移ると戻れない）。開くのは Capacitor の AppLauncher の部品（@capacitor/app-launcher 8.0.1。ACTION_VIEW の intent）。部品が無い・開けなかったときは
+   appNav() でページを移そうとする ―― Capacitor 本体が、アプリのホスト（app.make10.app）でない URL への移動を止めて端末のブラウザーへ渡す
+   （Bridge.launchIntent。capacitor.config.json に allowNavigation を書かない限り）。appNav はケースが差し替える */
+const PRIVACY_URL="https://make10.app/privacy/";
+function appNav(url){location.href=url}
+async function openPrivacy(){
+  if(!IS_APP){window.open(PRIVACY_URL,"_blank","noopener");return}
+  let L=null;try{const c=window.Capacitor;L=c&&c.Plugins&&c.Plugins.AppLauncher||null;if(L&&typeof c.isPluginAvailable==="function"&&!c.isPluginAvailable("AppLauncher"))L=null}catch(e){}
+  if(L&&typeof L.openUrl==="function"){
+    try{const r=await L.openUrl({url:PRIVACY_URL});if(!r||r.completed!==false)return}catch(e){}
+  }
+  appNav(PRIVACY_URL);
+}
+$("go-privacy").onclick=()=>openPrivacy();
+$("go-licenses").onclick=()=>go("licenses");
+/* ライセンスの字の OFL.txt を読む（11.55）。開くたびに、まだ入っていないものだけ読む。読めなければ「読み込めませんでした」（辞書。言語を替えると引き直す）*/
+function loadLicenses(){
+  for(const el of document.querySelectorAll("#licenses pre.lic[data-src]")){
+    if(el.dataset.ok)continue;
+    fetch(el.dataset.src,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()})
+      .then(tx=>{el.dataset.ok="1";el.removeAttribute("data-i18n");el.textContent=tx.replace(/\r\n/g,"\n").trim()})
+      .catch(()=>{if(el.dataset.ok)return;el.setAttribute("data-i18n","licenses.load_failed");el.textContent=t("licenses.load_failed")});
+  }
+}
 $("gear").onclick=()=>go("settings");     // 右上は「設定を開く」だけ（5.1）
 $("navback").onclick=()=>goBack();        // 左上は「戻る」だけ
 $("menu").onclick=()=>go("settings");   // プレイ画面の三本線。既存の設定シートを開く

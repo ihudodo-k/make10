@@ -81,7 +81,7 @@ def run(ui):
         seen = set()
         for lang in LANGS:
             ui.open({"ci": 3, "cleared": 3}, lang=lang)
-            for js in ("go('home')", "go('home');start('course')", "go('settings')", "go('help')", "go('stats')", "go('home');dlyOpen()"):
+            for js in ("go('home')", "go('home');start('course')", "go('settings')", "go('help')", "go('stats')", "go('licenses')", "go('home');dlyOpen()"):
                 ui.ev(js)
                 time.sleep(0.15)
                 seen |= set(ui.ev(SEEN))

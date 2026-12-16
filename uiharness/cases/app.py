@@ -112,9 +112,15 @@ def run(ui):
              [cfg.get("appId"), cfg.get("webDir"), cfg.get("server", {}).get("androidScheme"), cfg.get("server", {}).get("hostname"),
               cfg.get("plugins", {}).get("SystemBars", {}).get("style")],
              ["app.make10", "www", "https", "app.make10.app", "DARK"])
-    ui.check("土台: 縦向き固定・振動の権限・textZoom 100・状態バーと下のバーの色 #121213",
+    ui.check("土台: 縦向き固定・振動の権限・textZoom 100・状態バーと下のバーと窓の地の色 #121213",
              ['android:screenOrientation="portrait"' in man, "android.permission.VIBRATE" in man, "setTextZoom(100)" in act,
-              sty.count(">#121213<")], [True, True, True, 2])
+              sty.count(">#FF121213<")], [True, True, True, 3])
+    # 11.55: Android 15 から statusBarColor・navigationBarColor は効かず、帯の裏は窓の地（SystemBars が windowBackground の色で塗る）。
+    # 3 つのボタンの帯の半透明の膜を外す。字と印は明るいまま
+    ui.check("土台（11.55）: 窓の地 windowBackground が #121213・帯の膜を外す（enforceNavigationBarContrast・enforceStatusBarContrast が false）・帯の字と印は明るい・黒の地が残らない",
+             ['name="android:windowBackground">#FF121213<' in sty, 'name="android:enforceNavigationBarContrast" tools:targetApi="29">false<' in sty,
+              'name="android:enforceStatusBarContrast" tools:targetApi="29">false<' in sty, 'name="android:windowLightStatusBar">false<' in sty,
+              'name="android:windowLightNavigationBar" tools:targetApi="27">false<' in sty, "@android:color/black" in sty], [True] * 5 + [False])
     ui.check("土台: www/（生成物）と署名の鍵（*.jks・*.keystore・keystore.properties）を Git に入れない",
              [x in ign.split() for x in ("app/www/", "*.jks", "*.keystore", "keystore.properties")], [True] * 4)
 
@@ -169,11 +175,11 @@ def stripped(ui):
         ui.check("外した組み立て: クラシックの問題を開き、ヒントを開いて、解ける（1 問進む）",
                  [lv, a.ev("solved"), a.ev("G.cleared")], [1, True, 121])
         seen = []
-        for scr in ("settings", "help", "stats"):
+        for scr in ("settings", "help", "stats", "licenses"):
             a.ev("go(%s)" % json.dumps(scr))
             time.sleep(0.15)
             seen.append(a.ev("SCR"))
-        ui.check("外した組み立て: 設定・遊び方・統計が開く", seen, ["settings", "help", "stats"])
+        ui.check("外した組み立て: 設定・遊び方・統計・ライセンス（11.55）が開く", seen, ["settings", "help", "stats", "licenses"])
         a.ev("go('home');dlyOpen()")
         time.sleep(0.3)
         ui.check("外した組み立て: 本編の中のデイリーが開く", a.ev("[SCR,MODE]"), ["play", "daily"])

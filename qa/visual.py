@@ -88,6 +88,7 @@ def main_screens(p):
         ("統計", False, "go('stats')"),
         ("遊び方（^ と ! を開く）", False, "go('help');setTimeout(()=>{document.getElementById('hm-pow').click();document.getElementById('hm-fac').click()},50)"),
         ("設定", False, "go('settings')"),
+        ("ライセンス", False, "go('licenses')"),
         ("デイリー", True, "go('home');document.getElementById('m-daily').click()"),
         ("デイリーを解いた後", True, "go('home');document.getElementById('m-daily').click();setTimeout(()=>__solve(),80)"),
         # みんなの結果（30 件以上の数字の形）。集計のサーバーには届かないので、Web の見本と同じ数字を入れて描く（2026-12-08）

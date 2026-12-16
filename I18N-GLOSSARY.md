@@ -68,6 +68,10 @@
 | 設定 | Settings | Ajustes | Configurações | Einstellungen | Paramètres | Android の設定の画面の呼び名に合わせた |
 | 遊び方 | How to play | Cómo jugar | Como jogar | Anleitung | Comment jouer | de の Spielanleitung は長いので Anleitung |
 | 統計 | Stats | Estadísticas | Estatísticas | Statistik | Statistiques | |
+| プライバシーポリシー（設定の行。11.55） | Privacy policy | Política de privacidad | Política de privacidade | Datenschutzerklärung | Politique de confidentialité | 各国のアプリとサイトでふつうの呼び名。de は Datenschutz（短い）ではなく文書の名前の Datenschutzerklärung。320×568 で行に 1 行で収まる |
+| ライセンス（設定の行とシートの題。11.55） | Licenses | Licencias | Licenças | Lizenzen | Licences | 複数（字と部品の複数のライセンス）。ライセンスの本文（OFL・MIT）は訳さない |
+| 字（ライセンスの節見出し） | Fonts | Fuentes | Fontes | Schriften | Polices | 字の部品の意味。es の tipografías・de の Schriftarten は長いので短い語 |
+| 部品（ライセンスの節見出し） | Components | Componentes | Componentes | Komponenten | Composants | Capacitor とその部品（プラグイン）をまとめて言う。plugin はゲームの画面では使わない |
 | 全部消す | Clear all | Borrar todo | Limpar tudo | Alles löschen | Tout effacer | |
 | 難易度 EASY / NORMAL / HARD / CHALLENGE（統計の帯） | EASY / NORMAL / HARD / CHALLENGE | 同じ | 同じ | 同じ | 同じ | **訳さない**（11.34。ユーザーの指示。上のバーの `TIER_NAME` と同じ英語の大文字。辞書ではなく定数 `BAND_NAME`。11.27〜11.33 は訳していた（Easy・Fácil・Leicht・Facile など）） |
 | 累乗 | power | potencia | potência | Potenz | puissance | 学校の言葉 |

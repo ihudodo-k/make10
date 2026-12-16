@@ -9,7 +9,7 @@
 | 段 | 中身 | 状態 |
 |---|---|---|
 | 第 1 段 | この計画・字をページの中から読む（11.47・D1.35）・Capacitor の土台と、アプリの中かどうかの判定（11.48） | 済み（main。11.47〜11.51） |
-| 第 2 段 | ~~サーバーがアプリの Origin を受け付ける~~（**作った**。ブランチ `app-origin`。本番へ置くのは人。3 章）・共有とコピーを Capacitor の部品に（**本編の共有ボタンは 11.53 で Share の部品にした**。コピーは WebView でも動くので部品は入れていない。本編の中のデイリーの共有も 11.54・D1.37 で部品にした。2 章）・設定のライセンスとプライバシーポリシー・戻るボタンの残り・状態バーの色をテーマに合わせる | サーバーは作った（本番はまだ）。ほかはこれから |
+| 第 2 段 | ~~サーバーがアプリの Origin を受け付ける~~（**作った**。ブランチ `app-origin`。本番へ置くのは人。3 章）・共有とコピーを Capacitor の部品に（**本編の共有ボタンは 11.53 で Share の部品にした**。コピーは WebView でも動くので部品は入れていない。本編の中のデイリーの共有も 11.54・D1.37 で部品にした。2 章）・~~設定のライセンスとプライバシーポリシー~~（**11.55 で作った**。5 章）・戻るボタンの残り・~~状態バーの色をテーマに合わせる~~（**11.55 で直した**。実機の色は人が見る。4 章） | サーバーは作った（本番はまだ）。ほかはこれから |
 | 第 3 段 | 署名・クローズドテスト（12 人以上・14 日）・ストアのページ・申告 → 製品版 | 人が行う作業が中心 |
 
 ---
@@ -44,6 +44,7 @@
 | 数字の字（Oxanium） | `docs/fonts/oxanium/`（11.38〜） | そのまま入る |
 | みんなの結果（`https://api.make10.app/r`。本編の中のデイリー） | Web からは送れる | アプリは Origin が違うので今は断られ、「通信できないとき」と同じに何も出さない。**サーバーを直してから**出る（下の 3） |
 | 別の端末へ移す（`https://api.make10.app/x`・`/x/take`） | 本編には無い（Web のデイリーだけ） | 第 2 段で決める（下の 6） |
+| プライバシーポリシー（`https://make10.app/privacy/`。設定の 1 行。11.55） | 新しいタブ | 端末のブラウザーで開く（AppLauncher の部品 `@capacitor/app-launcher` 8.0.1。5 章） |
 | 共有（`navigator.share`）・コピー（`navigator.clipboard`） | ブラウザーの機能 | Android の WebView は `navigator.share` を持たない。**本編の共有ボタンは 11.53 で Capacitor の Share の部品（`@capacitor/share` 8.0.3）にした**（アプリの中のときだけ。閉じただけなら何もしない・部品が無い・失敗したときだけコピー。Web は今のまま。GAME-SPEC 5-5）。コピー（`navigator.clipboard`）は WebView でも動いている（実機で確かめた）ので、Clipboard の部品は入れていない。**本編の中のデイリーの共有（`doShare()`）も 11.54・D1.37 で部品を使う形にした**（Web のデイリーと同じ文。閉じただけならコピーしない・部品が無い／失敗したときだけコピー。DAILY-SPEC 8 章・21-8） |
 | 共有の文の URL（`SHARE_URL`・`DAILY_URL`） | `https://make10.app/?c=コード`（11.53。開くとその問題）・`…/daily/` | 受け取った人は今は Web で開く。**アプリで開く道（Android の App Links。`make10.app` に `assetlinks.json` を置き、アプリに intent-filter を足す）は、署名の鍵を作った後**（`assetlinks.json` に鍵の指紋が要る）。**Play ストアへの案内（アプリが無い人をストアへ）は、ストアに出した後**。本編の Web 版を閉じた後は、Play ストアの URL か `/daily/` に替える（下の 6） |
 | 計測（Cloudflare Web Analytics） | Web のデイリーだけ（ホスト名が `make10.app` のときだけ） | 本編には無い。アプリにも入れない |
@@ -79,7 +80,7 @@
 | **戻るボタン** | 本編にはもう `goBack()` がある（`popstate` で呼ぶ。ヒントの確認を閉じる → 問題の画面ならホーム → 設定は入る前の画面 → 統計と遊び方は設定 → ホームなら「もう一度タップでゲームを終了します」、2.5 秒の中にもう一度で終了）。アプリでは Capacitor の App の `backButton` を `goBack()` につなぐ（11.48）。足すもの: ギブアップの確認を閉じる・開発者パネルを閉じる（11.48）。正解のカードが出ているときは今のまま（問題の画面からホームへ） | 第 1 段・第 2 段で実機 |
 | 終了の確認の文 | `toast.exit_confirm`（6 つの言語にある）。「（アプリ版ではここで終了します）」の `toast.exit_app` は Web でだけ出る | そのまま |
 | **縦向き固定** | `AndroidManifest.xml` の activity に `android:screenOrientation="portrait"`（11.48） | 第 1 段 |
-| **状態バーと画面の下（ナビゲーションバー）の色** | 黒のテーマ（`--ink` の黒）に合わせる。11.48 は Android のテーマ（`styles.xml`）で黒・明るい字を既定に。Android 15 から画面の端まで描く（edge-to-edge）のが既定になるので、次の行の余白と一緒に実機で見る。白のテーマ（ライトモード）を本編に入れたら、テーマに合わせて StatusBar の部品で替える | 第 1 段・第 2 段 |
+| **状態バーと画面の下（ナビゲーションバー）の色** | 黒のテーマ（`--ink` の黒 #121213）に合わせる。11.48 は Android のテーマ（`styles.xml`）の `statusBarColor`・`navigationBarColor` で塗ったが、実機（Galaxy・Android 15 以上）で上の帯が #000000・下の 3 つのボタンの帯が #0e0e0e ほどで、ページの地と段差があった。**原因（11.55 で確かめた）**: ① targetSdk 36 なので Android 15 から画面の端まで描く（edge-to-edge）のが決まりで、`statusBarColor`・`navigationBarColor` は効かない（帯は透明）。② ページは `viewport-fit=cover` を使っていないので帯の下に潜らず、Capacitor 8 の SystemBars（本体の部品。`insetsHandling` css）が WebView の親に帯の高さの余白を付ける。帯の裏に見えるのは窓の地で、SystemBars は窓の地を `windowBackground` の色で塗る（`SystemBars.setStyle()`）。それが `@android:color/black`（#000000）だった。③ 3 つのボタンの帯には、Android 15 から半透明の膜が既定で重なる（`enforceNavigationBarContrast` が真）。**直し（11.55）**: `styles.xml` の `windowBackground` を #121213 にし、`enforceNavigationBarContrast`・`enforceStatusBarContrast` を false にした（Android 10 から効く）。字と印は明るいまま（`SystemBars` の `style` DARK・`windowLightStatusBar`・`windowLightNavigationBar` が false）。Android 14 までは今までどおり `statusBarColor`・`navigationBarColor` で塗る。部品は足していない（本体の SystemBars が塗る窓の地の色を、Android のテーマで決めるだけで足りるため）。ページは帯の下に潜らないまま（11.51 のホームは変わらない）。実機の色は人がスクリーンショットで確かめる。白のテーマ（ライトモード）を本編に入れたら、窓の地と `SystemBars` の `style` をテーマに合わせて替える | 第 1 段・第 2 段（11.55） |
 | **画面の端の余白（safe area）** | 本編は `env(safe-area-inset-*)` を使っていない。edge-to-edge で状態バーの下に上の段が潜るなら、`viewport-fit=cover` と `env(safe-area-inset-top/bottom)` を `.top` と広告の枠（`--bannerH`）に足す。実機で見てから決める | 第 2 段 |
 | **文字の大きさの設定** | **WebView の `textZoom` を 100 に固定する**（ユーザーの案。11.48 で入れた）。端末で文字を大きくしても、アプリの中の字は変わらない。1.3 倍は 11.26 で崩れないようにしたが、2 倍は崩れる（最終テスト C-4）。固定すればどちらも起きない。見えにくい人への配慮は、後でアプリの設定に「文字を大きく」を足すかで考える | 第 1 段 |
 | **長押しと文字の選択** | 盤とトレイは `user-select:none`・`touch-action:none` が付いている。ほかの文（遊び方・統計）は選べる。アプリでは長押しの選択と、選択のメニューを止める（`-webkit-user-select:none`・`-webkit-touch-callout:none` を body に。**問題の共有コード `#pcodev` だけは選べるまま**（6.4。タップでコピーもある））。アプリの中のときだけ効く class で入れる | 第 2 段 |
@@ -89,11 +90,16 @@
 
 ## 5. 設定に置くもの
 
-- **プライバシーポリシーへのリンク**: 設定の終わり（版の表示の上）に 1 行。`https://make10.app/privacy/` を端末のブラウザーで開く（アプリの中では開かない）。
-  Web の本編にも出してよい（文は辞書に入れる。6 つの言語）。Play Console の「データの安全性」とストアのページにも同じ URL を書く
-- **ライセンス**: 設定の 1 行から開くシート。Oxanium と Zen Kaku Gothic New の、名前・著作権の表示・SIL Open Font License 1.1 の全文（`docs/fonts/*/OFL.txt` の中身）。
-  OFL の全文は英語のままでよい（訳さない）。見出しと 1 行の説明だけを辞書に入れる。Capacitor 本体（MIT）も書く
-- どちらも第 2 段で作る。ケースは `look`（設定の並び）と `i18n`
+**11.55 で作った**（決まりは GAME-SPEC 5-0-1。ケース `legal`）。
+
+- **プライバシーポリシーへのリンク**: 設定の「その他」の終わり（統計の下・版の表示の上）に 1 行。`https://make10.app/privacy/` を、アプリでは端末のブラウザーで開く
+  （AppLauncher の部品 `@capacitor/app-launcher` 8.0.1 の `openUrl`。部品が無い・開けないときは Capacitor 本体が外のホストへの移動を端末のブラウザーへ渡す。
+  どちらでもアプリの WebView は make10.app へ移らない。`allowNavigation` に make10.app を足さない）。Web では新しいタブ。
+  文は辞書（6 つの言語）。Play Console の「データの安全性」とストアのページにも同じ URL を書く
+- **ライセンス**: 設定の 1 行（プライバシーポリシーの下）から開くシート。Oxanium と Zen Kaku Gothic New の、名前・著作権の表示・SIL Open Font License 1.1 の全文
+  （`docs/fonts/*/OFL.txt` を開いたときに読む）と、Capacitor（`@capacitor/core`・`android`・`app`・`share`・`app-launcher`）の著作権の表示と MIT の全文。
+  OFL と MIT の文は英語のまま（訳さない）。見出しと 1 行の説明だけを辞書に入れた。**部品を足したら、ここにも足す**（ケース `legal` が `app/package.json` と突き合わせる）
+- アプリの APK には、Capacitor が使う AndroidX などの Google のライブラリ（Apache License 2.0）も入る。これをライセンスの画面に足すかは、ストアに出す前に決める（11.55 では足していない）
 
 ## 6. Web とアプリで違う所
 

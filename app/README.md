@@ -7,10 +7,10 @@
 
 | もの | 中身 |
 |---|---|
-| `package.json`・`package-lock.json` | Capacitor 8.3.8（`@capacitor/core`・`@capacitor/android`・`@capacitor/cli`）と App の部品 8.1.2（戻るボタンと終了）・Share の部品 8.0.3（11.53。共有ボタンで Android の共有の画面を出す。Capacitor 8 に合う最後の版で、9 は Capacitor 9 が要る）。版は固定。部品を足したら `npm.cmd ci` → `npx.cmd cap sync android` で Android のプロジェクトにも入る |
+| `package.json`・`package-lock.json` | Capacitor 8.3.8（`@capacitor/core`・`@capacitor/android`・`@capacitor/cli`）と App の部品 8.1.2（戻るボタンと終了）・Share の部品 8.0.3（11.53。共有ボタンで Android の共有の画面を出す。Capacitor 8 に合う最後の版で、9 は Capacitor 9 が要る）・AppLauncher の部品 8.0.1（11.55。設定のプライバシーポリシーを端末のブラウザーで開く。Capacitor 8 に合う最後の版）。版は固定。部品を足したら `npm.cmd ci` → `npx.cmd cap sync android` で Android のプロジェクトにも入る |
 | `capacitor.config.json` | アプリの ID `app.make10`（**Play ストアに出した後は変えられない**。変えるなら最初の upload の前に）・名前 `Make10`・中身の場所 `www`・WebView の中の名前 `https://app.make10.app`（サーバーが受け付ける Origin。APP-PLAN 3 章）・状態バーの字は明るい（`SystemBars` の `DARK`） |
 | `www/` | **Git に入れない**（生成物）。`python make10.py app` が `docs/index.html` と `docs/fonts/` の字から作る。**11.49 から、開発者モードと開発者パネルを外して作る**（ストアに出すため。`docs/index.html` の DEV の印の所を外し、`HAS_DEV` を false に。GAME-SPEC 4-5）。実機で開発者パネルを使える試しの組み立ては、まだ作れない（作るかは相談中） |
-| `android/` | `npx cap add android` が作った Android Studio のプロジェクト。手で直したのは 3 か所: `AndroidManifest.xml`（縦向き固定 `screenOrientation="portrait"`・振動の権限 `VIBRATE`）・`MainActivity.java`（端末の文字の大きさを効かせない `textZoom` 100）・`res/values/styles.xml`（状態バーと下のバーの色 `#121213`） |
+| `android/` | `npx cap add android` が作った Android Studio のプロジェクト。手で直したのは 3 か所: `AndroidManifest.xml`（縦向き固定 `screenOrientation="portrait"`・振動の権限 `VIBRATE`）・`MainActivity.java`（端末の文字の大きさを効かせない `textZoom` 100）・`res/values/styles.xml`（状態バーと下のバーの色 `#121213`。11.55 から、Android 15 からの帯の裏に見える窓の地 `windowBackground` も `#121213`・3 つのボタンの帯の膜を外す `enforceNavigationBarContrast` false。わけは APP-PLAN 4 章） |
 
 Capacitor 9 は Node 24 以上が要る（このパソコンは Node 22）ので、Node 22 で動く 8 にした。
 
@@ -69,7 +69,7 @@ cd android
 
 ## 試しの版で見ること（人が行う）
 
-APP-PLAN 4 章の表。縦向きのまま回らない・状態バーと下のバーが黒で字が明るい・上の段が状態バーに潜っていないか（潜るなら第 2 段で safe area を足す）・
+APP-PLAN 4 章の表。縦向きのまま回らない・状態バーと下のバーがページの地と同じ #121213 で段差が無く、字と印が明るい（11.55）・設定の「プライバシーポリシー」で端末のブラウザーが開き、アプリに戻るとアプリは設定のまま（11.55）・設定の「ライセンス」が読める・上の段が状態バーに潜っていないか（潜るなら第 2 段で safe area を足す）・
 戻るボタン（ヒントの確認を閉じる → 問題の画面からホーム → ホームで「もう一度タップでゲームを終了します」→ もう一度で終わる）・
 端末の文字の大きさを最大にしても、アプリの中の字が変わらない・振動・効果音・ネットを切っても遊べる（みんなの結果だけ出ない）
 

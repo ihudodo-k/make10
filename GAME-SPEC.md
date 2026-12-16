@@ -497,7 +497,7 @@ Web のデイリーも同じ（D1.29。DAILY-SPEC 13-1）。演算子・括弧�
   `load()` は範囲の外・数でない値を既定に戻す（11.24 の項目ごとの確かめと同じく壊れた値の扱い）。11.35〜11.37 の保存の `numFont` は `DEV_DEFAULT` に無いので捨てる。書き出しの 1 行は `DEV_DEFAULT` のキーから（`numW:480 numX:0.89 numY:1`）。
   開発者のときだけ効き、「既定値に戻す」で既定。パネルの「数字 0〜9 の実描画幅」（`digitInk()`）も数字の字・太さ・横の倍率で測る
 - 候補の 10 の字（Saira Condensed・Oswald・Orbitron・Michroma・Chakra Petch・Exo 2・Inter・IBM Plex Sans・Space Grotesk・Aldrich）のファイルと `OFL.txt`、候補の一覧 `NUM_FONTS`・`NUM_WT`、パネルのフォントの選びは 11.38 で消した
-- アプリ化のときは、設定にライセンスの画面を置き、Oxanium の著作権の表示とライセンスの文を読めるようにする（CLAUDE.md の残っている作業）
+- 設定にライセンスの画面を置き、Oxanium と Zen Kaku Gothic New の著作権の表示とライセンスの文を読めるようにした（11.55。5-0-1）
 
 **ページの数字の全部を Oxanium に（11.40・D1.30。ユーザーの指示）。** 式の数字と正解の「10」に加えて、ページに出る数字（0〜9）の全部 ――
 上のバーの問題の番号（1/1000）・統計の数・時間・連続日数・カレンダーの日付・ヒントの残数・括弧の残りの数・結果の画面の数・みんなの結果の %・トースト（ヒント +2）・
@@ -601,6 +601,7 @@ Web のデイリーも同じ（D1.29。DAILY-SPEC 13-1）。演算子・括弧�
 | 設定 | 戻る `#navback`（`‹`） | **空** |
 | 統計 | 戻る `#navback` | **空** |
 | 遊び方 | 戻る `#navback` | **空** |
+| ライセンス（11.55。5-0-1） | 戻る `#navback` | **空** |
 
 - **設定・統計・遊び方で右上を空にする理由。** その画面自体が設定なので、
   そこで設定を開く意味がない
@@ -622,8 +623,32 @@ Web のデイリーも同じ（D1.29。DAILY-SPEC 13-1）。演算子・括弧�
 - **シートの題の行（`‹` と題）は、シートを動かしても上に残る**（9.6）。題 `.sheet h2` を `position:sticky` で
   シートの上端に貼り、地の色の下地を付ける。本文はその下をくぐる。`#navback` は `#app` に固定なので、
   9.5 までは題だけが本文と一緒に流れて消え、`‹` が本文に重なっていた（遊び方と、履歴の多い統計。
-  360×640・390×844、日本語・英語とも）。決まりは 4 枚のシート（設定・統計・遊び方・デイリーの統計）で共通。
-  検証はケース `help`（遊び方と統計を、上・途中・下まで動かして見る）
+  360×640・390×844、日本語・英語とも）。決まりはシートで共通（設定・統計・遊び方・デイリーの統計と、11.55 からライセンス）。
+  検証はケース `help`（遊び方と統計を、上・途中・下まで動かして見る）。ライセンスはケース `legal`
+
+### 5-0-1. 設定の「プライバシーポリシー」と「ライセンス」（11.55）
+
+設定の「その他」の節の終わり（統計の下・版の表示の上）に 2 行（ユーザーの指示。APP-PLAN 5 章）。Web とアプリの両方に出す。行は今までの行と同じ `.toggle`（DESIGN.md 6-1・6-3）。
+
+- **プライバシーポリシー**（`#go-privacy`・文 `settings.privacy`）: `https://make10.app/privacy/`（`PRIVACY_URL`）を開く。右端の印は、外へ出る矢印（`.chev` と同じ線・太さ・色の SVG）
+  - Web: 新しいタブ（`window.open(URL, "_blank", "noopener")`）。このページは移らない
+  - アプリ（`IS_APP`）: **端末のブラウザーで開く。アプリの WebView は make10.app へ移らない**（移ると、アプリの中で別のページになり戻れない）。
+    開くのは Capacitor の AppLauncher の部品（`@capacitor/app-launcher` 8.0.1。Capacitor 8 に合う最後の版。`openUrl` は ACTION_VIEW の intent で端末の既定のブラウザーを起動する）。
+    部品が無い・開けなかった（返事の `completed` が偽）・失敗したときだけ、`appNav()` でページを移そうとする ―― Capacitor 本体（`Bridge.launchIntent`）が、
+    アプリのホスト（`app.make10.app`）でない URL への移動を止めて、端末のブラウザーへ渡すので、ここでも WebView は移らない。
+    **`capacitor.config.json` の `server.allowNavigation` に make10.app を足さない**（足すと、この道で WebView が make10.app に移る）
+- **ライセンス**（`#go-licenses`・文 `settings.licenses`）: シート `#licenses`（左上は `‹`・右上は空。`‹`・アプリの戻るボタン・ブラウザーの戻るで設定へ）。中身は上から
+  - 題 `licenses.title`・説明 1 行 `licenses.intro`（辞書。6 つの言語）
+  - 節「字」（`licenses.sec_fonts`）: `Oxanium`・`Zen Kaku Gothic New` の名前と、`docs/fonts/oxanium/OFL.txt`・`docs/fonts/zenkaku/OFL.txt` の全文
+    （著作権の表示から SIL Open Font License 1.1 の終わりまで）。シートを開いたときに `fetch` で読む（`loadLicenses()`。アプリの `www/` にも同じ場所に入る。1 度読めたら読み直さない）
+  - 節「部品」（`licenses.sec_parts`）: `Capacitor` ―― `@capacitor/core`・`@capacitor/android`（Copyright (c) 2017-present Drifty Co.）と `@capacitor/app`・`@capacitor/share`・
+    `@capacitor/app-launcher`（Copyright 2020-present Ionic）の著作権の表示と MIT License の全文。ページに直に書く
+  - **ライセンスの本文と、字・部品の名前は訳さない・辞書に入れない**（英語のまま）。OFL.txt が読めなかったときは、その所に「文を読み込めませんでした」（`licenses.load_failed`。言語を替えると引き直す）
+  - 本文 `#licenses pre.lic` は 11.5px・行間 1.6・`--paper` の 85%・折り返す（`white-space:pre-wrap`・`overflow-wrap:anywhere`。320px でも横にはみ出さない）。
+    長いので、シートの中だけ縦に動く（`.sheet`。ページはスクロールしない）。題の行は上に残る（上の「シートの題の行」）
+  - **アプリに入る部品を `app/package.json` に足したら、ここにも名前と著作権の表示を足す**（ケース `legal` が、`dependencies` の `@capacitor/…` の名前が全部あることを見る）
+- 検証はケース `legal`（2 行と並び・6 つの言語の文・Web の新しいタブ・アプリの部品と、部品が無い／開けない／失敗のときの道・シートの中身が OFL.txt と同じ・Capacitor の表示・
+  `‹` と戻るボタン・読めないとき・金と赤と囲みが無い・360×640 と 320×568 で 6 つの言語のはみ出し）。外した組み立てで開くことはケース `app`、字は `localfont`、7 つの大きさは `qa/visual.py`
 
 プレイ画面。上から順に。
 
@@ -2123,7 +2148,7 @@ Web のデイリーは設定のカードの「正解の演出」（`set.fx`。DA
 - 開発者用の解放がある（タイトル7回タップ、または合言葉入力）。リリース時は要検討
 - 単一 HTML ファイルの手書き試作。本番は部品分割が必要
 - **アプリの土台（11.48）**: `app/`（Capacitor 8・Android）。中身 `app/www/` は `python make10.py app` が `docs/index.html` と字のファイルから作る（Git に入れない）。
-  縦向き固定・`textZoom` 100・状態バーの色まで。ストアにはまだ出さない（APP-PLAN）
+  縦向き固定・`textZoom` 100・状態バーの色まで（11.55 で、Android 15 からの上と下の帯の色を窓の地 `windowBackground` で直した。APP-PLAN 4 章）。ストアにはまだ出さない（APP-PLAN）
 - **書体は Zen Kaku Gothic New（ウェイト 400 / 500 / 700）。** 11.46 までは Google Fonts から
   読み込んでいた。**11.47 から `docs/fonts/zenkaku/` に置いた絞った字から読む**（外から読む字は無い。アプリでもネット無しで同じ字。APP-PLAN 2 章）。
   字は google/fonts のコミット `06bfe0d` の TTF（Google Fonts が配る字と、形・送り幅・行の寸法が同じことを確かめた）を、本編と Web のデイリーの
@@ -2132,7 +2157,7 @@ Web のデイリーは設定のカードの「正解の演出」（`set.fx`。DA
   （元の字はリポジトリに入れず、一時フォルダーに取って SHA-256 を確かめる。`--check` で、足りない字が無いかだけを見る）。**辞書の文を変えたら絞り直す**
   （足りない字はケース `localfont` が止める）。絞った字に無い字は、次の `system-ui` など端末の字で 1 字ずつ出る（崩れないことをケース `localfont` が見る）。
   Google Fonts から読んでいたときと見た目が 1px も変わらないことは、11.47 で本編と Web のデイリーの主な画面を写して比べた（CHANGELOG 11.47）。**数字（式の数字と正解の「10」）は 11.38 から Oxanium、11.40 からページの数字の全部**（`docs/fonts/oxanium/`。同梱済み。
-  アプリ化のときに、設定にライセンスの画面を置く。4-5）
+  11.55 で、設定にライセンスの画面を置いた。5-0-1）
   （太字は 800 を使わず 700 に統一。式中の演算子 `.tok` は `font-weight:600` 指定
   だが Zen Kaku に 600 が無いため 700 に解決され、数字と同じ太さになる）
 

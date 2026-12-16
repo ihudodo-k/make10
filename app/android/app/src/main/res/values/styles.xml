@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
@@ -13,12 +13,21 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
-        <!-- 状態バーと画面の下のバーは、本編の黒の地（変数 ink #121213）に明るい字（APP-PLAN 4 章）。
-             Android 15 から画面の端まで描くのが既定で、そこでは色はページの地が透けて見える（字の明るさは capacitor.config.json の SystemBars） -->
-        <item name="android:statusBarColor">#121213</item>
-        <item name="android:navigationBarColor">#121213</item>
+        <!-- 状態バーと画面の下のバーは、本編の黒の地（変数 ink #121213）に明るい字と印（APP-PLAN 4 章）。
+             Android 14 まで: statusBarColor・navigationBarColor の色で塗る。
+             Android 15 から（targetSdk 35 以上）: 画面の端まで描くのが決まりで、statusBarColor・navigationBarColor は効かない（帯は透明）。
+             ページは帯の下に潜らない（viewport-fit=cover を使っていないので、Capacitor 8 の SystemBars が WebView の親に帯の高さの余白を付ける）。
+             帯の裏に見えるのは窓の地で、SystemBars は窓の地を windowBackground の色で塗る（SystemBars.setStyle）。
+             11.48〜11.54 は windowBackground が黒（#000000）で、上の帯が #000000 に見えていた。11.55 で #121213 にした。
+             3 つのボタンの帯には、Android 15 から半透明の膜が既定で重なる（#0e0e0e ほどに見えていた）。enforceNavigationBarContrast を false にして膜を外す。
+             字と印の明るさは capacitor.config.json の SystemBars（style DARK）-->
+        <item name="android:statusBarColor">#FF121213</item>
+        <item name="android:navigationBarColor">#FF121213</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
+        <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
+        <item name="android:windowBackground">#FF121213</item>
     </style>
 
 

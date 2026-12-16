@@ -1030,16 +1030,18 @@ BRAND.md 6 章「丸すぎる UI」を避ける。
 | 遊び方のアイコン付きの行 `#help p.hico`（9.5） | Web の `#dhelpbody p.hico` と同じ形（アイコン 20px・文との間 8px・上端そろえ）。絵柄は本物のボタンの写し |
 | 副次テキスト `.small` / プレースホルダ | `color:var(--dim)`（1-1） |
 | シート `.sheet` | `overflow-y:auto`（**縦スクロールする**。問題画面と違う） / `padding-bottom:12px` |
+| ライセンス `#licenses`（11.55。GAME-SPEC 5-0-1） | 節見出し `#licenses h3` は遊び方と同じ（13px / 700 / `--dim` / 字間 4%）。字・部品の名前 `#licenses h4` は 13.5px / 700 / `--paper` / `margin:14px 0 4px`。ライセンスの本文 `#licenses pre.lic` は本文と同じ書体（`font-family:inherit`）の **11.5px / 行間 1.6** / `--paper` の 85% / `margin:0 0 6px` / **`white-space:pre-wrap`・`overflow-wrap:anywhere`**（行の区切りは元の文のまま、収まらない行は折り返す。320px でも横にはみ出さない）。面と枠で囲まない・金と赤は使わない。長いので、シートの中だけ縦に動く（ページはスクロールしない） |
 
 ### 6-3. 遷移矢印・トグルスイッチ・値が回る行
 
 設定の行の右端に置く部品は 3 種類。**2 択はスイッチ、別の画面へ進む・その場で実行するものは矢印、
 3 択以上は値が回る行**（7.6）。
 
-**遷移矢印 `.chev`**（`#settings` の `go-help` / `go-stats` / `reset`）
+**遷移矢印 `.chev`**（`#settings` の `go-help` / `go-stats` / `go-licenses`（11.55）。`reset` は 11.50 で消した）
 
 - 文字 `›` をやめインライン SVG（`<path d="M9 6l6 6-6 6"/>`）。書体で位置・太さが揃わないため
 - `16px` / `fill:none` / `stroke:currentColor` / `stroke-width:2` / round / `color:var(--dim)`
+- **外へ出る矢印**（11.55。`go-privacy`。ページの外（Web は新しいタブ・アプリは端末のブラウザー）で開く行）: 同じ `.chev` の class で、絵柄だけ違う（右上へ抜ける矢印と、角の開いた四角。`<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>`）。大きさ・線・色は `›` と同じ。四角は印の絵柄で、行を囲むものではない
   （`.ic` とは別クラスなので、`.ic` の既定 1.5 の影響を受けない。3-1-2）
 
 **トグルスイッチ `.toggle span.sw`**
