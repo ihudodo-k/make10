@@ -613,7 +613,9 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
     `monitor`（公開サイトの見守りの、台本の計算とワークフローの設定。20 章。ソースと関数だけを見て、通信しない）・
     `fac_run`（階乗を重ねない。D0.9。本編のケース `fac_run` と同じ中身で、本物のマウスで `)` を外へ出す・運ぶ・元の場所へ戻す／
     `!!` のある列は計算できない扱い／`( 3! )!` の括弧を薄くしない／4 万手ぶん歩く。**D0.13 から、タップ配置で `)` を押して消す確かめも入れた**
-    ―― 設定のスイッチで切り替えてから、本物のマウスで押す）・
+    ―― 設定のスイッチで切り替えてから、本物のマウスで押す。**D1.39 から、`!` の右に `!` を置けること・歩きの中に囲む・括弧の組を外すが 100 回より多く入ること**）・
+    `fac_wrap`（2 つ目の `!` は括弧で囲み、「( A! )!」のどちらかの `!` を外すと括弧も外す。D1.39・本編 11.57。本編のケース `fac_wrap` の中身を、デイリーの開き方で回す。
+    ドラッグとタップ配置で囲む・括弧の残り 0 と 1・外へ出す・運ぶ・タップで消す・自分で置いた括弧・括弧を先に外したとき・手数・`( 3! )!` = 720・`( 4! )!` は計算できない・薄くならない）・
     `settings`（設定。D0.13。歯車の位置と大きさと絵柄・ほかのボタンが動かないこと・いちばん長い上のバーの文字が歯車に重ならず軸に乗ること／
     シートが開いて × と Esc で閉じること・箱と × と見出しが統計・遊び方のシートと同じこと／2 つのスイッチの文が本編の辞書の文と同じこと
     （本編のソースから読んで比べる。両方の言語）・行とスイッチの大きさ／途中の値がその場で出ること・保存されて開き直しても効くこと／
@@ -2147,7 +2149,7 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
 | 辞書 | `STR_CORE`・`LANGS`・`langOf`（D1.23）・`LANG_URL`・`LANG`・`PLURAL`・`pickLang`・`navLang`（D1.23）・`t`・`applyI18n` |
 | 問題と状態 | `OPOF`・`conOf`・`MODE`（`cur`・`moves` などを宣言する行）・`solved` |
 | 有理数と評価 | `gd`・`R`・`add`・`ml`・`isInt`・`fct`・`pwr`・`parse`・`ev`・`same`・`deadParens`・`segValues`・`match` |
-| 盤 | `GLYPH`・`NEST`・`TRAY`・`S`・`$`・`T`・`canPut`・`insSeq`・`livePositions`・`put`・`dropTok`・`clearAll` |
+| 盤 | `GLYPH`・`NEST`・`TRAY`・`S`・`$`・`T`・`canPut`・`insSeq`・`livePositions`・`put`・`dropTok`・`clearAll`・`facWrapAt`・`facWrap`・`putShift`・`facPair`・`dropIds`（D1.39・本編 11.57。2 つ目の `!` を括弧で囲む・「( A! )!」の `!` を外すと括弧も外す。GAME-SPEC 4-2・4-3） |
 | 寸法と縮小 | `TOKEN_METRICS`・`COMPACT_MQ`・`ZONE_BASE`・`ZONE_MIN`・`MET`・`applyMetrics`・`tokensWidth`・`curExprScale`・`MIN_SCALE`・`applyScale`・`scaleFor`・`fit` |
 | 枠 | `zoneCalc`・`devSnap`・`layoutZones`・`closeSet`・`afterInsert`・`afterRemove`・`captureCloseSet`・`showZones`・`hideZones`・`DEV_CATCH`・`DEV_SWAP`・`DEV_DEFAULT`・`buzz`・`lastHot` |
 | ドラッグ | `ghost`・`GHOST_LIFT`・`gmove`・`inkCtx`・`dragBox`・`measureDrag`・`offRow`・`startDrag`・`nearest`・`nearZone`・`nearSwap`・`tgt`・`onMove`・`onUp`・`facRe`・`facPick`・`endDrag`・`onCancel`・`dragLive`・`PICK_SLOP`（`GHOST_LIFT`・`inkCtx`・`dragBox`・`measureDrag`・`offRow` は D1.3 で、置いた階乗のつまめる範囲 `facRe`・`facPick` は D1.6 で、効果音の `SFX`・`SFX_GAP`・`SFX_BASE`（D1.26 で音量とリミッターの `SFX_VOL_MAX`・`SFX_USER_VOL`・`SFX_LIM`・`SFX_LIM_GAIN`・`sfxLim`・`sfxLimiter`・`sfxUserVol` と、スライダーの `SW_ENGAGE`・`SW_THUMB`・`swipeRange` を足し、`sfxOut`・`sfxTune`・`sfxPlay`・`sfxInit` を直した。D1.10 で `SFX_GAIN` に替え、つまんだ直後の吸着を鳴らさない `SFX_PICK_QUIET` を足した。D1.12 で `SFX_BASE` に戻し、案のキーの名前 `sfxKey` を足した。D1.13 で全体の調整の `SFX_TUNE`・`SFX_BRIGHT_MAX`・`SFX_WIN_CAP`・`sfxOut`・`sfxTune` を足し、D1.14 で `SFX_WIN_CAP` を消した。D1.15 で正解の演出の `winFx` を足した）・`sfxCtx`・`sfxInit`・`sfxVis`・`sfxVoice`・`sfxPlay`・`sfx` は D1.9 で（`useHint`・`pressHint`・`DATA` も D1.9 で直し、本編と同じ文のまま。名前の無い文に `document.addEventListener("pointerdown",sfxInit,true);`・`document.addEventListener("visibilitychange",sfxVis);` を足した）、タッチの取り消しで戻す `endDrag`・`onCancel` は D1.7 で、つまむと元の位置にも枠が開く `dragLive`・`PICK_SLOP` は D1.8 で足した（`tokensWidth`・`showZones`・`startDrag`・`onMove`・`onUp` と CSS の `.tok.lift` も D1.8 で直し、本編と同じ文のまま）。CSS の `.exprwrap` も D1.7 で `touch-action:none` を足し、本編と同じ規則のまま） |

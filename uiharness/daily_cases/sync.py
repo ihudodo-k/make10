@@ -25,7 +25,7 @@ curExprScale MIN_SCALE applyScale scaleFor fit zoneCalc devSnap layoutZones clos
 captureCloseSet showZones hideZones DEV_CATCH DEV_SWAP buzz lastHot ghost gmove startDrag nearest nearZone
 nearSwap tgt onMove onUp clearAll GHOST_LIFT inkCtx dragBox measureDrag offRow DEV_DEFAULT btnOf btnOff HINT_ROW HINT_GLYPH HINT_TEXT hintExprW
 hintExprScale SHARE_BTN NEXT_BTN pretty ICON_HCLOSE ICON_SHARE toastT dropFacRun pressedBtn pressOff
-NUM_FILE numFace numGlyphs RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_BASE sfxKey SFX_TUNE SFX_BRIGHT_MAX sfxOut SFX_VOL_MAX SFX_LIM sfxLim sfxLimiter sfxUserVol sfxTune sfxCtx winFx sfxInit sfxVis sfxVoice sfxPlay sfx SW_ENGAGE swipeRange clearPress useHint pressHint tenCtx tenGlyph tenGlyphInk tenInk tenPlace helpMore IS_APP appShare doShare""".split()
+NUM_FILE numFace numGlyphs RULE_GAP ruleLine facRe facPick endDrag onCancel dragLive PICK_SLOP SFX SFX_GAP SFX_PICK_QUIET SFX_BASE sfxKey SFX_TUNE SFX_BRIGHT_MAX sfxOut SFX_VOL_MAX SFX_LIM sfxLim sfxLimiter sfxUserVol sfxTune sfxCtx winFx sfxInit sfxVis sfxVoice sfxPlay sfx SW_ENGAGE swipeRange clearPress useHint pressHint tenCtx tenGlyph tenGlyphInk tenInk tenPlace helpMore IS_APP appShare doShare facWrapAt facWrap putShift facPair dropIds""".split()
 REQUIRED_JS_ANON = [
     '@document.body.appendChild(ghost);',
     '@$("tray").addEventListener("pointerdown",e=>{',

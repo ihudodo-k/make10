@@ -772,7 +772,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.38";
+const DAILY_VERSION="1.39";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -2880,7 +2880,9 @@ function canPut(kind,p){
   const a=T()[p-1],b=T()[p];
   if(kind==="lp"){if(cnt("lp")>=PAREN_STOCK)return false;return !!(b&&(b.t==="num"||b.t==="lp"))}
   if(kind==="rp"){if(cnt("rp")>=PAREN_STOCK)return false;return !!(a&&(a.t==="num"||a.t==="fac"||a.t==="rp"))}
-  if(kind==="!"){if(b&&b.t==="fac")return false;return !!(a&&(a.t==="num"||a.t==="rp"))}
+  if(kind==="!"){if(b&&b.t==="fac")return false;
+    if(a&&a.t==="fac")return facWrapAt(p-1)!=null;   // すぐ前の ! の右は、括弧で囲んで置ける（11.57・D1.39。GAME-SPEC 4-2）
+    return !!(a&&(a.t==="num"||a.t==="rp"))}
   if(!(a&&(a.t==="num"||a.t==="fac"||a.t==="rp")))return false;
   if(!(b&&(b.t==="num"||b.t==="lp")))return false;
   const g=nAt(p)-1;if(g<0||g>2)return false;
@@ -2902,7 +2904,29 @@ function livePositions(kind){
   }
   return new Set(best.values());
 }
+/* 位置 i の ! が掛かっている所の始まり（11.57・D1.39。GAME-SPEC 4-2）。すぐ前が数字ならその数字、) なら対の (。
+   対の無い ) なら null。( と ) のどちらかがトレイに残っていなければ（置いた数が PAREN_STOCK）null ―― 囲めないので置けない */
+function facWrapAt(i){
+  if(cnt("lp")>=PAREN_STOCK||cnt("rp")>=PAREN_STOCK)return null;
+  const a=T()[i-1];if(!a)return null;
+  if(a.t==="num")return i-1;
+  if(a.t!=="rp")return null;
+  const o=match()[a.id];if(o==null)return null;
+  return T().findIndex(x=>x.id===o);
+}
+/* ! をすぐ前の ! の右（位置 p）に置くときは、すぐ前の ! が掛かっている所の全体を括弧で囲んでから、その右に置く（11.57・D1.39）。
+   3! → ( 3! )!・( 2 + 1 )! → ( ( 2 + 1 )! )!。括弧はトレイの ( と ) から 1 つずつ。置く 1 回は 1 手（括弧は数えない）。
+   put() の中で行うので、コードの読み直し（exprOk()）でも「3!!」は「( 3! )!」になり、元の文と合わずに断られる */
+const facWrap=(kind,p)=>kind==="!"&&!!T()[p-1]&&T()[p-1].t==="fac";
+/* put(kind,p) の後の、枠の位置の対応（captureCloseSet に渡す）。囲むときは ( が s に、) と ! が p に入る */
+function putShift(kind,p){
+  if(facWrap(kind,p)){const s=facWrapAt(p-1);
+    if(s!=null)return i=>i==null?i:i<s?i:i===s?null:i<p?i+1:i===p?null:i+3}
+  return afterInsert(p);
+}
 function put(kind,p){
+  if(facWrap(kind,p)){const s=facWrapAt(p-1);if(s==null)return;
+    T().splice(p,0,{id:uid++,t:"rp"},{id:uid++,t:"fac"});T().splice(s,0,{id:uid++,t:"lp"});return}
   const tk=kind==="!"?{id:uid++,t:"fac"}:kind==="lp"?{id:uid++,t:"lp"}:kind==="rp"?{id:uid++,t:"rp"}
     :{id:uid++,t:"op",v:kind,g:nAt(p)-1};
   T().splice(p,0,tk);
@@ -2915,6 +2939,28 @@ const dropTok=id=>{S.toks=T().filter(x=>x.id!==id)};
 function dropFacRun(){
   const cut=[];
   for(let i=1;i<T().length;)if(T()[i].t==="fac"&&T()[i-1].t==="fac"){cut.push(i);T().splice(i,1)}else i++;
+  return i=>{if(i==null)return i;for(const k of cut)if(i>k)i--;return i};
+}
+/* 「( A! )!」の形（A は数 1 つか、対になった括弧のまとまり）の、どちらかの ! の id を渡すと、外側の括弧の組の id を返す（11.57・D1.39）。
+   その ! を外す・運ぶ・タップで消すときに、括弧の組も一緒に外す（( 3! )! → 3!・( ( 2 + 1 )! )! → ( 2 + 1 )!）。
+   形で決める ―― 自動で付いた括弧か、自分で置いた括弧かは見ない（印は持たない・保存しない）。当たらなければ空。
+   **外す・運ぶ前の式で呼ぶ** */
+function facPair(id){
+  const L=T(),i=L.findIndex(x=>x.id===id);if(i<0||L[i].t!=="fac")return [];
+  const is=(k,t)=>!!L[k]&&L[k].t===t;
+  let r;                                          // 外側の括弧の )
+  if(is(i-1,"rp")&&is(i-2,"fac"))r=i-1;           // 外側の !
+  else if(is(i+1,"rp")&&is(i+2,"fac"))r=i+1;      // 内側の !
+  else return [];
+  const m=match(),o=m[L[r].id];if(o==null)return [];
+  const l=L.findIndex(x=>x.id===o),f=r-1;         // f は内側の !
+  const ok=(f-l===2&&is(l+1,"num"))||(f-l>3&&is(l+1,"lp")&&is(f-1,"rp")&&m[L[l+1].id]===L[f-1].id);
+  return ok?[o,L[r].id]:[];
+}
+/* id の記号を外し、外した分だけ枠の位置を詰める関数を返す（dropFacRun() と同じ形） */
+function dropIds(ids){
+  const cut=[];
+  for(const id of ids){const k=T().findIndex(x=>x.id===id);if(k>=0){cut.push(k);T().splice(k,1)}}
   return i=>{if(i==null)return i;for(const k of cut)if(i>k)i--;return i};
 }
 function match(){const st=[],m={};
@@ -3554,10 +3600,12 @@ function onUp(e){
       // 元の位置の枠（つまんだ記号のすぐ左 was。右 was+1 も同じ場所）: 式は変わらないので、手数も数えない（11.4。4-3）
       if(p===was||p===was+1){buzz("vibDrop");sfx("drop");back();return}
       const ins=was<p?p-1:p;
-      dropTok(d.id);put(d.op,ins);
+      const pair=facPair(d.id);             // 「( A! )!」の ! を運んだら、その括弧の組も外す（11.57）
+      dropTok(d.id);const sh=putShift(d.op,ins);put(d.op,ins);
+      const ux=dropIds(pair);
       const fx=dropFacRun();                 // 運び終えた後に !! が残っていたら、後ろの ! も外す（手数には数えない）
-      captureCloseSet(i=>fx(afterInsert(ins)(afterRemove(was)(i))))}
-    else{captureCloseSet(afterInsert(p));put(d.op,p)}
+      captureCloseSet(i=>fx(ux(sh(afterRemove(was)(i)))))}
+    else{captureCloseSet(putShift(d.op,p));put(d.op,p)}
     moves++;buzz("vibDrop");sfx("drop");render(d.op);return}
   if(t&&t.swap){const id=+t.swap.dataset.id;
     const moved=!!d.id&&d.id!==id;         // 置いてある記号を運んできた場合は式が変わる
@@ -3571,8 +3619,8 @@ function onUp(e){
     const changed=moved||T()[j].v!==d.op;
     T()[j].v=d.op;if(changed)moves++;buzz("vibDrop");sfx(changed?"swap":"drop");render(d.op);return}
   if(d.id&&off){const was=T().findIndex(x=>x.id===d.id);
-    sfx("remove");dropTok(d.id);const fx=dropFacRun();
-    captureCloseSet(i=>fx(afterRemove(was)(i)));render(d.op);return}
+    sfx("remove");const pair=facPair(d.id);dropTok(d.id);const ux=dropIds(pair),fx=dropFacRun();
+    captureCloseSet(i=>fx(ux(afterRemove(was)(i))));render(d.op);return}
   captureCloseSet(i=>i);
   render(d.op)}
 $("tray").addEventListener("pointerdown",e=>{
@@ -3591,12 +3639,12 @@ $("expr").addEventListener("pointerdown",e=>{
       // 確定している場面で、しかもこの消去は手数に残らず後から追えない。
       // 消したいときはトレイの同じチップをもう一度押して選択を解いてからにする
       if(held)return;
-      sfx("remove");dropTok(id);dropFacRun();render();return}
+      sfx("remove");const pair=facPair(id);dropTok(id);dropIds(pair);dropFacRun();render();return}
     startDrag(e,{op:tk.t==="op"?tk.v:tk.t==="fac"?"!":tk.t,el:t,id});return}
   const z=e.target.closest(".zone");
   // .live な枠は livePositions(held) の位置（canPut かつ重複しない）だけ
   if(z&&tapMode&&held&&z.classList.contains("live")){const k=held,p=+z.dataset.p;
-    captureCloseSet(afterInsert(p));put(k,p);held=null;moves++;sfx("drop");render(k)}});
+    captureCloseSet(putShift(k,p));put(k,p);held=null;moves++;sfx("drop");render(k)}});
 /* 置いた階乗のつまめる範囲（11.2・D1.6。本編と Web のデイリーで同じ文。11.1 では本編の開発者だけの仕掛けだった）。
    見た目は変えず、つまむ判定だけを左右に MET.facHit px 広げる（式の縮小率を掛ける。箱幅と同じく縮小前の px）。0 なら何もしない。
    - 広げた範囲が、つまめる隣（演算子・括弧）と重なる所では、指に近い中心の方をつまむ（横の距離。同じなら指の真下の方）。

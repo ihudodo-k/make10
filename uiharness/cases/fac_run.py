@@ -41,27 +41,29 @@ WALK = r"""(function(steps){
       if(c==='o'&&(!(a==='n'||a==='f'||a===')')||!(b==='n'||b==='(')))return '演算子の前後'}
     return null};
   let seed=20261010;const rnd=n=>{seed=(seed*1103515245+12345)%2147483648;return seed%n};
-  const seen=new Set(),broken=[];let cut=0,unread=0;
+  const seen=new Set(),broken=[];let cut=0,unread=0,wrap=0,unwrap=0;
   clearAll();
   for(let k=0;k<steps;k++){
     if(k%400===0)clearAll();
     const movable=T().filter(t=>t.t!=='num'), r=rnd(10);
     if(r<5||!movable.length){                       // 置く
       const kind=['+','!','lp','rp','!','rp','lp'][rnd(7)], live=[...livePositions(kind)];
-      if(live.length)put(kind,live[rnd(live.length)]);
+      if(live.length){const p=live[rnd(live.length)],n0=T().length;put(kind,p);if(T().length===n0+3)wrap++}
     }else{
       const tk=movable[rnd(movable.length)], n0=T().length;
-      if(r<8){dropTok(tk.id);dropFacRun();if(T().length<n0-1)cut++}          // 外す（外へ出す・タップで消す）
+      if(r<8){const pr=facPair(tk.id);dropTok(tk.id);dropIds(pr);if(pr.length)unwrap++;   // 外す（外へ出す・タップで消す）
+        const n1=T().length;dropFacRun();if(T().length<n1)cut++}
       else{const live=[...livePositions(KIND[tk.t])];                        // 運ぶ
         if(live.length){const p=live[rnd(live.length)],was=T().findIndex(x=>x.id===tk.id),ins=was<p?p-1:p;
-          dropTok(tk.id);put(KIND[tk.t],ins);dropFacRun();if(T().length<n0)cut++}}
+          const pr=facPair(tk.id);dropTok(tk.id);put(KIND[tk.t],ins);dropIds(pr);if(pr.length)unwrap++;
+          const n1=T().length;dropFacRun();if(T().length<n1)cut++}}
     }
     const s=ser();seen.add(s);const b=bad(s);if(b&&broken.length<5)broken.push([s,b]);
     // 演算子が 3 つそろっていて括弧が合っている列は、式として読める（!! が無いので）
     if(s.split('o').length===4){const m=match();if(Object.values(m).every(x=>x!==null)&&!parse(T()))unread++}
   }
   clearAll();render();
-  return {broken,states:seen.size,cut,unread}})(__STEPS__)"""
+  return {broken,states:seen.size,cut,unread,wrap,unwrap}})(__STEPS__)"""
 
 
 def mouse(ui, typ, x, y):
@@ -99,7 +101,9 @@ def run(ui):
 
     # ══ 報告の手順: ( 1 2! )! 3 4 の ) を、盤の外へ出す ══
     ui.check("組んだ形（置くだけでは !! にならない）", ui.ev("__place('(12!)!34')"), BASE)
-    ui.check("! の隣には ! を置けない（canPut）", ui.ev("[canPut('!',4),canPut('!',6)]"), [False, False])
+    # 11.57・D1.39: すぐ前の ! の右には置ける（括弧で囲んでから置く。ケース fac_wrap）。! の左には今までどおり置けない
+    ui.check("! の左には ! を置けない・すぐ前の ! の右は置ける（11.57。括弧で囲む）（canPut）",
+             ui.ev("[canPut('!',3),canPut('!',4),canPut('!',6)]"), [False, True, True])
     m0 = ui.ev("moves")
     drag(ui, RP, above)
     ui.check(") を盤の外へ出す: 後ろの ! も一緒に外れて、!! が残らない", ui.ev("__toks()"), "( n n ! n n")
@@ -181,6 +185,6 @@ def run(ui):
     w = ui.ev(WALK.replace("__STEPS__", "40000"))
     ui.check("置く・外す・運ぶを 4 万手: 決まりに反する列（!! など）が 1 つも出ない", w["broken"], [])
     ui.check("4 万手のあいだ、演算子が 3 つそろって括弧が合った列は、どれも式として読める", w["unread"], 0)
-    ui.check("歩きが空振りしていない（通った列が 5,000 種類より多く、! を一緒に外した回が 100 回より多い）",
-             [w["states"] > 5000, w["cut"] > 100], [True, True])
+    ui.check("歩きが空振りしていない（通った列が 5,000 種類より多く、! を一緒に外した回・括弧で囲んだ回・括弧の組を外した回が 100 回より多い）",
+             [w["states"] > 5000, w["cut"] > 100, w["wrap"] > 100, w["unwrap"] > 100], [True] * 4)
     ui.check_no_errors()
