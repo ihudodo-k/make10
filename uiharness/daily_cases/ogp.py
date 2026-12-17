@@ -69,14 +69,14 @@ def run(ui):
     ui.check("中身が空のタグが無い", sorted(k for a, k, c in metas if k.startswith(("og:", "twitter:")) and not c.strip()), [])
     ui.check("og:type・og:site_name・og:locale・twitter:card",
              [og.get("og:type"), og.get("og:site_name"), og.get("og:locale"), tw.get("twitter:card")],
-             ["website", "Make10", "en_US", "summary_large_image"])
+             ["website", "Solve10", "en_US", "summary_large_image"])
     ui.check("og:url はデイリーの公開 URL（絶対パス）", og.get("og:url"), BASE)
     ui.check("画像の URL は絶対パスで、og と twitter で同じ",
              [og.get("og:image"), tw.get("twitter:image")], [BASE + "og.png"] * 2)
     ui.check("og と twitter の URL に、相対パスや http:// が無い",
              [(k, c) for a, k, c in metas if k in ("og:url", "og:image", "twitter:image") and not c.startswith(BASE)], [])
-    ui.check("タイトルに「Make10 Daily」が入り、og と twitter で同じ",
-             ["Make10 Daily" in og.get("og:title", ""), og.get("og:title") == tw.get("twitter:title")], [True, True])
+    ui.check("タイトルに「Solve10 Daily」が入り、og と twitter で同じ",
+             ["Solve10 Daily" in og.get("og:title", ""), og.get("og:title") == tw.get("twitter:title")], [True, True])
     ui.check("説明に「four digits」と「10」が入り、og と twitter で同じ。80 字以内",
              ["four digits" in og.get("og:description", ""), "10" in og.get("og:description", ""),
               og.get("og:description") == tw.get("twitter:description"), len(og.get("og:description", "")) <= 80],
@@ -86,8 +86,8 @@ def run(ui):
     # ══ 検索（D1.2）══
     titles = re.findall(r"<title\b[^>]*>(.*?)</title>", head, re.S)
     ui.check("<title> が 1 つで、中身は英語の題（og:title と同じ）",
-             titles, ["Make10 Daily — one number puzzle a day"])
-    ui.check("og:title も同じ題", og.get("og:title"), "Make10 Daily — one number puzzle a day")
+             titles, ["Solve10 Daily — one number puzzle a day"])
+    ui.check("og:title も同じ題", og.get("og:title"), "Solve10 Daily — one number puzzle a day")
     desc = [c for a, k, c in metas if a == "name" and k == "description"]
     ui.check("<meta name=\"description\"> が 1 つで、og:description と同じ文", desc, [og.get("og:description")])
     canon = re.findall(r'<link\b[^>]*\brel="canonical"[^>]*>', head)
@@ -156,7 +156,7 @@ def run(ui):
     seo = ("[document.querySelectorAll('title').length,"
            "document.head.querySelector('meta[name=\"description\"]')?.content,"
            "[...document.head.querySelectorAll('link[rel=\"canonical\"]')].map(l=>l.getAttribute('href'))]")
-    for lang, title in (("ja", "Make10 デイリー"), ("en", "Make10 Daily")):
+    for lang, title in (("ja", "Solve10 デイリー"), ("en", "Solve10 Daily")):
         ui.open(date=start.isoformat(), lang=lang)
         ui.check("%s: ?date=（テスト表示）では robots の noindex が 1 つだけ付く" % lang, ui.ev(robots), ["noindex"])
         ui.check("%s: 開いた後の題は今までどおり言語に合わせて書き換わる（daily.page_title）" % lang,

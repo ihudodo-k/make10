@@ -303,7 +303,7 @@ def run(ui):
     ui.check("知らせから共有すると、そのまま 1 回目のヒント",
              ui.ev("$('hintbox').textContent.startsWith('使う演算：')"), True)
     ui.check("共有文は 4 つの数字と URL（答えは入れない）",
-             ui.ev("__CP"), "Make10 DAILY #31\n%s\nこの 4 つの数字で 10 を作れる？\nhttps://make10.app/daily/" % " ".join(pz["id"]))
+             ui.ev("__CP"), "Solve10 DAILY #31\n%s\nこの 4 つの数字で 10 を作れる？\nhttps://make10.app/daily/" % " ".join(pz["id"]))
     ui.check("コピーしたら知らせる", ui.toasts()[-1:], ["コピーしました"])
     st = ui.ev(STORE)["cur"]
     ui.check("途中の分にヒント 1 回・共有 1 回を保存", [st["h"], st["sh"]], [1, 1])
@@ -326,7 +326,7 @@ def run(ui):
     ui.click("rshare")
     time.sleep(0.3)
     ui.check("解いた後の共有文（時間。ヒントの回数と連続日数は入れない）",
-             ui.ev("__CP"), "Make10 DAILY #31\n%s → 10  ⏱ %s\nあなたは何秒？\nhttps://make10.app/daily/"
+             ui.ev("__CP"), "Solve10 DAILY #31\n%s → 10  ⏱ %s\nあなたは何秒？\nhttps://make10.app/daily/"
              % (" ".join(pz["id"]), ui.ev("fmtTime(%d)" % rec["t"])))
     ui.check("解いた後の共有は記録の共有の回数に足す", ui.ev(STORE)["days"]["31"]["sh"], 3)
     ui.check("解いても本編のヒントの残数は変わらない", ui.ev("G.hintStock"), 57)

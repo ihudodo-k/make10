@@ -181,12 +181,12 @@ def run(ui):
     ui.open({"ci": 0, "cleared": 0, "hintStock": 50})
     ui.ev("start('course')")
     # ── 共有 ──────────────────────────────────────────────
-    text = "Make10 のこの問題、解ける？ コード " + code
+    text = "Solve10 のこの問題、解ける？ コード " + code
     url = "https://make10.app/?c=" + code
     stub(ui, "ok")
     ui.click("share")
     ui.check("共有: 共有メニューに渡す文面",
-             ui.ev("__SHARE"), [{"title": "Make10", "text": text, "url": url}])
+             ui.ev("__SHARE"), [{"title": "Solve10", "text": text, "url": url}])
     ui.check("共有: 文面に問題の 4 桁が入っていない",
              ui.ev("__SHARE[0].text.includes(cur.id)"), False)
     ui.check("共有: 開けたらコピーもトーストもしない",

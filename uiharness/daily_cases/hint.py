@@ -115,13 +115,13 @@ def run(ui):
     ui.check("全 %d 問: 共有文 5 通りが決まった文で、4 つの数字が入り、答え・演算の記号・括弧が入らない" % len(rows), bad[:3], [])
     ui.check("例（#1）: 解く前・解いた後・ギブアップの後の文",
              texts[0][:3],
-             ["Make10 DAILY #1\n%s\nこの 4 つの数字で 10 を作れる？" % " ".join(rows[0]["id"]),
-              "Make10 DAILY #1\n%s → 10  ⏱ 1:42\nあなたは何秒？" % " ".join(rows[0]["id"]),
-              "Make10 DAILY #1\n%s → 10\nギブアップ…\nあなたは解ける？" % " ".join(rows[0]["id"])])
+             ["Solve10 DAILY #1\n%s\nこの 4 つの数字で 10 を作れる？" % " ".join(rows[0]["id"]),
+              "Solve10 DAILY #1\n%s → 10  ⏱ 1:42\nあなたは何秒？" % " ".join(rows[0]["id"]),
+              "Solve10 DAILY #1\n%s → 10\nギブアップ…\nあなたは解ける？" % " ".join(rows[0]["id"])])
     ui.check("例（#1）: みんなの結果があるとき（1:42 は 25%・正解率は 81%）",
              texts[0][3:],
-             ["Make10 DAILY #1\n%s → 10  ⏱ 1:42\n解いた人の 25%% より速い\nあなたは何秒？" % " ".join(rows[0]["id"]),
-              "Make10 DAILY #1\n%s → 10\nギブアップ…（正解率 81%%）\nあなたは解ける？" % " ".join(rows[0]["id"])])
+             ["Solve10 DAILY #1\n%s → 10  ⏱ 1:42\n解いた人の 25%% より速い\nあなたは何秒？" % " ".join(rows[0]["id"]),
+              "Solve10 DAILY #1\n%s → 10\nギブアップ…（正解率 81%%）\nあなたは解ける？" % " ".join(rows[0]["id"])])
     # 時間は「→ 10」と同じ行（D0.23。間は半角の空白 2 つ）。ギブアップの後・解く前の文には時間が無い
     d1 = " ".join(rows[0]["id"])
     ui.check("解いた後の文の 2 行目は「数字 → 10  ⏱ 時間」（位置あり・なしとも。行の数は 3 と 4）",
@@ -152,11 +152,11 @@ def run(ui):
              ui.ev("shareTextOf(DAILY_DAYS[0],undefined,Object.assign({n:1},%s))" % AJS), dui.share_text(rows[0]))
     ui.check("解いた人が 0 のギブアップの後は、正解率 0%",
              ui.ev("shareTextOf(DAILY_DAYS[0],{r:'g',t:null},{n:1,s:0,g:40,s0:0,b:[0,0,0,0,0]})"),
-             "Make10 DAILY #1\n%s → 10\nギブアップ…（正解率 0%%）\nあなたは解ける？" % " ".join(rows[0]["id"]))
+             "Solve10 DAILY #1\n%s → 10\nギブアップ…（正解率 0%%）\nあなたは解ける？" % " ".join(rows[0]["id"]))
     # 1 時間を超えた時間（D0.24）は h:mm:ss。位置はいちばん遅い帯なので出ない
     ui.check("1 時間を超えた時間の共有文は「⏱ 1:02:05」「⏱ 23:59:59」（みんなの結果があっても、位置の行は出ない）",
              [ui.ev("shareTextOf(DAILY_DAYS[0],{r:'s',t:%d},Object.assign({n:1},%s))" % (s, AJS)) for s in (3725, 86399)],
-             ["Make10 DAILY #1\n%s → 10  ⏱ %s\nあなたは何秒？" % (d1, x) for x in ("1:02:05", "23:59:59")])
+             ["Solve10 DAILY #1\n%s → 10  ⏱ %s\nあなたは何秒？" % (d1, x) for x in ("1:02:05", "23:59:59")])
     # X の文字数（重み 280。かな・漢字・全角・絵文字は 2、ほかは 1、URL は 23）。いちばん長くなる場合でも収まる
     def xlen(s):
         n = 0

@@ -24,7 +24,7 @@ def run(ui):
     ui.open(date=iso(start))
     ui.check("問題画面が見えている", [ui.visible("play"), ui.visible("nopuzzle")], [True, False])
     ui.check("上のバー: 問題番号・日付・曜日", ui.text("dinfo"), dui.top_text(1, start))
-    ui.check("ページの題名", ui.ev("document.title"), "Make10 デイリー")
+    ui.check("ページの題名", ui.ev("document.title"), "Solve10 デイリー")
     ui.check("<html lang> は日本語", ui.ev("document.documentElement.lang"), "ja")
     ui.check("版が画面のいちばん下に見えている",
              [ui.visible("dver"), ui.text("dver")], [True, "デイリー " + ui.ev("DAILY_VERSION")])

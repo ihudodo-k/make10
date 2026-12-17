@@ -253,7 +253,7 @@ def run(ui):
                 ui.restore()
     ui.check_no_errors("形・閉じ方・キーボード・中の動き: JS エラー 0")
 
-    # ══ 広い画面: 幕は見出し（Make10 DAILY）にも掛かる ══
+    # ══ 広い画面: 幕は見出し（Solve10 DAILY）にも掛かる ══
     ui.resize(1440, 900)
     try:
         ui.open(now=at(no), tz=TZ, store=store)

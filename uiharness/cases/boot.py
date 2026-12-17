@@ -211,6 +211,8 @@ def home_layout(ui):
              ui.ev("(()=>{const t=document.querySelector('#home .title'),c=getComputedStyle(t),r=document.createRange();"
                    "r.selectNodeContents(t);const b=r.getBoundingClientRect();"
                    "return [c.fontSize,Math.abs((b.left+b.right-15*0.14)/2-innerWidth/2)<1]})()"), ["15px", True])
+    ui.check("ホーム: 題名とページの題は Solve10（11.56。名前は訳さない）",
+             [ui.ev("document.querySelector('#home .title').textContent"), ui.ev("document.title")], ["Solve10", "Solve10"])
     ui.check("ホーム: 主役は進んだ問題数（大きい数字）・その下に分母",
              [ui.text("chero"), ui.text("cden"), ui.text("cnum"),
               ui.ev("getComputedStyle($('chero')).fontSize"),

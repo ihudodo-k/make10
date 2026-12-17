@@ -1,4 +1,4 @@
-# Make10 アプリ化の計画（Capacitor・Android・縦向き固定）
+# Solve10 アプリ化の計画（Capacitor・Android・縦向き固定）
 
 2026-12-11 に書いた（ユーザーの指示。ブランチ `app-prep`）。この文書は計画で、決まったことは実装と一緒に GAME-SPEC・DAILY-SPEC・CLAUDE.md へ移す。
 材料は CLAUDE.md の「残っている作業」、DAILY-SPEC 21-8「アプリ化のときに直すこと」、GAME-SPEC 9 章・11 章、DESIGN.md 3 章、

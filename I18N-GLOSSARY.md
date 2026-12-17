@@ -1,4 +1,4 @@
-# Make10 言葉の一覧（用語集）
+# Solve10 言葉の一覧（用語集）
 
 画面の文を 6 つの言語（日本語 ja・英語 en・スペイン語 es・ポルトガル語（ブラジル）pt-BR・ドイツ語 de・フランス語 fr）で
 そろえるための一覧。**文を変えたり足したりするときは、この一覧の言葉に合わせ、6 つの言語の全部を直す**（CLAUDE.md）。
@@ -48,7 +48,7 @@
 
 | 日本語 | en | es | pt-BR | de | fr | メモ |
 |---|---|---|---|---|---|---|
-| Make10（ゲームの名前） | Make10 | Make10 | Make10 | Make10 | Make10 | **訳さない**。共有の文の頭の `Make10 DAILY #番号` も、どの言語でも同じ（並べて見たときに同じゲームだと分かるように） |
+| Solve10（ゲームの名前） | Solve10 | Solve10 | Solve10 | Solve10 | Solve10 | **名前は Solve10。どの言語でも訳さず、この形で書く**（11.56・D1.38。2026-12-16 に Make10 から替えた。ドメイン make10.app・保存のキー・アプリの ID は make10 のまま）。共有の文の頭の `Solve10 DAILY #番号` も、どの言語でも同じ（並べて見たときに同じゲームだと分かるように） |
 | 問題（1 問） | puzzle | acertijo | enigma | Rätsel | énigme | es の problema は「No hay problema」（問題ない）と読めるので避けた。pt の desafio・fr の défi は挑戦モードの名前なので避けた |
 | クラシック | Classic | Clásico | Clássico | Klassisch | Classique | |
 | フリープレイ | Free Play | Juego libre | Jogo livre | Freies Spiel | Jeu libre | |
@@ -125,7 +125,7 @@
 | 言葉 | 決めたこと | 理由 |
 |---|---|---|
 | 「問題」の訳 | es acertijo・pt enigma・de Rätsel・fr énigme | 数学の「problema」は「問題ない」と読める文が出る（「Hoy no hay problema」）。pt・fr の「挑戦」に当たる語（desafio・défi）は挑戦モードの名前に使うので、問題の意味には使わない |
-| 「デイリー」の訳 | 「その日の問題」の形（Acertijo del día・Enigma do dia・Tagesrätsel・Énigme du jour） | es の Diario・pt の Diário は「日記・新聞」と読める。どの言語でも「今日の 1 問」の言い方が毎日のパズルでふつう。共有の文の `Make10 DAILY` は訳さない（名前の一部として扱う） |
+| 「デイリー」の訳 | 「その日の問題」の形（Acertijo del día・Enigma do dia・Tagesrätsel・Énigme du jour） | es の Diario・pt の Diário は「日記・新聞」と読める。どの言語でも「今日の 1 問」の言い方が毎日のパズルでふつう。共有の文の `Solve10 DAILY` は訳さない（名前の一部として扱う） |
 | 挑戦モード（de） | Herausforderung | 英語の Challenge をそのまま使う案もあったが、ゲームの画面でもふつうの語を選んだ。上のバーで「Herausforderung 123/456」が収まらなければ短くする（そのときはこの表も直す） |
 | 難易度の名前 | **訳さない**（11.34。英語の大文字 EASY・NORMAL・HARD・CHALLENGE） | 上のバーの難易度（`TIER_NAME`）と同じ形にそろえる（ユーザーの指示）。11.27〜11.33 は「英語のまま大文字で出すと、統計の中でそこだけ強く見える」として訳していた |
 | 言語の行の名前 | 「言語 / Language」のまま | 7.6 の「読めない言語になっていても見つけられる」を守る。各言語の語を足すと行に収まらない |

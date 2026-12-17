@@ -112,6 +112,12 @@ def run(ui):
              [cfg.get("appId"), cfg.get("webDir"), cfg.get("server", {}).get("androidScheme"), cfg.get("server", {}).get("hostname"),
               cfg.get("plugins", {}).get("SystemBars", {}).get("style")],
              ["app.make10", "www", "https", "app.make10.app", "DARK"])
+    # 11.56: 遊ぶ人に見える名前は Solve10（ホーム画面のアイコンの下の名前）。アプリの ID・WebView の中の名前は make10 のまま（上）
+    strs = read("app/android/app/src/main/res/values/strings.xml")
+    ui.check("土台（11.56）: アプリの名前は Solve10（appName・app_name・title_activity_main）。パッケージの名前は app.make10 のまま",
+             [cfg.get("appName"), '<string name="app_name">Solve10</string>' in strs,
+              '<string name="title_activity_main">Solve10</string>' in strs, '<string name="package_name">app.make10</string>' in strs],
+             ["Solve10", True, True, True])
     ui.check("土台: 縦向き固定・振動の権限・textZoom 100・状態バーと下のバーと窓の地の色 #121213",
              ['android:screenOrientation="portrait"' in man, "android.permission.VIBRATE" in man, "setTextZoom(100)" in act,
               sty.count(">#FF121213<")], [True, True, True, 3])

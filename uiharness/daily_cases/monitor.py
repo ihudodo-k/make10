@@ -50,7 +50,7 @@ def run(ui):
     # ── デイリーの head の題・説明・canonical（D1.2）──
     ui.check("今のページの head から、題・説明・canonical が読める",
              cs.daily_head(dui.read(dui.DAILY_HTML)),
-             ["Make10 Daily — one number puzzle a day", "Use four digits, in order, to make 10. A new puzzle every day.",
+             ["Solve10 Daily — one number puzzle a day", "Use four digits, in order, to make 10. A new puzzle every day.",
               "https://make10.app/daily/"])
     ui.check("無いもの・空の題は None（head の外にある物は読まない）",
              [cs.daily_head('<head><title data-i18n="x"></title></head>'), cs.daily_head(""),

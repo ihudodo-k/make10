@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Make10</title>
+<title>Solve10</title>
 <!-- 書体は Zen Kaku Gothic New（11.47 から docs/fonts/zenkaku/ の絞った字。@font-face は CSS の数字の字の後）。外から読む字は無い（GAME-SPEC 11 章） -->
 <!-- 数字の字（11.38。Oxanium を数字だけにしたもの）。先に読み始めて、今の字から替わる間を短くする -->
 <link rel="preload" href="fonts/oxanium/digits.woff2" as="font" type="font/woff2" crossorigin>
@@ -897,7 +897,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 
   <!-- ホーム -->
   <div id="home">
-    <div class="title">Make10</div>
+    <div class="title">Solve10</div>
     <div class="hgap hg-hero" aria-hidden="true"></div>
 
     <!-- 主役は進んだ問題数（7.4）。#cnum の文字は「137 / 1000 問」のまま（大きい数字と小さい分母に分けただけ）-->
@@ -1585,7 +1585,7 @@ org.jspecify:jspecify
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.55";
+const APP_VERSION="11.56";
 /* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
    ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
    （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */
@@ -1795,11 +1795,11 @@ const STR_APP={ja:{
   "daily.hint_share":"共有する",
   "daily.hint_sr_spent":"これ以上のヒントはありません",
   "daily.hint_sr_left":{other:"ヒント（残り {n} 回）"},
-  "daily.share_before":"Make10 DAILY #{no}\n{digits}\nこの 4 つの数字で 10 を作れる？",
-  "daily.share_after":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nあなたは何秒？",
-  "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\n解いた人の {pct}% より速い\nあなたは何秒？",
-  "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nギブアップ…\nあなたは解ける？",
-  "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nギブアップ…（正解率 {pct}%）\nあなたは解ける？",
+  "daily.share_before":"Solve10 DAILY #{no}\n{digits}\nこの 4 つの数字で 10 を作れる？",
+  "daily.share_after":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nあなたは何秒？",
+  "daily.share_after_rank":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\n解いた人の {pct}% より速い\nあなたは何秒？",
+  "daily.share_giveup":"Solve10 DAILY #{no}\n{digits} → 10\nギブアップ…\nあなたは解ける？",
+  "daily.share_giveup_rate":"Solve10 DAILY #{no}\n{digits} → 10\nギブアップ…（正解率 {pct}%）\nあなたは解ける？",
   "daily.toast_copied":"コピーしました",
   "daily.toast_copy_failed":"コピーできません",
   "daily.agg_title":"みんなの結果",
@@ -1830,11 +1830,11 @@ const STR_APP={ja:{
   "toast.chal_locked":{other:"あと {n} 問解くと解放されます\n（クラシック・フリープレイ）"},
   "toast.exit_confirm":"もう一度タップでゲームを終了します",
   "toast.exit_app":"（アプリ版ではここで終了します）",
-  "share.text":"Make10 のこの問題、解ける？ コード {code}",
+  "share.text":"Solve10 のこの問題、解ける？ コード {code}",
   "puzzle.missing":"（この試作には入っていない問題です）",
   "stats.title":"統計",
   "licenses.title":"ライセンス",
-  "licenses.intro":"Make10 で使っている字と部品の著作権の表示とライセンス。ライセンスの文は英語のまま。",
+  "licenses.intro":"Solve10 で使っている字と部品の著作権の表示とライセンス。ライセンスの文は英語のまま。",
   "licenses.sec_fonts":"字",
   "licenses.sec_parts":"部品",
   "licenses.load_failed":"文を読み込めませんでした",
@@ -1986,11 +1986,11 @@ en:{
   "daily.hint_share":"Share",
   "daily.hint_sr_spent":"No more hints",
   "daily.hint_sr_left":{one:"Hint ({n} left)",other:"Hint ({n} left)"},
-  "daily.share_before":"Make10 DAILY #{no}\n{digits}\nCan you make 10 with these four digits?",
-  "daily.share_after":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nHow fast are you?",
-  "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nFaster than {pct}% of solvers\nHow fast are you?",
-  "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nI gave up…\nCan you?",
-  "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nI gave up… ({pct}% solved it)\nCan you?",
+  "daily.share_before":"Solve10 DAILY #{no}\n{digits}\nCan you make 10 with these four digits?",
+  "daily.share_after":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nHow fast are you?",
+  "daily.share_after_rank":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nFaster than {pct}% of solvers\nHow fast are you?",
+  "daily.share_giveup":"Solve10 DAILY #{no}\n{digits} → 10\nI gave up…\nCan you?",
+  "daily.share_giveup_rate":"Solve10 DAILY #{no}\n{digits} → 10\nI gave up… ({pct}% solved it)\nCan you?",
   "daily.toast_copied":"Copied",
   "daily.toast_copy_failed":"Couldn't copy",
   "daily.agg_title":"Everyone's results",
@@ -2021,11 +2021,11 @@ en:{
   "toast.chal_locked":{one:"Solve {n} more puzzle to unlock\n(Classic or Free Play)",other:"Solve {n} more puzzles to unlock\n(Classic or Free Play)"},
   "toast.exit_confirm":"Tap again to exit",
   "toast.exit_app":"(The app would close here)",
-  "share.text":"Can you solve this Make10 puzzle? Code: {code}",
+  "share.text":"Can you solve this Solve10 puzzle? Code: {code}",
   "puzzle.missing":"(This puzzle isn't in this prototype)",
   "stats.title":"Stats",
   "licenses.title":"Licenses",
-  "licenses.intro":"Copyright notices and licenses for the fonts and components in Make10. License texts are in English.",
+  "licenses.intro":"Copyright notices and licenses for the fonts and components in Solve10. License texts are in English.",
   "licenses.sec_fonts":"Fonts",
   "licenses.sec_parts":"Components",
   "licenses.load_failed":"Could not load the text",
@@ -2176,11 +2176,11 @@ es:{
   "daily.hint_share":"Compartir",
   "daily.hint_sr_spent":"No hay más pistas",
   "daily.hint_sr_left":{one:"Pista (queda {n})",other:"Pista (quedan {n})"},
-  "daily.share_before":"Make10 DAILY #{no}\n{digits}\n¿Puedes hacer 10 con estos cuatro dígitos?",
-  "daily.share_after":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\n¿Y tú, cuánto tardas?",
-  "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nMás rápido que el {pct}% de quienes lo resolvieron\n¿Y tú, cuánto tardas?",
-  "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nMe rendí…\n¿Y tú, lo resuelves?",
-  "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nMe rendí… (lo resolvió el {pct}%)\n¿Y tú, lo resuelves?",
+  "daily.share_before":"Solve10 DAILY #{no}\n{digits}\n¿Puedes hacer 10 con estos cuatro dígitos?",
+  "daily.share_after":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\n¿Y tú, cuánto tardas?",
+  "daily.share_after_rank":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nMás rápido que el {pct}% de quienes lo resolvieron\n¿Y tú, cuánto tardas?",
+  "daily.share_giveup":"Solve10 DAILY #{no}\n{digits} → 10\nMe rendí…\n¿Y tú, lo resuelves?",
+  "daily.share_giveup_rate":"Solve10 DAILY #{no}\n{digits} → 10\nMe rendí… (lo resolvió el {pct}%)\n¿Y tú, lo resuelves?",
   "daily.toast_copied":"Copiado",
   "daily.toast_copy_failed":"No se copió",
   "daily.agg_title":"Resultados de todos",
@@ -2211,11 +2211,11 @@ es:{
   "toast.chal_locked":{one:"Resuelve {n} acertijo más para desbloquearlo\n(Clásico o Juego libre)",other:"Resuelve {n} acertijos más para desbloquearlo\n(Clásico o Juego libre)"},
   "toast.exit_confirm":"Toca otra vez para salir",
   "toast.exit_app":"(La app se cerraría aquí)",
-  "share.text":"¿Puedes resolver este acertijo de Make10? Código: {code}",
+  "share.text":"¿Puedes resolver este acertijo de Solve10? Código: {code}",
   "puzzle.missing":"(Este acertijo no está en este prototipo)",
   "stats.title":"Estadísticas",
   "licenses.title":"Licencias",
-  "licenses.intro":"Avisos de derechos de autor y licencias de las fuentes y componentes de Make10. Los textos de las licencias están en inglés.",
+  "licenses.intro":"Avisos de derechos de autor y licencias de las fuentes y componentes de Solve10. Los textos de las licencias están en inglés.",
   "licenses.sec_fonts":"Fuentes",
   "licenses.sec_parts":"Componentes",
   "licenses.load_failed":"No se pudo cargar el texto",
@@ -2366,11 +2366,11 @@ es:{
   "daily.hint_share":"Compartilhar",
   "daily.hint_sr_spent":"Sem mais dicas",
   "daily.hint_sr_left":{one:"Dica (resta {n})",other:"Dica (restam {n})"},
-  "daily.share_before":"Make10 DAILY #{no}\n{digits}\nConsegue fazer 10 com estes quatro dígitos?",
-  "daily.share_after":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nE você, quanto tempo leva?",
-  "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nMais rápido que {pct}% de quem resolveu\nE você, quanto tempo leva?",
-  "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nDesisti…\nVocê consegue?",
-  "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nDesisti… ({pct}% resolveram)\nVocê consegue?",
+  "daily.share_before":"Solve10 DAILY #{no}\n{digits}\nConsegue fazer 10 com estes quatro dígitos?",
+  "daily.share_after":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nE você, quanto tempo leva?",
+  "daily.share_after_rank":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nMais rápido que {pct}% de quem resolveu\nE você, quanto tempo leva?",
+  "daily.share_giveup":"Solve10 DAILY #{no}\n{digits} → 10\nDesisti…\nVocê consegue?",
+  "daily.share_giveup_rate":"Solve10 DAILY #{no}\n{digits} → 10\nDesisti… ({pct}% resolveram)\nVocê consegue?",
   "daily.toast_copied":"Copiado",
   "daily.toast_copy_failed":"Não copiado",
   "daily.agg_title":"Resultados de todos",
@@ -2401,11 +2401,11 @@ es:{
   "toast.chal_locked":{one:"Resolva mais {n} enigma para desbloquear\n(Clássico ou Jogo livre)",other:"Resolva mais {n} enigmas para desbloquear\n(Clássico ou Jogo livre)"},
   "toast.exit_confirm":"Toque de novo para sair",
   "toast.exit_app":"(O app fecharia aqui)",
-  "share.text":"Consegue resolver este enigma do Make10? Código: {code}",
+  "share.text":"Consegue resolver este enigma do Solve10? Código: {code}",
   "puzzle.missing":"(Este enigma não está neste protótipo)",
   "stats.title":"Estatísticas",
   "licenses.title":"Licenças",
-  "licenses.intro":"Avisos de direitos autorais e licenças das fontes e componentes do Make10. Os textos das licenças estão em inglês.",
+  "licenses.intro":"Avisos de direitos autorais e licenças das fontes e componentes do Solve10. Os textos das licenças estão em inglês.",
   "licenses.sec_fonts":"Fontes",
   "licenses.sec_parts":"Componentes",
   "licenses.load_failed":"Não foi possível carregar o texto",
@@ -2556,11 +2556,11 @@ de:{
   "daily.hint_share":"Teilen",
   "daily.hint_sr_spent":"Keine weiteren Tipps",
   "daily.hint_sr_left":{one:"Tipp (noch {n})",other:"Tipp (noch {n})"},
-  "daily.share_before":"Make10 DAILY #{no}\n{digits}\nSchaffst du 10 mit diesen vier Ziffern?",
-  "daily.share_after":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nUnd wie schnell bist du?",
-  "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nSchneller als {pct}% der Lösenden\nUnd wie schnell bist du?",
-  "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nIch habe aufgegeben …\nSchaffst du es?",
-  "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nIch habe aufgegeben … ({pct}% haben es gelöst)\nSchaffst du es?",
+  "daily.share_before":"Solve10 DAILY #{no}\n{digits}\nSchaffst du 10 mit diesen vier Ziffern?",
+  "daily.share_after":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nUnd wie schnell bist du?",
+  "daily.share_after_rank":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nSchneller als {pct}% der Lösenden\nUnd wie schnell bist du?",
+  "daily.share_giveup":"Solve10 DAILY #{no}\n{digits} → 10\nIch habe aufgegeben …\nSchaffst du es?",
+  "daily.share_giveup_rate":"Solve10 DAILY #{no}\n{digits} → 10\nIch habe aufgegeben … ({pct}% haben es gelöst)\nSchaffst du es?",
   "daily.toast_copied":"Kopiert",
   "daily.toast_copy_failed":"Nicht kopiert",
   "daily.agg_title":"Alle Ergebnisse",
@@ -2591,11 +2591,11 @@ de:{
   "toast.chal_locked":{one:"Löse noch {n} Rätsel zum Freischalten\n(Klassisch oder Freies Spiel)",other:"Löse noch {n} Rätsel zum Freischalten\n(Klassisch oder Freies Spiel)"},
   "toast.exit_confirm":"Zum Beenden erneut tippen",
   "toast.exit_app":"(Die App würde hier schließen)",
-  "share.text":"Schaffst du dieses Make10-Rätsel? Code: {code}",
+  "share.text":"Schaffst du dieses Solve10-Rätsel? Code: {code}",
   "puzzle.missing":"(Dieses Rätsel ist nicht in diesem Prototyp)",
   "stats.title":"Statistik",
   "licenses.title":"Lizenzen",
-  "licenses.intro":"Urheberrechtshinweise und Lizenzen der Schriften und Komponenten von Make10. Die Lizenztexte sind auf Englisch.",
+  "licenses.intro":"Urheberrechtshinweise und Lizenzen der Schriften und Komponenten von Solve10. Die Lizenztexte sind auf Englisch.",
   "licenses.sec_fonts":"Schriften",
   "licenses.sec_parts":"Komponenten",
   "licenses.load_failed":"Text konnte nicht geladen werden",
@@ -2746,11 +2746,11 @@ fr:{
   "daily.hint_share":"Partager",
   "daily.hint_sr_spent":"Plus d’indice",
   "daily.hint_sr_left":{one:"Indice ({n} restant)",other:"Indice ({n} restants)"},
-  "daily.share_before":"Make10 DAILY #{no}\n{digits}\nPeux-tu faire 10 avec ces quatre chiffres ?",
-  "daily.share_after":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nEt toi, en combien de temps ?",
-  "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nPlus rapide que {pct} % de ceux qui l’ont résolue\nEt toi, en combien de temps ?",
-  "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nJ’ai abandonné…\nEt toi ?",
-  "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nJ’ai abandonné… ({pct} % l’ont résolue)\nEt toi ?",
+  "daily.share_before":"Solve10 DAILY #{no}\n{digits}\nPeux-tu faire 10 avec ces quatre chiffres ?",
+  "daily.share_after":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nEt toi, en combien de temps ?",
+  "daily.share_after_rank":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nPlus rapide que {pct} % de ceux qui l’ont résolue\nEt toi, en combien de temps ?",
+  "daily.share_giveup":"Solve10 DAILY #{no}\n{digits} → 10\nJ’ai abandonné…\nEt toi ?",
+  "daily.share_giveup_rate":"Solve10 DAILY #{no}\n{digits} → 10\nJ’ai abandonné… ({pct} % l’ont résolue)\nEt toi ?",
   "daily.toast_copied":"Copié",
   "daily.toast_copy_failed":"Copie impossible",
   "daily.agg_title":"Résultats de tous",
@@ -2781,11 +2781,11 @@ fr:{
   "toast.chal_locked":{one:"Résous encore {n} énigme pour débloquer\n(Classique ou Jeu libre)",other:"Résous encore {n} énigmes pour débloquer\n(Classique ou Jeu libre)"},
   "toast.exit_confirm":"Touche encore pour quitter",
   "toast.exit_app":"(L’appli se fermerait ici)",
-  "share.text":"Sauras-tu résoudre cette énigme Make10 ? Code : {code}",
+  "share.text":"Sauras-tu résoudre cette énigme Solve10 ? Code : {code}",
   "puzzle.missing":"(Cette énigme n’est pas dans ce prototype)",
   "stats.title":"Statistiques",
   "licenses.title":"Licences",
-  "licenses.intro":"Mentions de droits d’auteur et licences des polices et composants de Make10. Les textes des licences sont en anglais.",
+  "licenses.intro":"Mentions de droits d’auteur et licences des polices et composants de Solve10. Les textes des licences sont en anglais.",
   "licenses.sec_fonts":"Polices",
   "licenses.sec_parts":"Composants",
   "licenses.load_failed":"Impossible de charger le texte",
@@ -44957,7 +44957,7 @@ $("pcodev").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();co
 async function appShare(text){
   let S=null;try{const c=window.Capacitor;S=c&&c.Plugins&&c.Plugins.Share||null;if(S&&typeof c.isPluginAvailable==="function"&&!c.isPluginAvailable("Share"))S=null}catch(e){}
   if(!S||typeof S.share!=="function")return false;
-  try{await S.share({title:"Make10",text,dialogTitle:"Make10"});return true}
+  try{await S.share({title:"Solve10",text,dialogTitle:"Solve10"});return true}
   catch(e){return /cancel/i.test(String(e&&e.message||e))}
 }
 $("share").onclick=async()=>{
@@ -44966,7 +44966,7 @@ $("share").onclick=async()=>{
   const text=shareText(cur),url=shareUrlOf(cur);
   if(IS_APP){if(await appShare(text+"\n"+url))return}
   else if(navigator.share){
-    try{await navigator.share({title:"Make10",text,url});return}
+    try{await navigator.share({title:"Solve10",text,url});return}
     catch(e){if(e&&e.name==="AbortError")return}
   }
   try{await navigator.clipboard.writeText(text+"\n"+url);toast(t("toast.share_copied"),TOAST_QUICK)}

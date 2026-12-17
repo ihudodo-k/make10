@@ -12,7 +12,7 @@
 - ?lang= と一緒でも動く（前でも後でも）
 
 アプリの中の共有（Capacitor の偽物。isNativePlatform が真・Plugins.Share）:
-- 共有ボタンで Share の部品を呼ぶ（本文と ?c= の付いた URL を改行でつないだ 1 つの文・題 Make10）。navigator.share は使わない
+- 共有ボタンで Share の部品を呼ぶ（本文と ?c= の付いた URL を改行でつないだ 1 つの文・題 Solve10）。navigator.share は使わない
 - 共有の画面を閉じた（部品が「Share canceled」で断る）ときは、コピーもトーストもしない
 - 部品が無い・ほかの理由で失敗したときだけ、今までのコピー（同じ文）とトースト「共有の文面をコピーしました」
 本編の中のデイリーの共有（D1.37。Web のデイリーと同じ doShare()）も、アプリの中では同じ分かれ道:
@@ -138,14 +138,14 @@ def run(ui):
             ui.open(SAVE)
             ui.ev("start('course')")
             c0 = ui.ev("codeOf(cur)")
-            text = "Make10 のこの問題、解ける？ コード " + c0 + "\nhttps://make10.app/?c=" + c0
+            text = "Solve10 のこの問題、解ける？ コード " + c0 + "\nhttps://make10.app/?c=" + c0
             ui.ev(STUB)
             if has:
                 ui.check("アプリ: IS_APP は真", ui.ev("IS_APP"), True)
                 ui.click("share")
                 time.sleep(0.2)
-                ui.check("アプリ: 共有ボタンで Share の部品を呼ぶ（本文と ?c= の URL を改行でつなぐ・題 Make10）・navigator.share は使わない",
-                         [ui.ev("__CAPSHARE"), ui.ev("__SHARE")], [[{"title": "Make10", "text": text, "dialogTitle": "Make10"}], []])
+                ui.check("アプリ: 共有ボタンで Share の部品を呼ぶ（本文と ?c= の URL を改行でつなぐ・題 Solve10）・navigator.share は使わない",
+                         [ui.ev("__CAPSHARE"), ui.ev("__SHARE")], [[{"title": "Solve10", "text": text, "dialogTitle": "Solve10"}], []])
                 ui.check("アプリ: 共有できたらコピーもトーストもしない", [ui.ev("__CLIP"), ui.toasts()], [[], []])
                 ui.ev("__SHM='cancel'")
                 ui.click("share")
@@ -178,12 +178,12 @@ def run(ui):
             if mode in ("cancel", "fail"):
                 ui.ev("__SHM='%s'" % mode)
             pz = ui.ev("DAILY_DAYS[30]")
-            text = "Make10 DAILY #31\n%s\nこの 4 つの数字で 10 を作れる？\nhttps://make10.app/daily/" % " ".join(pz["id"])
+            text = "Solve10 DAILY #31\n%s\nこの 4 つの数字で 10 を作れる？\nhttps://make10.app/daily/" % " ".join(pz["id"])
             ui.check("アプリのデイリー（%s）: IS_APP は真・本編の中のデイリーを開いている" % mode, ui.ev("[IS_APP,MODE,shareCount]"), [True, "daily", 0])
             ui.click("share")
             time.sleep(0.3)
             got = [ui.ev("__CAPSHARE"), ui.ev("__SHARE"), ui.ev("__CLIP"), ui.toasts(), ui.ev("shareCount"), ui.text("hintstock")]
-            called = [] if mode == "none" else [{"title": "Make10", "text": text, "dialogTitle": "Make10"}]
+            called = [] if mode == "none" else [{"title": "Solve10", "text": text, "dialogTitle": "Solve10"}]
             if mode == "ok":
                 ui.check("アプリのデイリー: 共有ボタンで Share の部品を呼ぶ（共有文と URL を改行でつなぐ）・navigator.share もコピーもトーストも無い・共有 1 回でヒントがもらえる",
                          got, [called, [], [], [], 1, "1"])

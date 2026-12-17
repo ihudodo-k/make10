@@ -41,8 +41,8 @@ def run(ui):
     # ══ リンクの先のページ ══
     ui.c.goto(href, ready=READY)
     src = dui.read(dui.DOCS + "/privacy/index.html")
-    ui.check("リンクの先が開ける（題に「プライバシーポリシー」と Privacy Policy と Make10）",
-             ui.ev("document.title"), "プライバシーポリシー / Privacy Policy — Make10")
+    ui.check("リンクの先が開ける（題に「プライバシーポリシー」と Privacy Policy と Solve10）",
+             ui.ev("document.title"), "プライバシーポリシー / Privacy Policy — Solve10")
     ui.check("日本語と英語の節が 1 ページに並ぶ（切り替えは持たない）",
              ui.ev("[...document.querySelectorAll('main section')].map(s=>[s.id,s.lang,s.querySelector('h1').textContent])"),
              [["ja", "ja", "プライバシーポリシー"], ["en", "en", "Privacy Policy"]])

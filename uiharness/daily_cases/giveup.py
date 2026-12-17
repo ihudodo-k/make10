@@ -267,7 +267,7 @@ def run(ui):
                 ui.check("%d×%d: 確認だけが開く" % (w, h), ui.ev(OPEN), [SID])
                 layout("%d×%d" % (w, h), w, h)
                 if w > 430:
-                    ui.check("%d×%d: 幕は上の見出し（Make10 DAILY）にも掛かる" % (w, h),
+                    ui.check("%d×%d: 幕は上の見出し（Solve10 DAILY）にも掛かる" % (w, h),
                              ui.ev("(function(){const r=dhead.getBoundingClientRect();"
                                    "return (document.elementFromPoint(r.left+r.width/2,r.top+r.height/2).closest('.dsheet')||{}).id})()"), SID)
                 press_el("#gu-no")

@@ -277,7 +277,7 @@ def share_pct(kind, sec=None, agg=None):
 def share_text(row, kind=None, sec=None, agg=None, lang="ja"):
     """共有の文（URL の前まで）。kind … None（解く前）/ "s" / "g" """
     ja = lang == "ja"
-    lines = ["Make10 DAILY #%d" % row["no"]]
+    lines = ["Solve10 DAILY #%d" % row["no"]]
     digits = " ".join(row["id"])
     if kind is None:
         return "\n".join(lines + [digits, "この 4 つの数字で 10 を作れる？" if ja else "Can you make 10 with these four digits?"])

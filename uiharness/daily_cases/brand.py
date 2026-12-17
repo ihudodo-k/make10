@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""名前「Make10 DAILY」（D0.17。DAILY-SPEC 13-2・14-1）。
+"""名前「Solve10 DAILY」（D0.17。DAILY-SPEC 13-2・14-1）。
 
 - スマホ（と、低い広い画面）: 上のバーの中央を 2 行にする。上の行に名前、下の行に問題番号と日付。
   上のバーの高さは変えない。盤・トレイ・ほかのボタンの位置は 1px も動かない
@@ -13,7 +13,7 @@ import time
 
 from uiharness import daily_ui as dui
 
-NAME = "名前（Make10 DAILY）"
+NAME = "名前（Solve10 DAILY）"
 
 TZ = "Asia/Tokyo"
 GOLD = "rgb(220, 189, 110)"
@@ -67,9 +67,9 @@ def run(ui):
     for lang in ("ja", "en"):
         ui.open(now=at(1), tz=TZ, lang=lang, perf=True, api={"mode": "ok", "agg": AGG})
         pre = "%s: " % lang
-        ui.check(pre + "名前は「Make10」と「DAILY」（訳さない）。画面に出ている見出し（h1）は、上のバーの 1 つだけ",
+        ui.check(pre + "名前は「Solve10」と「DAILY」（訳さない）。画面に出ている見出し（h1）は、上のバーの 1 つだけ",
                  [ui.ev("[...document.querySelectorAll('#dmid .dbrand>*')].map(e=>e.tagName+':'+e.textContent)"), ui.ev(H1)],
-                 [["B:Make10", "SPAN:DAILY"], [["dmid", "Make10DAILY"]]])
+                 [["B:Solve10", "SPAN:DAILY"], [["dmid", "Solve10DAILY"]]])
         ui.check(pre + "下の行は、今までどおり問題番号と日付", ui.text("dinfo"), dui.top_text(1, day(1), lang))
         top, brand, info, btn = ui.ev(RECT % "#play .top"), ui.ev(RECT % "#dmid .dbrand"), ui.ev(RECT % "#dinfo"), ui.ev(RECT % "#dhelp")
         ui.check(pre + "上のバーの高さは、ボタンの高さのまま（2 行にしても変わらない）", [top[3], btn[3] in (44, 52)], [btn[3], True])
@@ -83,7 +83,7 @@ def run(ui):
                  [abs((a[0] + a[1]) / 2 - w / 2) < 1, abs((b[0] + b[1]) / 2 - w / 2) < 1, a[1] <= g[0], a[0] >= btn[0] + btn[2]],
                  [True, True, True, True])
         st = ui.ev(STYLE % ("#dmid .dbrand", "#dmid .dbrand"))
-        ui.check(pre + "Make10 は白の太字。DAILY は副次色で、小さく、字間を広げてある",
+        ui.check(pre + "Solve10 は白の太字。DAILY は副次色で、小さく、字間を広げてある",
                  [st["b"][:2], st["s"][0], st["s"][2] < st["b"][2], st["s"][3]], [[st["paper"], "700"], st["dim"], True, True])
         ui.check(pre + "名前に金は使わない（金の色が読めていることも見る）",
                  [st["gold"], st["gold"] in (st["b"][0], st["s"][0]),
@@ -130,7 +130,7 @@ def run(ui):
     nb, np_ = ui.ev(RECT % "#nobrand"), ui.ev(RECT % "#nopuzzle")
     ui.check("問題が無い日: 名前が、上のバーがあるはずの場所に出る（上から 12px・ボタンの高さ・画面の軸）。見出しはこの 1 つ",
              [ui.visible("nopuzzle"), ui.visible("play"), ui.ev(H1), nb[1], nb[3] in (44, 52), abs(nb[0] + nb[2] / 2 - w / 2) < 1],
-             [True, False, [["nobrand", "Make10DAILY"]], 12, True, True])
+             [True, False, [["nobrand", "Solve10DAILY"]], 12, True, True])
     st = ui.ev(STYLE % ("#nobrand", "#nobrand"))
     ui.check("問題が無い日: 名前の字は、上のバーの名前と同じ（白の太字と、副次色）", [st["b"][:2], st["s"][0]], [[st["paper"], "700"], st["dim"]])
     ui.ev(HIDE)
@@ -146,12 +146,12 @@ def run(ui):
             head = ui.ev(RECT % "#dhead")
             ui.check(pre + "見出しは画面の上・幅いっぱい・高さ 60px。見出し（h1）はこの 1 つで、列の中の名前は出さない",
                      [head, ui.ev(H1), ui.ev("getComputedStyle(document.querySelector('#dmid .dbrand')).display")],
-                     [[0, 0, sw, 60], [["dhead", "Make10DAILY"]], "none"])
+                     [[0, 0, sw, 60], [["dhead", "Solve10DAILY"]], "none"])
             ui.check(pre + "列は見出しの下。見出しと重ならず、残りの高さの中で上下の中央（高さの上限は 900px）",
                      [ui.ev(RECT % "#app"), app[1] >= 60, abs((app[1] - 60) - (sh - app[1] - app[3])) <= 1], [app, True, True])
             ui.check(pre + "列の中の真ん中は、問題番号と日付だけ（1 行）",
                      [ui.ev("document.getElementById('dmid').textContent"), ui.ev("dmid.getBoundingClientRect().height<20")],
-                     ["Make10DAILY" + dui.top_text(1, day(1)), True])
+                     ["Solve10DAILY" + dui.top_text(1, day(1)), True])
             a = ui.ev("(function(){const g=document.createRange();g.selectNodeContents(document.querySelector('#dhead .dbrand'));"
                       "const r=g.getBoundingClientRect();return [(r.left+r.right)/2,r.top,r.bottom]})()")
             ui.check(pre + "見出しの名前は、画面の左右の中央で、見出しの中に収まる", [abs(a[0] - sw / 2) < 1, a[1] >= 0, a[2] <= 60], [True, True, True])
@@ -180,7 +180,7 @@ def run(ui):
                          [ui.ev("(function(){const r=%s.getBoundingClientRect();return [r.left,r.top,r.width===innerWidth,r.height===innerHeight]})()" % sheet),
                           ui.ev("(document.elementFromPoint(innerWidth/2,30).closest('.dsheet')||{}).id"),
                           ui.ev("document.querySelector('#%s .dcard').getBoundingClientRect().width" % sheet), ui.ev(H1)],
-                         [[0, 0, True, True], sheet, 400, [["dhead", "Make10DAILY"]]])
+                         [[0, 0, True, True], sheet, 400, [["dhead", "Solve10DAILY"]]])
                 ui.ev("document.getElementById(%r).click()" % (btn_id + "-close"))
             ui.tick(45000)
             ui.solve(rows[0]["sol"], wait=1.3)
@@ -192,7 +192,7 @@ def run(ui):
         ui.resize(1440, 900)
         ui.open(now=at(0), tz=TZ)
         ui.check("パソコンの問題が無い日: 名前は見出しの 1 つだけ（列の中には出さない）",
-                 [ui.visible("nopuzzle"), ui.ev(H1), ui.visible("nobrand")], [True, [["dhead", "Make10DAILY"]], False])
+                 [ui.visible("nopuzzle"), ui.ev(H1), ui.visible("nobrand")], [True, [["dhead", "Solve10DAILY"]], False])
 
         # ══ 低い広い画面（1280×720 など）: 見出しは出さず、スマホと同じ出し方。列は今までどおり ══
         for sw, sh, app in ((1280, 720, [425, 0, 430, 720]), (1280, 767, [425, 0, 430, 767]), (900, 500, [235, 0, 430, 500]),
@@ -201,7 +201,7 @@ def run(ui):
             pre = "%d×%d: " % (sw, sh)
             ui.open(now=at(1), tz=TZ, perf=True, api={"mode": "ok", "agg": AGG})
             ui.check(pre + "見出しは出さず、名前は上のバーの 1 行目。列の位置と大きさは今までどおり",
-                     [ui.visible("dhead"), ui.ev(H1), ui.ev(RECT % "#app")], [False, [["dmid", "Make10DAILY"]], app])
+                     [ui.visible("dhead"), ui.ev(H1), ui.ev(RECT % "#app")], [False, [["dmid", "Solve10DAILY"]], app])
         ui.resize(1280, 720)
         for name, agg in (("みんなの結果が数字", AGG), ("集計中", PEND), ("通信できない", None)):
             ui.open(now=at(1), tz=TZ, perf=True, api={"mode": "ok", "agg": agg} if agg else None)

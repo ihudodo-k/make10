@@ -164,10 +164,10 @@ def run(ui):
                 full = lambda x: (x.replace("{no}", "99999").replace("{digits}", "9 9 9 9").replace("{time}", "59:59:59")      # noqa: E731
                                   .replace("{pct}", "100") + chr(10) + "https://make10.app/daily/")
                 xlen = lambda x: len(x) + x.count("⏱")                                                                    # noqa: E731
-                ui.check("共有の文（%s）: 1 行目は Make10 DAILY #{no}・行の数は日本語と同じ・2 行目は英語と同じ・URL を足して 280 字以内" % lg,
+                ui.check("共有の文（%s）: 1 行目は Solve10 DAILY #{no}・行の数は日本語と同じ・2 行目は英語と同じ・URL を足して 280 字以内" % lg,
                          [[o[k].split(chr(10))[0] for k in keys5], [len(o[k].split(chr(10))) - len(ja[k].split(chr(10))) for k in keys5],
                           [o[k].split(chr(10))[1] == en[k].split(chr(10))[1] for k in keys5], [xlen(full(o[k])) <= 280 for k in keys5]],
-                         [["Make10 DAILY #{no}"] * 5, [0] * 5, [True] * 5, [True] * 5])
+                         [["Solve10 DAILY #{no}"] * 5, [0] * 5, [True] * 5, [True] * 5])
         if name == "STR_DAILY":
             ui.check("デイリーの辞書のキーは daily. で始まる", [k for k in ja if not k.startswith("daily.")], [])
             # 使われているキーは、ソースを読んで数える（辞書の塊の外に書いてある "daily.…"）
@@ -186,15 +186,15 @@ def run(ui):
             ui.check("共有文のキーは 5 つで、日本語と英語で同じ。どの文も 1 行目は名前と番号（D0.21）",
                      [sorted(k for k in en if k.startswith("daily.share_") and k != "daily.share_result"),
                       [d[k].split("\n")[0] for d in (ja, en) for k in share_keys]],
-                     [share_keys, ["Make10 DAILY #{no}"] * 10])
+                     [share_keys, ["Solve10 DAILY #{no}"] * 10])
             ui.check("英語のヒントの回数は単位を出さない。日数は day / days",
                      [en["daily.unit_times"], en["daily.unit_day"]],
                      [{"one": "", "other": ""}, {"one": "day", "other": "days"}])
 
     # ══ 言語の決め方 ══
     state = "[document.documentElement.lang,document.title,dinfo.textContent,dver.textContent.replace(/[0-9.]+$/,'')]"
-    ja_want = ["ja", "Make10 デイリー", dui.top_text(3, day(3)), "デイリー "]
-    en_want = ["en", "Make10 Daily", dui.top_text(3, day(3), "en"), "Daily "]
+    ja_want = ["ja", "Solve10 デイリー", dui.top_text(3, day(3)), "デイリー "]
+    en_want = ["en", "Solve10 Daily", dui.top_text(3, day(3), "en"), "Daily "]
     for lang, nav, extra, want, what in [
             ("ja", "en-US", "", ja_want, "?lang=ja は、端末が英語でも日本語"),
             ("en", "ja-JP", "", en_want, "?lang=en は、端末が日本語でも英語"),
@@ -313,11 +313,11 @@ def run(ui):
     d1 = " ".join(rows[0]["id"])
     ui.check("英語の例（#1）: 5 通りの文",
              texts[0],
-             ["Make10 DAILY #1\n%s\nCan you make 10 with these four digits?" % d1,
-              "Make10 DAILY #1\n%s → 10  ⏱ 1:42\nHow fast are you?" % d1,
-              "Make10 DAILY #1\n%s → 10\nI gave up…\nCan you?" % d1,
-              "Make10 DAILY #1\n%s → 10  ⏱ 1:42\nFaster than 25%% of solvers\nHow fast are you?" % d1,
-              "Make10 DAILY #1\n%s → 10\nI gave up… (81%% solved it)\nCan you?" % d1])
+             ["Solve10 DAILY #1\n%s\nCan you make 10 with these four digits?" % d1,
+              "Solve10 DAILY #1\n%s → 10  ⏱ 1:42\nHow fast are you?" % d1,
+              "Solve10 DAILY #1\n%s → 10\nI gave up…\nCan you?" % d1,
+              "Solve10 DAILY #1\n%s → 10  ⏱ 1:42\nFaster than 25%% of solvers\nHow fast are you?" % d1,
+              "Solve10 DAILY #1\n%s → 10\nI gave up… (81%% solved it)\nCan you?" % d1])
     ui.check("英語の共有文に、日本語の文字が無い", [t for t in texts[0] if re.search(r"[　-ヿ㐀-鿿＀-￯]", t)], [])
 
     # ══ 両方の言語で、主な状態を巡る（はみ出し・折り返し。英語では日本語の文字が出ない）══
@@ -398,7 +398,7 @@ def run(ui):
                      ui.ev("[...document.querySelectorAll('.rcol .rn')].map(e=>e.textContent)"
                            ".concat([rshare.textContent.trim(),document.querySelector('.applink').textContent.trim(),"
                            "document.querySelector('#solbox .hbin').firstChild.nodeValue,sub.textContent])"),
-                     ["Time", "Hints", "Streak", "Share result", "Want more puzzles? Play Make10", "Solution", ""])
+                     ["Time", "Hints", "Streak", "Share result", "Want more puzzles? Play Solve10", "Solution", ""])
             ui.check("英語: ヒントの回数は数字だけ（単位の箱は出さず、数字は列の中央）。日数は 1 day",
                      ui.ev("(function(){const u=document.getElementById('r-hints-u'),b=document.getElementById('r-hints')"
                            ".getBoundingClientRect(),c=u.closest('.rcol').getBoundingClientRect();"

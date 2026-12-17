@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- 題と説明（検索。D1.2）。題は英語で最初から書く（検索と、スクリプトを動かさない読み手のため）。開いた後は
      applyI18n() が言語に合わせて daily.page_title に書き換える。説明は og:description と同じ文 -->
-<title data-i18n="daily.page_title">Make10 Daily — one number puzzle a day</title>
+<title data-i18n="daily.page_title">Solve10 Daily — one number puzzle a day</title>
 <meta name="description" content="Use four digits, in order, to make 10. A new puzzle every day.">
 <link rel="canonical" href="https://make10.app/daily/">
 <!-- アイコン（D1.2。DAILY-SPEC 2 章）。暗い地に金の「10」。ファイルはサイトの一番上（docs/ 直下）に置く（favicon.ico は Google がそこへ探しに来る） -->
@@ -15,21 +15,21 @@
 <!-- リンクを貼ったときの見た目（OGP。D0.20。DAILY-SPEC 9 章）。貼られた先はスクリプトを動かさないので、辞書を引かずに
      ここへ直に書く。英語だけ（D1.1。海外向け。D0.20〜D1.0 は日本語だけ）。URL は絶対パス。画像はどの日も同じ 1 枚（og.png。1200×630） -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Make10">
+<meta property="og:site_name" content="Solve10">
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://make10.app/daily/">
-<meta property="og:title" content="Make10 Daily — one number puzzle a day">
+<meta property="og:title" content="Solve10 Daily — one number puzzle a day">
 <meta property="og:description" content="Use four digits, in order, to make 10. A new puzzle every day.">
 <meta property="og:image" content="https://make10.app/daily/og.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Make10 Daily. Make 10 from the four digits 1, 2, 3, 4">
+<meta property="og:image:alt" content="Solve10 Daily. Make 10 from the four digits 1, 2, 3, 4">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Make10 Daily — one number puzzle a day">
+<meta name="twitter:title" content="Solve10 Daily — one number puzzle a day">
 <meta name="twitter:description" content="Use four digits, in order, to make 10. A new puzzle every day.">
 <meta name="twitter:image" content="https://make10.app/daily/og.png">
-<!-- Make10 デイリー（1 日 1 問）。仕様は DAILY-SPEC.md。
+<!-- Solve10 デイリー（1 日 1 問）。仕様は DAILY-SPEC.md。
      エンジン（有理数・構文解析・評価・盤の操作）と CSS は本編 docs/index.html から 1 文字も変えずに複製してある。
      複製したものと除外の一覧は DAILY-SPEC 18-3、照合は verify_daily.py のケース sync。
      外部から読むのは計測の 1 本だけ（計測は、合い言葉 WA_TOKEN があり、ホスト名が make10.app のときだけ。17-1）。
@@ -446,7 +446,7 @@ body.pop #app{z-index:3}
 /* 番号と日付が 1 行に収まらないとき（320px で 3 桁の番号と長い日付。D1.30）だけ、真ん中に寄せるための左の空きをやめて左に寄せる。
    収まるかは dmidFit() が測る（日付を書いたときと、画面の大きさが変わったとき）*/
 #dmid.tight{padding-left:0}
-/* 名前「Make10 DAILY」（13-2・14-1。D0.17）。訳さない（どの言語でも同じ字）。Make10 は太字の白、DAILY は小さく字間を広げた副次色。
+/* 名前「Solve10 DAILY」（13-2・14-1。D0.17）。訳さない（どの言語でも同じ字）。Solve10 は太字の白、DAILY は小さく字間を広げた副次色。
    金は使わない（金は正解の「10」だけ。1 章）。押せない（リンクにしない）。読み上げには見出し（h1）として読ませる。
    出す場所は 3 つで、画面に出ているのはいつも 1 つだけ（出ていないものは display:none なので、読み上げにも出ない）:
      スマホと低い画面 = 上のバーの中央の 1 行目（下の行が問題番号と日付）／パソコン（広くて高い画面）= 画面の上の、幅いっぱいの見出し #dhead／
@@ -609,14 +609,14 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 <body data-theme="ai" class="daily">
 <div id="bg"></div>
 <!-- パソコンの見出し（D0.17。広い画面でだけ出す）。名前は訳さない -->
-<header id="dhead"><h1 class="dbrand"><b>Make10</b><span>DAILY</span></h1></header>
+<header id="dhead"><h1 class="dbrand"><b>Solve10</b><span>DAILY</span></h1></header>
 <div id="app" class="daily">
   <div id="play" class="hide dplay" style="flex:1;display:flex;flex-direction:column">
     <div class="top">
       <!-- 左の席は「?」（遊び方）-->
       <button id="dhelp" class="plainbtn" data-i18n-label="daily.btn_help"></button>
       <!-- 中央: 1 行目に名前（スマホだけ。D0.17）、2 行目に問題番号と日付（drawTop() が #dinfo に書く）-->
-      <div class="info" id="dmid"><h1 class="dbrand"><b>Make10</b><span>DAILY</span></h1><div id="dinfo"></div></div>
+      <div class="info" id="dmid"><h1 class="dbrand"><b>Solve10</b><span>DAILY</span></h1><div id="dinfo"></div></div>
       <!-- 設定（歯車）。統計の左（D0.13）。統計と共有の位置は変えない -->
       <button id="dset" class="plainbtn" data-i18n-label="daily.btn_settings"></button>
       <button id="dstats" class="plainbtn" data-i18n-label="daily.btn_stats">
@@ -663,7 +663,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
     </div>
   </div>
   <!-- 「問題がありません」の日の名前（上のバーが無いので、その場所に出す。スマホだけ。D0.17）-->
-  <h1 id="nobrand" class="dbrand hide"><b>Make10</b><span>DAILY</span></h1>
+  <h1 id="nobrand" class="dbrand hide"><b>Solve10</b><span>DAILY</span></h1>
   <div id="nopuzzle" class="hide" data-i18n="daily.nopuzzle"></div>
   <!-- 統計（ポップアップ。幕 .dsheet の中のカード .dcard。13-12）-->
   <div id="dstatsheet" class="dsheet hide"><div class="dcard" role="dialog" aria-modal="true" aria-labelledby="dstat-title" tabindex="-1">
@@ -772,7 +772,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.37";
+const DAILY_VERSION="1.38";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -919,7 +919,7 @@ fr:{
   "hint.sr_open":"Indice {lv}/3 affiché. Suivant : {next}/3. Restants : {stock}"
 }};
 const STR_DAILY={ja:{
-  "daily.page_title":"Make10 デイリー",
+  "daily.page_title":"Solve10 デイリー",
   "daily.page_desc":"4 つの数字を順番どおりに使って 10 を作る。毎日 1 問。",
   "daily.top_date_html":"<b>#{no}</b><span>　{md}（{wd}）</span>",
   "daily.nopuzzle":"問題がありません",
@@ -956,11 +956,11 @@ const STR_DAILY={ja:{
   "daily.hint_sr_left":{other:"ヒント（残り {n} 回）"},
   "daily.hint_sr_spent":"これ以上のヒントはありません",
   "daily.share_result":"結果を共有",
-  "daily.share_before":"Make10 DAILY #{no}\n{digits}\nこの 4 つの数字で 10 を作れる？",
-  "daily.share_after":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nあなたは何秒？",
-  "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\n解いた人の {pct}% より速い\nあなたは何秒？",
-  "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nギブアップ…\nあなたは解ける？",
-  "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nギブアップ…（正解率 {pct}%）\nあなたは解ける？",
+  "daily.share_before":"Solve10 DAILY #{no}\n{digits}\nこの 4 つの数字で 10 を作れる？",
+  "daily.share_after":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nあなたは何秒？",
+  "daily.share_after_rank":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\n解いた人の {pct}% より速い\nあなたは何秒？",
+  "daily.share_giveup":"Solve10 DAILY #{no}\n{digits} → 10\nギブアップ…\nあなたは解ける？",
+  "daily.share_giveup_rate":"Solve10 DAILY #{no}\n{digits} → 10\nギブアップ…（正解率 {pct}%）\nあなたは解ける？",
   "daily.toast_copied":"コピーしました",
   "daily.toast_copy_failed":"コピーできません",
   "daily.help_title":"遊び方",
@@ -1039,7 +1039,7 @@ const STR_DAILY={ja:{
   "daily.move_net":"通信できませんでした。時間をおいて試してください"
 },
 en:{
-  "daily.page_title":"Make10 Daily",
+  "daily.page_title":"Solve10 Daily",
   "daily.page_desc":"Use four digits, in order, to make 10. A new puzzle every day.",
   "daily.top_date_html":"<b>#{no}</b><span> · {wd}, {md}</span>",
   "daily.nopuzzle":"No puzzle today",
@@ -1058,7 +1058,7 @@ en:{
   "daily.result_hints":"Hints",
   "daily.result_streak":"Streak",
   "daily.sols_other":"Other solutions",
-  "daily.app_link":"Want more puzzles? Play Make10",
+  "daily.app_link":"Want more puzzles? Play Solve10",
   "daily.stats_title":"Stats",
   "daily.stats_solved":"Solved",
   "daily.stats_streak":"Streak",
@@ -1078,11 +1078,11 @@ en:{
   "daily.hint_sr_left":{one:"Hint ({n} left)",other:"Hint ({n} left)"},
   "daily.hint_sr_spent":"No more hints",
   "daily.share_result":"Share result",
-  "daily.share_before":"Make10 DAILY #{no}\n{digits}\nCan you make 10 with these four digits?",
-  "daily.share_after":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nHow fast are you?",
-  "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nFaster than {pct}% of solvers\nHow fast are you?",
-  "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nI gave up…\nCan you?",
-  "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nI gave up… ({pct}% solved it)\nCan you?",
+  "daily.share_before":"Solve10 DAILY #{no}\n{digits}\nCan you make 10 with these four digits?",
+  "daily.share_after":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nHow fast are you?",
+  "daily.share_after_rank":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nFaster than {pct}% of solvers\nHow fast are you?",
+  "daily.share_giveup":"Solve10 DAILY #{no}\n{digits} → 10\nI gave up…\nCan you?",
+  "daily.share_giveup_rate":"Solve10 DAILY #{no}\n{digits} → 10\nI gave up… ({pct}% solved it)\nCan you?",
   "daily.toast_copied":"Copied",
   "daily.toast_copy_failed":"Couldn't copy",
   "daily.help_title":"How to play",
@@ -1158,7 +1158,7 @@ en:{
   "daily.move_net":"Couldn't connect. Please try again later"
 },
 es:{
-  "daily.page_title":"Make10 — Acertijo del día",
+  "daily.page_title":"Solve10 — Acertijo del día",
   "daily.page_desc":"Usa cuatro dígitos, en orden, para hacer 10. Un acertijo nuevo cada día.",
   "daily.top_date_html":"<b>#{no}</b><span> · {wd}, {md}</span>",
   "daily.nopuzzle":"Hoy no hay acertijo",
@@ -1177,7 +1177,7 @@ es:{
   "daily.result_hints":"Pistas",
   "daily.result_streak":"Racha",
   "daily.sols_other":"Otras soluciones",
-  "daily.app_link":"¿Quieres más acertijos? Juega a Make10",
+  "daily.app_link":"¿Quieres más acertijos? Juega a Solve10",
   "daily.stats_title":"Estadísticas",
   "daily.stats_solved":"Resueltos",
   "daily.stats_streak":"Racha",
@@ -1195,11 +1195,11 @@ es:{
   "daily.hint_sr_left":{one:"Pista (queda {n})",other:"Pista (quedan {n})"},
   "daily.hint_sr_spent":"No hay más pistas",
   "daily.share_result":"Compartir resultado",
-  "daily.share_before":"Make10 DAILY #{no}\n{digits}\n¿Puedes hacer 10 con estos cuatro dígitos?",
-  "daily.share_after":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\n¿Y tú, cuánto tardas?",
-  "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nMás rápido que el {pct}% de quienes lo resolvieron\n¿Y tú, cuánto tardas?",
-  "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nMe rendí…\n¿Y tú, lo resuelves?",
-  "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nMe rendí… (lo resolvió el {pct}%)\n¿Y tú, lo resuelves?",
+  "daily.share_before":"Solve10 DAILY #{no}\n{digits}\n¿Puedes hacer 10 con estos cuatro dígitos?",
+  "daily.share_after":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\n¿Y tú, cuánto tardas?",
+  "daily.share_after_rank":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nMás rápido que el {pct}% de quienes lo resolvieron\n¿Y tú, cuánto tardas?",
+  "daily.share_giveup":"Solve10 DAILY #{no}\n{digits} → 10\nMe rendí…\n¿Y tú, lo resuelves?",
+  "daily.share_giveup_rate":"Solve10 DAILY #{no}\n{digits} → 10\nMe rendí… (lo resolvió el {pct}%)\n¿Y tú, lo resuelves?",
   "daily.toast_copied":"Copiado",
   "daily.toast_copy_failed":"No se copió",
   "daily.help_title":"Cómo jugar",
@@ -1275,7 +1275,7 @@ es:{
   "daily.move_net":"No se pudo conectar. Inténtalo más tarde"
 },
 "pt-BR":{
-  "daily.page_title":"Make10 — Enigma do dia",
+  "daily.page_title":"Solve10 — Enigma do dia",
   "daily.page_desc":"Use quatro dígitos, na ordem, para fazer 10. Um enigma novo todo dia.",
   "daily.top_date_html":"<b>#{no}</b><span> · {wd}, {md}</span>",
   "daily.nopuzzle":"Nenhum enigma hoje",
@@ -1294,7 +1294,7 @@ es:{
   "daily.result_hints":"Dicas",
   "daily.result_streak":"Sequência",
   "daily.sols_other":"Outras soluções",
-  "daily.app_link":"Quer mais enigmas? Jogue Make10",
+  "daily.app_link":"Quer mais enigmas? Jogue Solve10",
   "daily.stats_title":"Estatísticas",
   "daily.stats_solved":"Resolvidos",
   "daily.stats_streak":"Sequência",
@@ -1312,11 +1312,11 @@ es:{
   "daily.hint_sr_left":{one:"Dica (resta {n})",other:"Dica (restam {n})"},
   "daily.hint_sr_spent":"Sem mais dicas",
   "daily.share_result":"Compartilhar resultado",
-  "daily.share_before":"Make10 DAILY #{no}\n{digits}\nConsegue fazer 10 com estes quatro dígitos?",
-  "daily.share_after":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nE você, quanto tempo leva?",
-  "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nMais rápido que {pct}% de quem resolveu\nE você, quanto tempo leva?",
-  "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nDesisti…\nVocê consegue?",
-  "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nDesisti… ({pct}% resolveram)\nVocê consegue?",
+  "daily.share_before":"Solve10 DAILY #{no}\n{digits}\nConsegue fazer 10 com estes quatro dígitos?",
+  "daily.share_after":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nE você, quanto tempo leva?",
+  "daily.share_after_rank":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nMais rápido que {pct}% de quem resolveu\nE você, quanto tempo leva?",
+  "daily.share_giveup":"Solve10 DAILY #{no}\n{digits} → 10\nDesisti…\nVocê consegue?",
+  "daily.share_giveup_rate":"Solve10 DAILY #{no}\n{digits} → 10\nDesisti… ({pct}% resolveram)\nVocê consegue?",
   "daily.toast_copied":"Copiado",
   "daily.toast_copy_failed":"Não copiado",
   "daily.help_title":"Como jogar",
@@ -1392,7 +1392,7 @@ es:{
   "daily.move_net":"Não foi possível conectar. Tente mais tarde"
 },
 de:{
-  "daily.page_title":"Make10 — Tagesrätsel",
+  "daily.page_title":"Solve10 — Tagesrätsel",
   "daily.page_desc":"Bilde mit vier Ziffern in ihrer Reihenfolge die 10. Jeden Tag ein neues Rätsel.",
   "daily.top_date_html":"<b>#{no}</b><span> · {wd}, {md}</span>",
   "daily.nopuzzle":"Heute kein Rätsel",
@@ -1411,7 +1411,7 @@ de:{
   "daily.result_hints":"Tipps",
   "daily.result_streak":"Serie",
   "daily.sols_other":"Weitere Lösungen",
-  "daily.app_link":"Mehr Rätsel? Spiel Make10",
+  "daily.app_link":"Mehr Rätsel? Spiel Solve10",
   "daily.stats_title":"Statistik",
   "daily.stats_solved":"Gelöst",
   "daily.stats_streak":"Serie",
@@ -1429,11 +1429,11 @@ de:{
   "daily.hint_sr_left":{one:"Tipp (noch {n})",other:"Tipp (noch {n})"},
   "daily.hint_sr_spent":"Keine weiteren Tipps",
   "daily.share_result":"Ergebnis teilen",
-  "daily.share_before":"Make10 DAILY #{no}\n{digits}\nSchaffst du 10 mit diesen vier Ziffern?",
-  "daily.share_after":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nUnd wie schnell bist du?",
-  "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nSchneller als {pct}% der Lösenden\nUnd wie schnell bist du?",
-  "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nIch habe aufgegeben …\nSchaffst du es?",
-  "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nIch habe aufgegeben … ({pct}% haben es gelöst)\nSchaffst du es?",
+  "daily.share_before":"Solve10 DAILY #{no}\n{digits}\nSchaffst du 10 mit diesen vier Ziffern?",
+  "daily.share_after":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nUnd wie schnell bist du?",
+  "daily.share_after_rank":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nSchneller als {pct}% der Lösenden\nUnd wie schnell bist du?",
+  "daily.share_giveup":"Solve10 DAILY #{no}\n{digits} → 10\nIch habe aufgegeben …\nSchaffst du es?",
+  "daily.share_giveup_rate":"Solve10 DAILY #{no}\n{digits} → 10\nIch habe aufgegeben … ({pct}% haben es gelöst)\nSchaffst du es?",
   "daily.toast_copied":"Kopiert",
   "daily.toast_copy_failed":"Nicht kopiert",
   "daily.help_title":"Anleitung",
@@ -1509,7 +1509,7 @@ de:{
   "daily.move_net":"Keine Verbindung. Bitte versuche es später erneut"
 },
 fr:{
-  "daily.page_title":"Make10 — Énigme du jour",
+  "daily.page_title":"Solve10 — Énigme du jour",
   "daily.page_desc":"Utilise quatre chiffres, dans l’ordre, pour faire 10. Une nouvelle énigme chaque jour.",
   "daily.top_date_html":"<b>#{no}</b><span> · {wd} {md}</span>",
   "daily.nopuzzle":"Pas d’énigme aujourd’hui",
@@ -1528,7 +1528,7 @@ fr:{
   "daily.result_hints":"Indices",
   "daily.result_streak":"Série",
   "daily.sols_other":"Autres solutions",
-  "daily.app_link":"Envie de plus d’énigmes ? Joue à Make10",
+  "daily.app_link":"Envie de plus d’énigmes ? Joue à Solve10",
   "daily.stats_title":"Statistiques",
   "daily.stats_solved":"Résolues",
   "daily.stats_streak":"Série",
@@ -1546,11 +1546,11 @@ fr:{
   "daily.hint_sr_left":{one:"Indice ({n} restant)",other:"Indice ({n} restants)"},
   "daily.hint_sr_spent":"Plus d’indice",
   "daily.share_result":"Partager le résultat",
-  "daily.share_before":"Make10 DAILY #{no}\n{digits}\nPeux-tu faire 10 avec ces quatre chiffres ?",
-  "daily.share_after":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nEt toi, en combien de temps ?",
-  "daily.share_after_rank":"Make10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nPlus rapide que {pct} % de ceux qui l’ont résolue\nEt toi, en combien de temps ?",
-  "daily.share_giveup":"Make10 DAILY #{no}\n{digits} → 10\nJ’ai abandonné…\nEt toi ?",
-  "daily.share_giveup_rate":"Make10 DAILY #{no}\n{digits} → 10\nJ’ai abandonné… ({pct} % l’ont résolue)\nEt toi ?",
+  "daily.share_before":"Solve10 DAILY #{no}\n{digits}\nPeux-tu faire 10 avec ces quatre chiffres ?",
+  "daily.share_after":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nEt toi, en combien de temps ?",
+  "daily.share_after_rank":"Solve10 DAILY #{no}\n{digits} → 10  ⏱ {time}\nPlus rapide que {pct} % de ceux qui l’ont résolue\nEt toi, en combien de temps ?",
+  "daily.share_giveup":"Solve10 DAILY #{no}\n{digits} → 10\nJ’ai abandonné…\nEt toi ?",
+  "daily.share_giveup_rate":"Solve10 DAILY #{no}\n{digits} → 10\nJ’ai abandonné… ({pct} % l’ont résolue)\nEt toi ?",
   "daily.toast_copied":"Copié",
   "daily.toast_copy_failed":"Copie impossible",
   "daily.help_title":"Comment jouer",
@@ -4249,7 +4249,7 @@ const IS_APP=(()=>{try{const c=window.Capacitor;return!!(c&&typeof c.isNativePla
 async function appShare(text){
   let S=null;try{const c=window.Capacitor;S=c&&c.Plugins&&c.Plugins.Share||null;if(S&&typeof c.isPluginAvailable==="function"&&!c.isPluginAvailable("Share"))S=null}catch(e){}
   if(!S||typeof S.share!=="function")return false;
-  try{await S.share({title:"Make10",text,dialogTitle:"Make10"});return true}
+  try{await S.share({title:"Solve10",text,dialogTitle:"Solve10"});return true}
   catch(e){return /cancel/i.test(String(e&&e.message||e))}
 }
 /* パソコンかどうか（D0.22）。主に使う指す道具が細かく（マウス・トラックパッド）、重ねて指せる端末。

@@ -18,7 +18,7 @@
   - ドメインは今後変えない（移すと localStorage の記録が消えるため）
 - **デイリーはずっと /daily/ に置く**（共有されたリンクを壊さないため）
 - **検索（基本の SEO。D1.2。ユーザーの指示）**: 検索に出すのはデイリーの `https://make10.app/daily/` だけ（お試し版の `/` とプライバシーポリシーは触らない）
-  - デイリーの head: `<title>` に英語の題 `Make10 Daily — one number puzzle a day` を最初から書く（og:title と同じ。開いた後は今までどおり
+  - デイリーの head: `<title>` に英語の題 `Solve10 Daily — one number puzzle a day` を最初から書く（og:title と同じ。開いた後は今までどおり
     `applyI18n()` が言語に合わせて `daily.page_title` に書き換える）／`<meta name="description">` に og:description と同じ英語の文／
     `<link rel="canonical" href="https://make10.app/daily/">`
   - **テスト表示（`?date=` が日付として読めたとき。11 章）だけ、JS で `<meta name="robots" content="noindex">` を足す**（ほかの日の問題を検索に出さない）。
@@ -333,9 +333,9 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
 
     | 状態 | 文 |
     |---|---|
-    | 解く前（出題として送る） | Make10 DAILY #1<br>8 7 5 2<br>この 4 つの数字で 10 を作れる？ |
-    | 解いた後 | Make10 DAILY #1<br>8 7 5 2 → 10  ⏱ 1:42<br>解いた人の 25% より速い<br>あなたは何秒？ |
-    | ギブアップの後 | Make10 DAILY #1<br>8 7 5 2 → 10<br>ギブアップ…（正解率 81%）<br>あなたは解ける？ |
+    | 解く前（出題として送る） | Solve10 DAILY #1<br>8 7 5 2<br>この 4 つの数字で 10 を作れる？ |
+    | 解いた後 | Solve10 DAILY #1<br>8 7 5 2 → 10  ⏱ 1:42<br>解いた人の 25% より速い<br>あなたは何秒？ |
+    | ギブアップの後 | Solve10 DAILY #1<br>8 7 5 2 → 10<br>ギブアップ…（正解率 81%）<br>あなたは解ける？ |
 
   - **みんなの中の位置**（解いた後の「解いた人の 25% より速い」の行と、ギブアップの後の「（正解率 81%）」）は、
     **みんなの結果（17-4）を受け取れているときだけ入れる。** 集計中（30 件未満）・通信できないとき・まだ届いていないときは、
@@ -368,7 +368,7 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
     Chromium は、Windows の共有画面へ、文をプレーンテキストの形式（`SetText`）、URL を Web リンクの形式（`SetWebLink`）と、
     **別々の形式で渡す**（`chrome/browser/webshare/win/share_operation.cc`）。送り先のアプリがリンクの形式だけを拾うと、文が落ちる。
     1 つの文にまとめれば、どの送り先でも片方だけが落ちることが無い。パソコンは、送り先のアプリが少なく、貼り付けのほうが確かなので、コピーにした
-  - **アプリの中（`IS_APP`。D1.37・本編 11.54）**: Capacitor の Share の部品で Android の共有の画面を出す（`appShare()`。本編 11.53 と同じ関数。渡すのは同じ「共有文＋改行＋URL」の 1 つの文・題と見出しは `Make10`）。
+  - **アプリの中（`IS_APP`。D1.37・本編 11.54）**: Capacitor の Share の部品で Android の共有の画面を出す（`appShare()`。本編 11.53 と同じ関数。渡すのは同じ「共有文＋改行＋URL」の 1 つの文・題と見出しは `Solve10`）。
     パソコンかどうかは見ない。閉じただけ（部品が `Share canceled` で断る）なら、コピーもトーストもしない（共有画面を閉じただけと同じく共有 1 回に数える）。
     部品が無い・ほかの理由で失敗したときだけ、同じ文をコピーして「コピーしました」。`IS_APP`（本編 11.48 と同じ決め方）と `appShare()` は Web のページにも本編と同じ文で置いた（`sync` が照合する）。
     Web のデイリーはアプリに入らないので `IS_APP` が偽で、動きは変わらない
@@ -383,14 +383,14 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
     | タグ | 中身 |
     |---|---|
     | `og:type` | `website` |
-    | `og:site_name` | `Make10` |
+    | `og:site_name` | `Solve10` |
     | `og:locale` | `en_US`（**別の言語の og は付けない**。`og:locale:alternate` も付けない） |
     | `og:url` | `https://make10.app/daily/` |
-    | `og:title`・`twitter:title` | `Make10 Daily — one number puzzle a day` |
+    | `og:title`・`twitter:title` | `Solve10 Daily — one number puzzle a day` |
     | `og:description`・`twitter:description` | `Use four digits, in order, to make 10. A new puzzle every day.` |
     | `og:image`・`twitter:image` | `https://make10.app/daily/og.png` |
     | `og:image:type`・`og:image:width`・`og:image:height` | `image/png`・`1200`・`630` |
-    | `og:image:alt` | `Make10 Daily. Make 10 from the four digits 1, 2, 3, 4` |
+    | `og:image:alt` | `Solve10 Daily. Make 10 from the four digits 1, 2, 3, 4` |
     | `twitter:card` | `summary_large_image` |
 
     - 前の中身（D0.20〜D1.0。日本語）: `og:locale` は `ja_JP`／題 `Make10 DAILY — 1 日 1 問の数字パズル`／説明 `4 つの数字で 10 を作る。毎日、みんなと同じ 1 問に挑戦。`／
@@ -398,8 +398,8 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
 
   - **URL は絶対パス**（`https://make10.app/daily/` で始める。相対パスは、貼られた先で画像が出ない）
   - og のタグは `property=`、twitter のタグは `name=` で書く
-  - **画像は `docs/daily/og.png` の 1 枚**（1200×630 の PNG・34KB。上限は 300KB。D0.29 で色だけを黒と白に替えて撮り直した。D1.1 で下の 1 行だけを英語にして撮り直した。ほかの形は D0.20 のまま）。**どの日も同じ**（URL が 1 つなので、日ごとに変えない）
-    - 絵: 地は `--ink`。上から、名前（`Make10` は `--paper` の太字 82px、`DAILY` は `--dim` の 52px・字間 22%）、
+  - **画像は `docs/daily/og.png` の 1 枚**（1200×630 の PNG・35KB。上限は 300KB。D0.29 で色だけを黒と白に替えて撮り直した。D1.1 で下の 1 行だけを英語にして撮り直した。D1.38 で名前だけを `Solve10` に替えて撮り直した（名前の幅は約 477px で、中央の正方形に収まる）。ほかの形は D0.20 のまま）。**どの日も同じ**（URL が 1 つなので、日ごとに変えない）
+    - 絵: 地は `--ink`。上から、名前（`Solve10` は `--paper` の太字 82px、`DAILY` は `--dim` の 52px・字間 22%）、
       4 つの数字 `1 2 3 4`（`--paper` の太字 120px。間に薄い点）、細い線（`--paper` の 50%・2px。正解の線と同じ考え）、
       金の「10」（`--gold` の太字 164px）、説明の 1 行「Make 10 from four digits · One puzzle a day」（`--dim` の 42px・折り返さない。
       D0.20〜D1.0 は「4つの数字で10を作る　1日1問」）。字は Zen Kaku Gothic New
@@ -408,7 +408,7 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
     - **名前・数字・「10」は、画像の中央の正方形（630×630）に収めてある**（LINE の小さいカードなど、
       中央を正方形に切り抜く出し方でも欠けない。説明の 1 行だけは両端が切れる。英語の 1 行は幅が約 860px あり、日本語のときより多く切れる）
     - 作り方: HTML を headless Chrome で 1200×630 に撮った（元の HTML はリポジトリの外の `Documents\make10_daily_screens\og\`。
-      D1.1 の英語は `ke.html`、D0.29〜D1.0 の黒と白は `k.html`（どちらも `common_k.css`）、D0.20〜D0.28 の藍は `a.html`・`common.css`。撮るのは同じ場所の `shot.py`。作り直すときは、同じ寸法で撮って置き換える）。
+      D1.38 の名前 Solve10 は `ks.html`（`ke.html` の名前だけを替えたもの）、D1.1〜D1.37 の英語は `ke.html`、D0.29〜D1.0 の黒と白は `k.html`（どちらも `common_k.css`）、D0.20〜D0.28 の藍は `a.html`・`common.css`。撮るのは同じ場所の `shot.py`。作り直すときは、同じ寸法で撮って置き換える）。
       **絵を変えても、ファイルの名前は変えない**（貼られた先がすでに覚えている URL を壊さないため。
       覚えられた古い絵を替えたいときだけ、`og.png?v=2` のように印を付ける）
   - 画像のほかの案（D1.1。採らなかったもの）: 下の 1 行を消し、残りを 30px 下げて上下の中央に寄せた、言葉の無い絵（`kn.html`）。
@@ -653,7 +653,7 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
     **動きを減らす設定では、線が 1 コマも見えず、数字も光らず、読み出し行が途中のコマ無しで行き先に着くこと**
   - **`ogp`（リンクを貼ったときの見た目。D0.20。9 章）**: head のソースに、og のタグ 11 個（`property=`）と twitter のタグ 4 個（`name=`）が、
     決めた名前で 1 つずつ揃い、中身が空でないこと／**`og:url`・`og:image`・`twitter:image` が `https://make10.app/daily/` で始まる絶対パスであること**／
-    題に「Make10 Daily」、説明に「four digits」と「10」が入り、og と twitter で同じであること（D1.1 で英語に替えた）／`og:locale` が `en_US` で、別の言語の og を付けていないこと／
+    題に「Solve10 Daily」、説明に「four digits」と「10」が入り、og と twitter で同じであること（D1.1 で英語に替えた）／`og:locale` が `en_US` で、別の言語の og を付けていないこと／
     **`docs/daily/og.png` があり、1200×630 の PNG で、300KB 以下であること**（PNG の先頭を読む。タグの寸法とも合う）／
     開いたページの head のタグが、日本語でも英語でもソースと同じであること（スクリプトが書き換えない）／画像がページと同じ場所から読めること／
     **検索（D1.2。2 章）**: ソースの `<title>` が 1 つで英語の題（og:title と同じ）・`description` が og:description と同じ・canonical が `/daily/` の 1 つ・
@@ -903,7 +903,7 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
   結果の画面では計算せず（ずれ 0）、解いた直後の位置から、読み出し行と同じ 0.3 秒の動きで結果の画面の位置へ寄る（下へだけ動く）。
   制約のある日は、上の段の下に使えない記号の 1 行（`#banline`）があるが、決め方はユーザーの指示どおり `#dinfo` の字の下端で、`#banline` は見ない
   **線を引くのは、解いた瞬間の 1 度だけ**（解いた後に開き直したとき・ギブアップしたときは引かない）
-- **名前「Make10 DAILY」を、どの画面にも 1 つ出す**（D0.17。スマホは上のバーの 1 行目＝13-2、パソコンは画面の上の見出し＝14-1、
+- **名前「Solve10 DAILY」を、どの画面にも 1 つ出す**（D0.17。スマホは上のバーの 1 行目＝13-2、パソコンは画面の上の見出し＝14-1、
   「問題がありません」の日も出す）。金は使わない。押せない
 - 遊び方は「?」から見られる（13-10。D0.5。D0.16 で、見本の盤を使った説明にした。**自動では出さない** ―― D0.25。D0.24 までは初回だけ自動で出していた）。末尾にプライバシーポリシーへのリンクを置く（17-6。D0.6）
 - `DAILY_VERSION` は画面のいちばん下（中央）に小さく出す（2 章）。文は「デイリー 0.3」
@@ -938,8 +938,8 @@ python make10.py daily --app ""               # 本編（docs/index.html）に�
     `#1090　12月30日（金）`）は 117.1px（英語は 94.9px）で、幅 360px でも歯車の箱まで 12px・歯車の線まで 21px 空く
     （文字の右端 238.6・歯車の箱の左端 251）。3 桁までの問題番号（最初の約 2 年 9 か月）では、さらに 6px 以上空く
 - 中央に「#23　10月7日（水）」（問題番号・日付・曜日）
-- **中央は 2 行にする**（D0.17）。上の行に名前「**Make10** DAILY」、下の行に今までの「#23　10月7日（水）」
-  - **名前の組み方**: `Make10` は太字の白（`--paper`・12px・字間 2%）、`DAILY` は小さく（9px）字間を広げた（22%）副次色（`--dim`）。
+- **中央は 2 行にする**（D0.17）。上の行に名前「**Solve10** DAILY」、下の行に今までの「#23　10月7日（水）」
+  - **名前の組み方**: `Solve10` は太字の白（`--paper`・12px・字間 2%）、`DAILY` は小さく（9px）字間を広げた（22%）副次色（`--dim`）。
     **訳さない**（どの言語でも同じ字。辞書には入れず、ページに直に書く）
   - **金は使わない**（金は正解の「10」だけ。1 章）。白と副次色だけ
   - **押せない**（リンクにもボタンにもしない）。**読み上げには見出し（`h1`）として読ませる**。画面に出ている `h1` は、いつも 1 つだけ
@@ -1380,7 +1380,7 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
   **曲線は、減速して止まる `--zoneEase` だけ**（行き過ぎない）。**動かすのは `opacity` と `transform` だけ**（レイアウトを起こさない）。
   閉じ始めたら、もう押せない。閉じる動きの途中で開き直しても、開いたまま残る
   - **動きを減らす設定では、動かずに出て、動かずに消える**（1 章の全体の決まり `animation:none`。JS も、閉じる動きを待たずにその場で隠す）
-- **広い画面（14-1）**: 幕は、上の見出し（`Make10 DAILY`）にも掛かる（開いている間だけ、列を見出しより手前に出す ―― `body.pop`）。カードは幅 400px で中央
+- **広い画面（14-1）**: 幕は、上の見出し（`Solve10 DAILY`）にも掛かる（開いている間だけ、列を見出しより手前に出す ―― `body.pop`）。カードは幅 400px で中央
 - **時間は止めない**（7 章）。トーストは、ポップアップより手前に出る
 - **寸法と動きの長さは、CSS の変数が持つ**（`html` の `--popPad`・`--popTop`・`--popW`・`--popR`・`--popIn`・`--popOut`）。JS には同じ数を書かない
   （閉じる動きの長さは、計算後のスタイルから読む）。変数を `:root` でなく `html` に置くのは、本編から複製した `:root` の規則とセレクタを分けるため（18-3）
@@ -1396,13 +1396,13 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
 - みんなの結果（17-4）も Figma には描いていない。実装してから実機で決める
 - 設定のシートと歯車（13-11。D0.13）も Figma には描いていない
 - ポップアップ（13-12。D0.26）も Figma には描いていない
-- 名前「Make10 DAILY」（上のバーの 2 行・パソコンの見出し。D0.17）も Figma には無い。Figma とは違う形になっている（13-2・14-1）
+- 名前「Solve10 DAILY」（上のバーの 2 行・パソコンの見出し。D0.17）も Figma には無い。Figma とは違う形になっている（13-2・14-1）
 
 ## 14. パソコン
 ### 14-1. 画面
 - 列は幅 430・高さ最大 900 で、左右の中央に置く
 - **広くて高い画面（幅 720px 以上・高さ 768px 以上）では、画面の上に、幅いっぱいの見出しを置く**（D0.17。`#dhead`）
-  - 高さ 60px（`--dheadH`）。中央に名前「**Make10** DAILY」（13-2 と同じ組み方で少し大きい ―― `Make10` 17px・`DAILY` 11.5px）。
+  - 高さ 60px（`--dheadH`）。中央に名前「**Solve10** DAILY」（13-2 と同じ組み方で少し大きい ―― `Solve10` 17px・`DAILY` 11.5px）。
     下に細い線 1 本（`--paper` の 10%）。地は地の色（`--ink`）。金は使わない。押せない。読み上げには見出し（`h1`）
   - **列は見出しの下に置き、残りの高さ（画面の高さ − 60px）の中で、上下の中央**。高さの上限 900px はそのまま
     （1440×900 は列が 60〜900、1366×768 は 60〜768、1920×1080 は 120〜1020）
@@ -1595,7 +1595,7 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
 
 | キー | 場所 | 日本語 | 英語 | 印 |
 |---|---|---|---|---|
-| `daily.page_title` | ページの `<title>` | Make10 デイリー | Make10 Daily | 足 |
+| `daily.page_title` | ページの `<title>` | Solve10 デイリー | Solve10 Daily | 足 |
 | `daily.top_date_html` | 上のバーの中央 | `<b>#{no}</b><span>　{md}（{wd}）</span>` | `<b>#{no}</b><span> · {wd}, {md}</span>` | 決（D0.3 でキーを `_html` に。問題番号と日付で字の様式が違うため。見える文字は同じ。月日と曜日は `Intl`。16-3） |
 | `daily.btn_help` | 「?」の名前（`title`・`aria-label`） | 遊び方 | How to play | 足 |
 | `daily.btn_giveup` | ギブアップの入口の名前 | ギブアップ | Give up | 足 |
@@ -1656,7 +1656,7 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
 | `daily.sols_other` | 全解答のラベル（ギブアップの後） | 別解： | Other solutions | D1.16 で「ほかの解き方：」から（ユーザーの指示）。D0.3 で日本語に「：」を足した（式の前に置くラベル。`hint.label_example` の「解答例：」と同じ形。英語はコロンなし・余白は CSS） |
 | `daily.unit_times` | 結果の 3 列のヒントの単位 | 回 | （出さない。空の文） | 足（D0.3。Figma の D08。複数形の形で持つ。英語は D0.5 で決めた。16-3） |
 | `daily.version` | 版の表示 | デイリー {v} | Daily {v} | 足（D0.3。Figma の「デイリー 0.1」。英語は D0.5 で決めた） |
-| `daily.app_link` | アプリへの導線 | もっと解きたい人はアプリで | Want more puzzles? Play Make10 | 決（矢印なし） |
+| `daily.app_link` | アプリへの導線 | もっと解きたい人はアプリで | Want more puzzles? Play Solve10 | 決（矢印なし） |
 
 **統計・そのほか**
 
@@ -1677,11 +1677,11 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
 
 | キー | 場所 | 日本語 | 英語 | 印 |
 |---|---|---|---|---|
-| `daily.share_before` | 解く前 | Make10 DAILY #{no}<br>{digits}<br>この 4 つの数字で 10 を作れる？ | Make10 DAILY #{no}<br>{digits}<br>Can you make 10 with these four digits? | D0.21 |
-| `daily.share_after` | 解いた後（位置なし） | Make10 DAILY #{no}<br>{digits} → 10  ⏱ {time}<br>あなたは何秒？ | Make10 DAILY #{no}<br>{digits} → 10  ⏱ {time}<br>How fast are you? | D0.21 |
-| `daily.share_after_rank` | 解いた後（位置あり） | Make10 DAILY #{no}<br>{digits} → 10  ⏱ {time}<br>解いた人の {pct}% より速い<br>あなたは何秒？ | Make10 DAILY #{no}<br>{digits} → 10  ⏱ {time}<br>Faster than {pct}% of solvers<br>How fast are you? | D0.21 |
-| `daily.share_giveup` | ギブアップの後（正解率なし） | Make10 DAILY #{no}<br>{digits} → 10<br>ギブアップ…<br>あなたは解ける？ | Make10 DAILY #{no}<br>{digits} → 10<br>I gave up…<br>Can you? | D0.21 |
-| `daily.share_giveup_rate` | ギブアップの後（正解率あり） | Make10 DAILY #{no}<br>{digits} → 10<br>ギブアップ…（正解率 {pct}%）<br>あなたは解ける？ | Make10 DAILY #{no}<br>{digits} → 10<br>I gave up… ({pct}% solved it)<br>Can you? | D0.21 |
+| `daily.share_before` | 解く前 | Solve10 DAILY #{no}<br>{digits}<br>この 4 つの数字で 10 を作れる？ | Solve10 DAILY #{no}<br>{digits}<br>Can you make 10 with these four digits? | D0.21 |
+| `daily.share_after` | 解いた後（位置なし） | Solve10 DAILY #{no}<br>{digits} → 10  ⏱ {time}<br>あなたは何秒？ | Solve10 DAILY #{no}<br>{digits} → 10  ⏱ {time}<br>How fast are you? | D0.21 |
+| `daily.share_after_rank` | 解いた後（位置あり） | Solve10 DAILY #{no}<br>{digits} → 10  ⏱ {time}<br>解いた人の {pct}% より速い<br>あなたは何秒？ | Solve10 DAILY #{no}<br>{digits} → 10  ⏱ {time}<br>Faster than {pct}% of solvers<br>How fast are you? | D0.21 |
+| `daily.share_giveup` | ギブアップの後（正解率なし） | Solve10 DAILY #{no}<br>{digits} → 10<br>ギブアップ…<br>あなたは解ける？ | Solve10 DAILY #{no}<br>{digits} → 10<br>I gave up…<br>Can you? | D0.21 |
+| `daily.share_giveup_rate` | ギブアップの後（正解率あり） | Solve10 DAILY #{no}<br>{digits} → 10<br>ギブアップ…（正解率 {pct}%）<br>あなたは解ける？ | Solve10 DAILY #{no}<br>{digits} → 10<br>I gave up… ({pct}% solved it)<br>Can you? | D0.21 |
 
 - 表の `<br>` は改行（辞書では `\n`）。文を丸ごと持ち、位置のある・なしで文を分ける（文を前後に分けて継がない。本編の決まり）
 - `{digits}` はその日の 4 つの数字を空白で区切ったもの（`8 7 5 2`）、`{time}` は時間（`1:42`）、`{pct}` は位置か正解率（9 章）
@@ -1849,7 +1849,7 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
 | 統計の「平均時間」（英語） | `Avg. time` | `Average time`（本編の統計 `stats.avg` と同じ。9.8 で本編は直近 30 問の平均 `Avg. time (last 30)` にし、9.9 で名前は `Avg. time` に戻した（数え方は直近 30 問のまま）。Web のデイリーは変えていない） |
 | 共有文の区切り（英語） | 「 — 」 | xlsx のまま（ダッシュ）。画面の外の共有文は「 · 」の決まりの対象外（16-3）。**D0.21 で共有文を複数行に作り直し、ダッシュは使わなくなった**（16-4） |
 | 「問題がありません」（英語） | `No puzzle today. Check back tomorrow!` | `No puzzle today` |
-| アプリへの導線（英語） | `Want more? Play Make10 →` | `Want more puzzles? Play Make10`（矢印なし） |
+| アプリへの導線（英語） | `Want more? Play Make10 →` | `Want more puzzles? Play Solve10`（矢印なし） |
 
 **C. xlsx に無く、この章で足した文**（表の「足」。18 キー。文は決まっている）
 
@@ -1877,9 +1877,9 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
 `STR_CORE`・`STR_DAILY` に `es`・`pt-BR`・`de`・`fr` の文を全部入れた（135 キー）。言葉と決まりは本編の GAME-SPEC 13-9 と `I18N-GLOSSARY.md` に合わせる。
 `STR_CORE` は本編と 1 文字も同じ（18-3）。`STR_DAILY` と本編の `daily.*` の同じキーも同じ文（`qa/dict_check.py` が見る）。
 
-- 題は `Make10 DAILY` のまま（名前は訳さない。`daily.page_title` はどの言語も `Make10 Daily`）。説明 `daily.page_desc` は言語ごと（D1.23 で言語に合わせた）
+- 題は `Solve10 DAILY` のまま（名前は訳さない。`daily.page_title` はどの言語も `Solve10 Daily`）。説明 `daily.page_desc` は言語ごと（D1.23 で言語に合わせた）
 - 名前は `Acertijo del día`・`Enigma do dia`・`Tagesrätsel`・`Énigme du jour`（本編のホームの 4 行目）
-- **共有の文**: 1 行目は `Make10 DAILY #{no}`、2 行目は `{digits} → 10` で、どの言語でも同じ（貼られた先で、言語が違っても同じ遊びと分かる）。
+- **共有の文**: 1 行目は `Solve10 DAILY #{no}`、2 行目は `{digits} → 10` で、どの言語でも同じ（貼られた先で、言語が違っても同じ遊びと分かる）。
   行の数は日本語と同じ。感嘆の ! と ¡ を入れない。いちばん長い値（`#99999`・`59:59:59`・`100%`）と URL を足しても、X の数え方で 280 字の内
   （ケース `lang` が 5 つの共有の文で見る）
 - **みんなの結果の見出し（`daily.agg_rate`）は短い語**（D1.25）: `Aciertos`・`Acertos`・`Gelöst`・`Réussite`。`#aggbox .ac` の枠 68px に 1 行で収める（D1.24 の `Tasa de acierto` 78px・`Taxa de acerto` 75px・`Lösungsquote` 71px・`Taux de réussite` 84px は、どの画面の大きさでも隣の見出しにかかっていた）。折り返す形にしないのは、言語によって箱の高さが変わり、`layoutResult()` の詰め方が変わるため。日本語と英語は変えていない。ケース `lang` が、6 つの言語で見本の数字（`agg=demo`）を出し、枠からはみ出さないこと（`scrollWidth` ≤ `clientWidth`）と 2 つの見出しが重ならないことを見る
@@ -1983,7 +1983,7 @@ D0.37 で、別の端末へ移す画面（`#dmovesheet`。10-1）も同じカー
     `Origin` は curl から偽れるので、偽った要求を大量に送られると、Workers の無料の回数（1 日 10 万回。断った要求も数える）と
     D1 の書き込み（1 日 10 万行）を使い切られ、その日のあいだ集計とデータ移行が止まる。WAF は Worker より前で止めるので、止めた要求はどちらにも入らない。
     `/r` に Worker の中の回数の制限（`XFER_LIMIT` と同じ形）は掛けない（断った要求も Workers の回数に入るため）。
-    **WAF は、Cloudflare の側で IP ごとに要求を数える**（Make10 の Worker も D1 も IP を受け取らない）。プライバシーポリシーの 5 に、
+    **WAF は、Cloudflare の側で IP ごとに要求を数える**（Solve10 の Worker も D1 も IP を受け取らない）。プライバシーポリシーの 5 に、
     IP は「データ移行のとき」と「結果を送るとき」に Cloudflare の側で回数を数えるためにだけ使い、保存しない、と書いた（2026-10-21。ユーザーの指示。17-6）。
     止めた返事には CORS のヘッダーが付かないので、ページからは通信の失敗に見える（集計は送り直し、データ移行は「通信できませんでした」。11 章のケース `inputs`）。
     偽の結果で数を歪められること自体は、WAF の後も、1 つの IP から 10 秒に 5 回までは残る（この節の「ズル（水増し）への備え」のとおり受け入れる）
@@ -2061,7 +2061,7 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
 - **日本語と英語を 1 ページに並べる**（言語の切り替えは持たない）
 - **デイリーの遊び方の末尾からリンクする**（13-1・16-6）
 - **本編の Web 版を非公開にしても、このページは残す**（Google Play の掲載とアプリの中からも、この URL を指すため）
-- Google Play でも使える形にする: 題に「プライバシーポリシー」と書く／アプリ名（Make10）か開発者名を書く／
+- Google Play でも使える形にする: 題に「プライバシーポリシー」と書く／アプリ名（Solve10）か開発者名を書く／
   公開されていて地域で制限しない URL（PDF にしない）／開発者の情報と問い合わせの窓口／
   集めるもの・使い道・渡す相手／保存する期間と消す方針
 - 書く内容（デイリーの分）
@@ -2072,11 +2072,11 @@ D0.3〜D0.23 は、画面を見ている間だけ数えていた）。**60 分�
 - アプリの分（広告など）は、アプリを作るときに足す
 - **問い合わせの窓口は、Make10 用に作った Gmail のアドレス `make10alfa@gmail.com`**
 - **D0.6 で作った**（`docs/privacy/index.html`）
-  - 題は「プライバシーポリシー / Privacy Policy — Make10」。上に日本語の節（`#ja`）、下に英語の節（`#en`・`lang="en"`）。
+  - 題は「プライバシーポリシー / Privacy Policy — Solve10」。上に日本語の節（`#ja`）、下に英語の節（`#en`・`lang="en"`）。
     どちらも 10 の見出しで、同じ内容: 集めるもの／使い道と保存のしかた／通信の相手に届くもの／来た人数の計測／
     端末の中にだけ保存するもの／保存する期間／第三者への提供／アプリについて／このポリシーの変更／お問い合わせ
   - **スクリプトを持たない**。外から読むのは書体（Google Fonts）だけ。色はデイリーの黒と白（直値。ページが別なので変数を共有しない。D0.29 で藍から替えた）。
-    幅は最大 640px。上に、デイリーへ戻るリンク（`MAKE10`）
+    幅は最大 640px。上に、デイリーへ戻るリンク（`SOLVE10`）
   - **通信の相手には、Cloudflare のほかに GitHub（ページの配信）と Google（書体の配信）も書いた**（どれも IP アドレスなどが届くため）
   - 保存する期間は「足し合わせた数を、期限を決めずに保存する。個人につながる情報を持たないので、特定の人の分だけは消せない」
   - 開発者の名前は書かず、「個人が開発・運営しています」とした（Google Play に出すときに、掲載の名前と揃える）
