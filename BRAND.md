@@ -1,6 +1,6 @@
 # Solve10 — Target Audience & Design Direction
 
-> 名前は Solve10（2026-12-16 に Make10 から替えた。ドメイン・保存のキー・アプリの ID は make10 のまま）
+> 名前は Solve10（2026-12-16 に Make10 から替えた。ドメイン・保存のキーは make10 のまま。アプリの ID は 2026-12-18 に app.make10 から app.solve10 に替えた）
 
 Solve10のUI/UXデザインを検討する際は、以下のターゲット・ブランド方針を必ず基準にしてください。
 

@@ -48,7 +48,7 @@
 
 | 日本語 | en | es | pt-BR | de | fr | メモ |
 |---|---|---|---|---|---|---|
-| Solve10（ゲームの名前） | Solve10 | Solve10 | Solve10 | Solve10 | Solve10 | **名前は Solve10。どの言語でも訳さず、この形で書く**（11.56・D1.38。2026-12-16 に Make10 から替えた。ドメイン make10.app・保存のキー・アプリの ID は make10 のまま）。共有の文の頭の `Solve10 DAILY #番号` も、どの言語でも同じ（並べて見たときに同じゲームだと分かるように） |
+| Solve10（ゲームの名前） | Solve10 | Solve10 | Solve10 | Solve10 | Solve10 | **名前は Solve10。どの言語でも訳さず、この形で書く**（11.56・D1.38。2026-12-16 に Make10 から替えた。ドメイン make10.app・保存のキーは make10 のまま。アプリの ID は 2026-12-18 から app.solve10）。共有の文の頭の `Solve10 DAILY #番号` も、どの言語でも同じ（並べて見たときに同じゲームだと分かるように） |
 | 問題（1 問） | puzzle | acertijo | enigma | Rätsel | énigme | es の problema は「No hay problema」（問題ない）と読めるので避けた。pt の desafio・fr の défi は挑戦モードの名前なので避けた |
 | クラシック | Classic | Clásico | Clássico | Klassisch | Classique | |
 | フリープレイ | Free Play | Juego libre | Jogo livre | Freies Spiel | Jeu libre | |

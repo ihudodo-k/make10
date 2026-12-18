@@ -50,10 +50,12 @@ if (keystorePropsFile.exists()) {
 }
 
 android {
+    // アプリの ID（applicationId）は app.solve10（2026-12-18。Play Console のパッケージ名）。namespace と Java の package は app.make10 のまま
+    // （R と MainActivity の場所を決めるだけで、ストアと端末が見る ID とは別。APP-PLAN 9 章）
     namespace = "app.make10"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.make10"
+        applicationId "app.solve10"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersion.code

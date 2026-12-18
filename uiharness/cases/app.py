@@ -106,17 +106,25 @@ def run(ui):
     cfg = json.loads(read("app/capacitor.config.json"))
     man = read("app/android/app/src/main/AndroidManifest.xml")
     act = read("app/android/app/src/main/java/app/make10/MainActivity.java")
+    strs = read("app/android/app/src/main/res/values/strings.xml")
     sty = read("app/android/app/src/main/res/values/styles.xml")
     ign = read(".gitignore")
-    ui.check("土台: アプリの ID app.make10・中身は www・WebView の中の名前 https://app.make10.app・状態バーの字は明るい（SystemBars DARK）",
+    ui.check("土台: アプリの ID app.solve10（2026-12-18）・中身は www・WebView の中の名前 https://app.make10.app・状態バーの字は明るい（SystemBars DARK）",
              [cfg.get("appId"), cfg.get("webDir"), cfg.get("server", {}).get("androidScheme"), cfg.get("server", {}).get("hostname"),
               cfg.get("plugins", {}).get("SystemBars", {}).get("style")],
-             ["app.make10", "www", "https", "app.make10.app", "DARK"])
+             ["app.solve10", "www", "https", "app.make10.app", "DARK"])
+    # 2026-12-18: アプリの ID は app.solve10（Play Console のパッケージ名）。build.gradle の applicationId と strings.xml も合わせる。
+    # namespace と Java の package（MainActivity の場所）は app.make10 のまま。WebView の中の名前 app.make10.app はサーバーの ALLOW_ORIGIN が受け付けるので替えない
+    gra = read("app/android/app/build.gradle")
+    ui.check("土台（2026-12-18）: applicationId・package_name・custom_url_scheme は app.solve10、namespace と MainActivity の package は app.make10 のまま",
+             ['applicationId "app.solve10"' in gra, 'namespace = "app.make10"' in gra, "package app.make10;" in act,
+              '<string name="package_name">app.solve10</string>' in strs, '<string name="custom_url_scheme">app.solve10</string>' in strs,
+              '"app.make10"' in gra.replace('namespace = "app.make10"', "")],
+             [True, True, True, True, True, False])
     # 11.56: 遊ぶ人に見える名前は Solve10（ホーム画面のアイコンの下の名前）。アプリの ID・WebView の中の名前は make10 のまま（上）
-    strs = read("app/android/app/src/main/res/values/strings.xml")
-    ui.check("土台（11.56）: アプリの名前は Solve10（appName・app_name・title_activity_main）。パッケージの名前は app.make10 のまま",
+    ui.check("土台（11.56）: アプリの名前は Solve10（appName・app_name・title_activity_main）。パッケージの名前は 2026-12-18 から app.solve10",
              [cfg.get("appName"), '<string name="app_name">Solve10</string>' in strs,
-              '<string name="title_activity_main">Solve10</string>' in strs, '<string name="package_name">app.make10</string>' in strs],
+              '<string name="title_activity_main">Solve10</string>' in strs, '<string name="package_name">app.solve10</string>' in strs],
              ["Solve10", True, True, True])
     ui.check("土台: 縦向き固定・振動の権限・textZoom 100・状態バーと下のバーと窓の地の色 #121213",
              ['android:screenOrientation="portrait"' in man, "android.permission.VIBRATE" in man, "setTextZoom(100)" in act,
