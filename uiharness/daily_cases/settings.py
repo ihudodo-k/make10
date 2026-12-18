@@ -317,8 +317,8 @@ def run(ui):
               ui.ev("hintbox.classList.contains('show')"), ui.ev("held"), ui.ev(LIVE)],
              ["10", "", True, True, False, None, 0])
     rec = ui.saved(raw=True)
-    ui.check("記録: 解いた式・時間・ヒントの回数・共有の回数だけ（設定は載らない）",
-             {k: v for k, v in rec["days"][str(no)].items() if k != "sent"},
+    ui.check("記録: 解いた式・時間・ヒントの回数・共有の回数だけ（設定は載らない。送った印 sent と受け取られた印 ok（D1.40）は別に見る）",
+             {k: v for k, v in rec["days"][str(no)].items() if k not in ("sent", "ok")},
              {"r": "s", "t": 61, "h": 0, "sh": 0, "e": row["sol"]})
     ui.check("保存の設定は、記録とは別の場所（set）のまま", rec["set"], {"easy": 1, "tap": 1, "dark": 0, "sfx": 1, "sfxVol": 80, "fx": 1, "lang": "auto"})
     calls = ui.api_calls()
@@ -350,7 +350,7 @@ def run(ui):
              [ui.text("eq"), ui.ev(TOKS), ui.ev("held"), ui.ev(LIVE), ui.ev("play.classList.contains('done')")],
              ["ギブアップ", row["sol"], None, 0, True])
     ui.check("ギブアップの記録にも、設定は載らない",
-             {k: v for k, v in ui.saved(raw=True)["days"][str(no)].items() if k != "sent"}, {"r": "g", "t": None, "h": 0, "sh": 0})
+             {k: v for k, v in ui.saved(raw=True)["days"][str(no)].items() if k not in ("sent", "ok")}, {"r": "g", "t": None, "h": 0, "sh": 0})
     ui.open(now=at(no), tz=TZ, perf=True, store="keep")
     ui.check("ギブアップの後に開き直す: 結果の画面・タップ配置の設定はそのまま",
              [ui.text("eq"), ui.ev("tapMode"), ui.visible("result")], ["ギブアップ", True, True])

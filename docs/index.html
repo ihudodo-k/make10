@@ -1585,7 +1585,7 @@ org.jspecify:jspecify
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.57";
+const APP_VERSION="11.58";
 /* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
    ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
    （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */
@@ -45467,6 +45467,7 @@ function keptDays(src){
     if(!DAY_KEY_RE.test(k))continue;
     const v=recOk(src[k],+k);if(!v)continue;
     if(src[k].sent===1)v.sent=1;
+    if(src[k].ok===1)v.ok=1;      // 集計のサーバーが 200 で受け取った日（11.58・D1.40。DAILY-SPEC 21-9）
     out[k]=v;
   }
   return out;
@@ -45587,9 +45588,10 @@ function saveDaily(){
   const before=dayRecord();
   if(src)for(const k of Object.keys(src)){
     if(!DAY_KEY_RE.test(k))continue;
-    if(DATA.days[k]){if(src[k]&&src[k].sent===1)DATA.days[k].sent=1;continue}
+    if(DATA.days[k]){if(src[k]&&src[k].sent===1)DATA.days[k].sent=1;if(src[k]&&src[k].ok===1)DATA.days[k].ok=1;continue}
     const v=recOk(src[k],+k);if(!v)continue;
     if(src[k].sent===1)v.sent=1;
+    if(src[k].ok===1)v.ok=1;
     DATA.days[k]=v;
   }
   if(DATA.cur&&DATA.days[DATA.cur.no])DATA.cur=null;
@@ -45630,17 +45632,23 @@ function dlyStreak(no){
    数えるのは今日（端末の日付）までの日だけ（時計を進めて解いた先の日は、時計を戻すと数えない）。
    11.39 から、区間の中の m 回目の到達で min(m, DREW_MAX) 個（3 日目 1・6 日目 2・… 15 日目からは 5）。区間が切れたら 1 から。
    さかのぼって渡さないため、DREW_V2_FROM より前の日の到達は、10.8〜11.32 と同じ 1 つと数える（m は区間の最初から数える）。
+   11.58・D1.40 から、DREW_V3_FROM から後の日の到達は、その日の記録に印 ok（集計のサーバーが 200 で受け取った）があるときだけ渡す。
+   区間の長さ（m）は ok の無い日も今までどおり数える（ネットが無くて送れなかった日・移した日でも連続は切れない）。
+   ok は送り直し（dlyAggResend。2 日前まで）で後から 200 になったときにも付く。移した日（Web の moveRec）には付かない。
    dlyRewardDue() はその合計（渡すべきヒントの数の合計）。記録が増えても合計は減らない（区間がつながると、後の到達の m は
    増えるか同じ）ので、渡した数 G.dRew との差だけを渡す。合計が G.dRew より少なくなっても G.dRew は下げない（二度渡さない）*/
 const DREW_EVERY=3, DREW_MAX=5;
 // 新しい数え方（m 回目で min(m,5) 個）を使い始めるデイリーの番号。この番号の日から後に届いた分だけ（11.39）。
 // main に取り込んだ日（日本時間 2026-12-10）のデイリーの番号 46（#1 は 2026-10-26）
 const DREW_V2_FROM=46;
+// 報酬に印 ok を求め始めるデイリーの番号（11.58・D1.40）。この番号より前の日の到達は今までどおり（取り上げない）。
+// 仮の値 56（2026-12-20）。main に取り込む日の翌日の番号に、取り込む前に決め直す
+const DREW_V3_FROM=56;
 function dlyRewardDue(){
   const last=Math.min(dlyToday().no,DAILY_DAYS.length);
   let n=0,run=0;
   for(let k=1;k<=last;k++){const r=DATA.days[k];
-    if(r&&r.r==="s"){run++;if(run%DREW_EVERY===0)n+=k<DREW_V2_FROM?1:Math.min(run/DREW_EVERY,DREW_MAX)}else run=0}
+    if(r&&r.r==="s"){run++;if(run%DREW_EVERY===0&&(k<DREW_V3_FROM||r.ok===1))n+=k<DREW_V2_FROM?1:Math.min(run/DREW_EVERY,DREW_MAX)}else run=0}
   return n;
 }
 /* まだ渡していない分を渡し、トースト「ヒント +N」で知らせる（N は渡した数。前の区間の分を後から渡すときも同じ文。まとめて渡せば合計）。渡した数を返す。DATA は読んだ後で呼ぶ（dlyHome()・dlySolved()）*/
@@ -46022,20 +46030,23 @@ function dlyAggShow(no,j){
   drawAgg();dlyLayout();
 }
 /* 送る（Web の aggSend()。本編には ?date= の確かめの入口と見本の数字が無い）。送れたら（か、サーバーが「もう受け取らない日」と
-   断ったら）印を付けて、送り直さない。ほかの失敗（403 など・通信できない・打ち切り）では付けない（次に入ったときに送り直す）*/
+   断ったら）印を付けて、送り直さない。ほかの失敗（403 など・通信できない・打ち切り）では付けない（次に入ったときに送り直す）。
+   11.58・D1.40: サーバーが 200 で受け取ったときだけ、もう 1 つの印 ok を付ける（サーバーはサーバーの今日の前後 1 日の番号だけを
+   受け取るので、時計を進めて解いた先の日・時計を戻して埋めた過去の日には付かない）。3 日ごとの報酬は ok のある日だけ（dlyRewardDue）。
+   解いた後の dlyReward()（900ms 後）より返事が遅れても、ホームか結果の画面にいる間に ok が付いたら、そこで報酬を渡す（解いている途中の問題の画面では出さず、次のホームで）*/
 async function dlyAggSend(no){
   const rec=DATA.days[no];
   if(!rec||rec.sent||aggBusy.has(no))return;
   aggBusy.add(no);
-  let j=null, done=false;
+  let j=null, done=false, ok=false;
   try{
     const r=await aggFetch(AGG_URL,{method:"POST",headers:{"Content-Type":"text/plain"},
       body:JSON.stringify({n:no,r:rec.r,t:rec.r==="s"?Math.min(AGG_T_MAX,Math.max(1,rec.t)):null,h:rec.h})});
-    if(r.ok){j=await r.json();done=true}
+    if(r.ok){j=await r.json();done=true;ok=true}
     else if(r.status===400){const e=await r.json().catch(()=>null);done=!!e&&e.e==="range"}
   }catch(e){}
   aggBusy.delete(no);
-  if(done&&DATA.days[no]){DATA.days[no].sent=1;saveDaily()}
+  if(done&&DATA.days[no]){DATA.days[no].sent=1;if(ok)DATA.days[no].ok=1;saveDaily();if(ok&&(SCR==="home"||dlyOn()&&dayRecord()))dlyReward()}
   dlyAggShow(no,j);
 }
 /* 読む（入り直したとき。今日の記録に送った印があるとき）*/

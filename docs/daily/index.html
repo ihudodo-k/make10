@@ -772,7 +772,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.39";
+const DAILY_VERSION="1.40";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -3865,6 +3865,7 @@ function keptDays(src){
     if(!DAY_KEY_RE.test(k))continue;
     const v=recOk(src[k],+k);if(!v)continue;
     if(src[k].sent===1)v.sent=1;
+    if(src[k].ok===1)v.ok=1;      // 集計のサーバーが 200 で受け取った日（11.58・D1.40。DAILY-SPEC 21-9）
     out[k]=v;
   }
   return out;
@@ -3893,9 +3894,10 @@ function keepOthers(key){
   const before=dayRecord();
   for(const k of Object.keys(src)){
     if(!DAY_KEY_RE.test(k))continue;
-    if(DATA.days[k]){if(src[k]&&src[k].sent===1)DATA.days[k].sent=1;continue}
+    if(DATA.days[k]){if(src[k]&&src[k].sent===1)DATA.days[k].sent=1;if(src[k]&&src[k].ok===1)DATA.days[k].ok=1;continue}
     const v=recOk(src[k],+k);if(!v)continue;
     if(src[k].sent===1)v.sent=1;
+    if(src[k].ok===1)v.ok=1;
     DATA.days[k]=v;
   }
   if(DATA.cur&&DATA.days[DATA.cur.no])DATA.cur=null;
@@ -4140,22 +4142,23 @@ function aggShow(no,j){
   aggData=aggOk(j,no)?j:null;
   drawAgg();layoutResult();
 }
-/* 送る。送れたら（か、サーバーが「もう受け取らない日」と断ったら）印を付けて、送り直さない */
+/* 送る。送れたら（か、サーバーが「もう受け取らない日」と断ったら）印を付けて、送り直さない。
+   D1.40・11.58: サーバーが 200 で受け取ったときだけ、もう 1 つの印 ok を付ける（本編の 3 日ごとの報酬は ok のある日だけ。DAILY-SPEC 21-9）*/
 async function aggSend(no){
   const rec=DATA.days[no];
   if(AGG_TEST){if(rec)aggShow(no,{n:no,...AGG_TEST});return}   // テスト表示の見本。送らずに、見本の数字を出す
   if(TEST_MODE||!rec||rec.sent||aggBusy.has(no))return;
   aggBusy.add(no);
-  let j=null, done=false;
+  let j=null, done=false, ok=false;
   try{
     // Content-Type が text/plain の単純な POST（事前確認の OPTIONS が出ない形）
     const r=await aggFetch(AGG_URL,{method:"POST",headers:{"Content-Type":"text/plain"},
       body:JSON.stringify({n:no,r:rec.r,t:rec.r==="s"?Math.min(AGG_T_MAX,Math.max(1,rec.t)):null,h:rec.h})});
-    if(r.ok){j=await r.json();done=true}
+    if(r.ok){j=await r.json();done=true;ok=true}
     else if(r.status===400){const e=await r.json().catch(()=>null);done=!!e&&e.e==="range"}
   }catch(e){}
   aggBusy.delete(no);
-  if(done){rec.sent=1;saveDaily()}
+  if(done){rec.sent=1;if(ok)rec.ok=1;saveDaily()}
   aggShow(no,j);
 }
 /* 読む（開き直したとき）*/
@@ -4660,10 +4663,10 @@ const MOVE_RE=/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/;   // 見間違えやす�
 let moveCode=null;        // 出したコード {c, until: 期限（端末の時計のミリ秒）}
 let moveTimer=0, moveBusy=false, moveDone=false;
 const moveMsg=(id,key,vars,err)=>{const e=$(id);e.textContent=key?t(key,vars):"";e.classList.toggle("err",!!err)};
-/* 預ける中身。送れたかの印は外す（受け取る側が付け直す）*/
+/* 預ける中身。送れたかの印 sent と、サーバーが受け取った印 ok（D1.40）は外す（受け取る側は sent だけを付け直し、ok は付けない）*/
 function movePayload(){
   const days={};
-  for(const k of Object.keys(DATA.days)){const r=DATA.days[k];if(!r)continue;const o={...r};delete o.sent;days[k]=o}
+  for(const k of Object.keys(DATA.days)){const r=DATA.days[k];if(!r)continue;const o={...r};delete o.sent;delete o.ok;days[k]=o}
   return {v:1,days,set:{...DATA.set}};
 }
 /* 解いた式（記録の e）が、その日（no）の問題で 10 になる式か（D0.47）。盤の決まり（canPut）で組み直し、

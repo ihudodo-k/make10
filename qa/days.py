@@ -6,7 +6,7 @@ A. 時刻帯: UTC-10〜UTC+14 の 14 の時刻帯 × いくつかの瞬間（夏
 B. 日付が変わる瞬間: 23:59:58 に開いたまま 0:00 をまたいで、解く・ギブアップする（Web と本編）。記録の日・次の日の表示・JS エラー
 C. 時計を戻す・進める: 先の日を解いた後に時計を戻して解く。記録が消えないか・固まらないか。起点日より前・列の終わりより後
 D. 連続と報酬（10.8）: 45 日を、Web で解く・本編で解く・ギブアップ（Web / 本編）・飛ばす を混ぜてたどり、毎日、
-   連続日数（Web の streakNow・本編の dlyStreak）・統計（解いた日数・最長）・本編のヒントの残数（3 日連続ごとに。11.39 から区間の m 回目で min(m, 5) 個。DREW_V2_FROM より前の日は 1 つ）を、独立に数えた値と比べる
+   連続日数（Web の streakNow・本編の dlyStreak）・統計（解いた日数・最長）・本編のヒントの残数（3 日連続ごとに。11.39 から区間の m 回目で min(m, 5) 個。DREW_V2_FROM より前の日は 1 つ。11.58 から DREW_V3_FROM から後の日は印 ok があるときだけ。ここでは通信を止めているので渡らない）を、独立に数えた値と比べる
 
     python qa/days.py
 """
@@ -234,6 +234,9 @@ def part_d(rep, chrome, murl, durl, days=45, seed=7):
     # v2 から後は 2〜5 つ）、v2+11 に本編でギブアップして切り、v2+12〜v2+17 も解く（切れた後は 1 つから）。ほかの日は混ぜる
     p.open(murl + "?lang=ja", ms_at(tz, 2026, 11, 2, 8), tz)
     v2 = p.ev("DREW_V2_FROM")     # 新しい数え方を使い始める番号（値だけページから読む。数え方はここで独立に書く）
+    # 11.58・D1.40: v3 から後の到達は、記録に印 ok（集計のサーバーが 200 で受け取った）があるときだけ渡る。ここでは通信をいつも
+    # 失敗させる（PRE の fetch）ので ok はどの日にも付かず、v3 から後の到達には渡らない（区間の長さには数える）
+    v3 = p.ev("DREW_V3_FROM")
     first = datetime.date(2026, 10, 26) + datetime.timedelta(days=max(0, v2 - 26))
     p.open(murl + "?lang=ja", ms_at(tz, first.year, first.month, first.day, 8), tz)
     clear(p)
@@ -292,7 +295,7 @@ def part_d(rep, chrome, murl, durl, days=45, seed=7):
         for x in range(1, n + 1):
             if rec.get(x) == "s":
                 run += 1
-                if run % 3 == 0:
+                if run % 3 == 0 and x < v3:
                     due += 1 if x < v2 else min(run // 3, 5)
             else:
                 run = 0
@@ -320,9 +323,9 @@ def part_d(rep, chrome, murl, durl, days=45, seed=7):
     if bad:
         rep.bug("A", "連続日数・統計・3 日ごとの報酬が、独立に数えた値と違う日がある（%d / %d 日）" % (len(bad), days), bad[:4])
     else:
-        rep.ok("%d 日（行い %s・#%d〜#%d。新しい数え方は #%d から）を Web・本編・ギブアップ・飛ばした日を混ぜてたどり、毎日、連続日数（Web・本編）・解いた日数・最長・"
+        rep.ok("%d 日（行い %s・#%d〜#%d。新しい数え方は #%d から・#%d から後は印 ok が無いので渡らない）を Web・本編・ギブアップ・飛ばした日を混ぜてたどり、毎日、連続日数（Web・本編）・解いた日数・最長・"
                "ヒントの残数（その日に渡った数 %s）が独立に数えた値と同じ"
-               % (days, "".join(acts), no_of(first), no_of(first) + days - 1, v2, "".join(str(g) if g else "." for g in gains)), days)
+               % (days, "".join(acts), no_of(first), no_of(first) + days - 1, v2, v3, "".join(str(g) if g else "." for g in gains)), days)
     if not any(g >= 2 for g in gains):
         rep.bug("C", "45 日の中に、新しい数え方で 2 つ以上渡る日が無い（確かめになっていない。seed か行いの混ぜ方を見直す）", gains)
 

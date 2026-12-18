@@ -78,7 +78,8 @@ def run(ui):
     ui.check("Content-Type は text/plain だけで、ほかの見出しや項目を足さない（事前確認の OPTIONS が出ない単純な POST）",
              [calls[0]["headers"], calls[0]["keys"]] if calls else None,
              [{"Content-Type": "text/plain"}, ["body", "headers", "method", "signal"]])
-    ui.check("送れたら、1 日ぶんの記録に「送った」の印", ui.saved()["days"][str(no)].get("sent"), 1)
+    ui.check("送れたら、1 日ぶんの記録に「送った」の印 sent と、サーバーが 200 で受け取った印 ok（D1.40）",
+             [ui.saved()["days"][str(no)].get("sent"), ui.saved()["days"][str(no)].get("ok")], [1, 1])
     h = 20 if low else 26
     ui.check("みんなの結果: 正解率 81%・ヒントなし 65%・時間の分布（5 本の棒）。自分のいる帯（1:15 → <2:00）だけが目立つ",
              ui.ev(BOX),
@@ -223,9 +224,10 @@ def run(ui):
         opn(now=at(no), tz=TZ, perf=True, api={"mode": mode})
         solve(75)
         ui.check("%s: みんなの結果を出さず、ほかの並びはそのまま。JS エラーなし。印は%s" % (
-                     what, "付く（届いてはいる）" if marked else "付かない"),
-                 [len(ui.api_calls()), ui.ev(BOX), ui.ev(REST), ui.errors(), ui.saved()["days"][str(no)].get("sent")],
-                 [1, None, True, [], marked])
+                     what, "付く（届いてはいる。200 なので ok も）" if marked else "付かない（sent も ok も）"),
+                 [len(ui.api_calls()), ui.ev(BOX), ui.ev(REST), ui.errors(), ui.saved()["days"][str(no)].get("sent"),
+                  ui.saved()["days"][str(no)].get("ok")],
+                 [1, None, True, [], marked, marked])
     ui.check("通信できないとき、間隔は元のまま（みんなの結果のぶんを詰めない）",
              ui.ev("[getComputedStyle(result).getPropertyValue('--resGap'),app.classList.contains('scrolly')]"),
              {"normal": ["24px", False], "compact": ["16px", False], "small": ["16px", False]}[ui.viewport])
@@ -237,8 +239,8 @@ def run(ui):
     calls = ui.api_calls()
     ui.check("送れなかった日: 次に開いたときに、1 回だけ送り直す（読む要求は出さない）。印が付き、数字が出る",
              [[c["method"] for c in calls], json.loads(calls[0]["body"]) if calls else None,
-              ui.saved()["days"][str(no)].get("sent"), (ui.ev(BOX) or {}).get("nums")],
-             [["POST"], {"n": no, "r": "s", "t": 75, "h": 0}, 1, ["81%", "65%"]])
+              ui.saved()["days"][str(no)].get("sent"), ui.saved()["days"][str(no)].get("ok"), (ui.ev(BOX) or {}).get("nums")],
+             [["POST"], {"n": no, "r": "s", "t": 75, "h": 0}, 1, 1, ["81%", "65%"]])
     # 返事が来ないまま打ち切り
     opn(now=at(no), tz=TZ, perf=True, api={"mode": "hang"})
     solve(75)
@@ -250,8 +252,8 @@ def run(ui):
     # ══ サーバーが「もう受け取らない日」と断ったら、印を付けて送り直しをやめる ══
     opn(now=at(no), tz=TZ, perf=True, api={"mode": "range"})
     solve(75)
-    ui.check("断られた（400 range）: 印を付け、みんなの結果は出さない",
-             [ui.saved()["days"][str(no)].get("sent"), ui.ev(BOX), ui.errors()], [1, None, []])
+    ui.check("断られた（400 range）: 印 sent を付け（ok は付けない。D1.40）、みんなの結果は出さない",
+             [ui.saved()["days"][str(no)].get("sent"), ui.saved()["days"][str(no)].get("ok"), ui.ev(BOX), ui.errors()], [1, None, None, []])
     opn(now=at(no, 18), tz=TZ, store="keep", api={"mode": "range"})
     time.sleep(0.3)
     ui.check("断られた後に開き直す: 送り直さない", [c["method"] for c in ui.api_calls()], ["GET"])
@@ -270,9 +272,9 @@ def run(ui):
              [{"n": t0 - 2, "r": "g", "t": None, "h": 1}, {"n": t0 - 1, "r": "s", "t": 60, "h": 1}])
     ui.check("読む要求は出さない（今日はまだ遊んでいない）。前の日の集計は画面に出さない",
              [[c["method"] for c in calls if c["method"] != "POST"], ui.ev(BOX), ui.visible("play")], [[], None, True])
-    ui.check("どの日にも印が付く（3 日より前の分は、送らずに印だけ）",
-             {k: v.get("sent") for k, v in ui.saved()["days"].items()},
-             {"1": 1, str(t0 - 4): 1, str(t0 - 3): 1, str(t0 - 2): 1, str(t0 - 1): 1})
+    ui.check("どの日にも印が付く（3 日より前の分は、送らずに印だけ）。ok は送り直して 200 だった日だけ（D1.40）",
+             {k: [v.get("sent"), v.get("ok")] for k, v in ui.saved()["days"].items()},
+             {"1": [1, None], str(t0 - 4): [1, None], str(t0 - 3): [1, None], str(t0 - 2): [1, 1], str(t0 - 1): [1, 1]})
 
     # ══ 保存できない環境でも送る ══
     opn(now=at(no), tz=TZ, perf=True, store="blocked", api=ok())

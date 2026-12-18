@@ -162,12 +162,13 @@ def run(ui):
         return int(datetime.datetime(d.year, d.month, d.day, hour, tzinfo=tz).timestamp() * 1000)
 
     no = 6
-    rec = lambda k, r="s", t=40, h=0, sh=0, sent=1: (                   # noqa: E731
-        {"r": "s", "t": t, "h": h, "sh": sh, "e": rows[k - 1]["sol"], **({"sent": 1} if sent else {})} if r == "s"
+    # ok=1 は集計のサーバーが 200 で受け取った印（D1.40）。預ける中身から外し、受け取った日には付けない
+    rec = lambda k, r="s", t=40, h=0, sh=0, sent=1, ok=0: (                   # noqa: E731
+        {"r": "s", "t": t, "h": h, "sh": sh, "e": rows[k - 1]["sol"], **({"sent": 1} if sent else {}), **({"ok": 1} if ok else {})} if r == "s"
         else {"r": "g", "t": None, "h": h, "sh": sh, **({"sent": 1} if sent else {})})
     # 送る端末: #2 解いた・#3 ギブアップ・#4 ギブアップ（送れていない）・#5 解いた・今日 #6 解いた。設定は全部入れた形
-    a_days = {"2": rec(2, t=75, h=1, sh=1), "3": rec(3, "g", h=2, sh=2), "4": rec(4, "g", sent=0), "5": rec(5, t=33),
-              "6": rec(6, t=120, h=2, sh=3)}
+    a_days = {"2": rec(2, t=75, h=1, sh=1, ok=1), "3": rec(3, "g", h=2, sh=2), "4": rec(4, "g", sent=0), "5": rec(5, t=33, ok=1),
+              "6": rec(6, t=120, h=2, sh=3, ok=1)}
     a_set = {"easy": 1, "tap": 1, "dark": 1, "sfx": 1, "sfxVol": 35, "fx": 1, "lang": "en"}   # 効果音（D1.9）と音量（D1.26）も設定として預ける
     store_a = {"v": 1, "days": a_days, "cur": None, "set": a_set}
 
@@ -224,8 +225,8 @@ def run(ui):
              [[c["url"], c["method"], c["headers"], c["keys"]] for c in calls],
              [["https://api.make10.app/x", "POST", {"Content-Type": "text/plain"}, ["body", "headers", "method", "signal"]]])
     sent = json.loads(calls[0]["body"]) if calls else None
-    want_days = {k: {kk: vv for kk, vv in v.items() if kk != "sent"} for k, v in a_days.items()}
-    ui.check("預ける中身は、記録（送れたかの印 sent を外す）と設定だけ（途中の分 cur は入れない）",
+    want_days = {k: {kk: vv for kk, vv in v.items() if kk not in ("sent", "ok")} for k, v in a_days.items()}
+    ui.check("預ける中身は、記録（送れたかの印 sent と、サーバーが受け取った印 ok（D1.40）を外す）と設定だけ（途中の分 cur は入れない）",
              sent, {"v": 1, "days": want_days, "set": a_set})
     st = ui.ev(STATE)
     ui.check("コードと残りの時間を出し、「コードを出す」は隠れる",
@@ -261,10 +262,11 @@ def run(ui):
     # 受け取る端末: #1 解いた（こちらだけ）・#2 ギブアップ（送る端末は解いた → こちらのギブアップを残す。D0.40）・
     # #3 解いた（送る端末はギブアップ → こちらを残す）・#5 解いた（両方とも解いた → こちらを残す）・
     # 今日 #6 は開いただけ（途中の分だけで記録は無い → 送る端末の解いた分を入れる）
-    b_days = {"1": rec(1, t=50), "2": rec(2, "g", h=1), "3": rec(3, t=99, h=1, sh=1), "5": rec(5, t=200, h=2, sh=2)}
+    b_days = {"1": rec(1, t=50, ok=1), "2": rec(2, "g", h=1), "3": rec(3, t=99, h=1, sh=1), "5": rec(5, t=200, h=2, sh=2, ok=1)}
     store_b = {"v": 1, "days": b_days, "cur": {"no": no, "start": at(no) - 30000, "h": 1, "sh": 1},
                "set": {"easy": 0, "tap": 0, "dark": 0, "sfx": 1, "fx": 1, "lang": "auto"}}
-    payload = {"v": 1, "days": dict(want_days, **{"7x": rec(1), "8": {"r": "s", "t": 10, "h": 5, "e": "1"},
+    # 預けた中身に ok があっても（古い版・作り直した中身）、受け取った日には付けない（D1.40。本編の報酬に数えない）
+    payload = {"v": 1, "days": dict({k: dict(v, ok=1) if v["r"] == "s" else v for k, v in want_days.items()}, **{"7x": rec(1), "8": {"r": "s", "t": 10, "h": 5, "e": "1"},
                                                   "9": {"r": "z", "h": 0}}), "set": a_set}
     ui.open(now=at(no), tz=TZ, store=store_b, dark=False, api={"xtake": "ok", "xstore": {CODE: payload}})
     ui.ev("dset.click();$('t-move').click()")
@@ -291,7 +293,7 @@ def run(ui):
     want = {"1": b_days["1"], "2": b_days["2"], "3": b_days["3"], "4": dict(want_days["4"], sent=1),
             "5": b_days["5"], "6": dict(want_days["6"], sent=1)}
     ui.check("記録の合わせ方（D0.40）: 同じ日はこちらの記録を残す（送る端末で解いていても、こちらのギブアップのまま）・"
-             "無い日と開いただけの今日は足す・受け取った日には sent・形の違う日は足さない", got and got["days"], want)
+             "無い日と開いただけの今日は足す・受け取った日には sent・ok は付けない（D1.40）・こちらの ok は残す・形の違う日は足さない", got and got["days"], want)
     ui.check("設定は送った端末のもの・今日を受け取ったので途中の分は消す", got and [got["set"], got["cur"]], [a_set, None])
     ui.ev("$('mv-take').click()")
     time.sleep(0.2)

@@ -13,6 +13,7 @@ import datetime
 import time
 
 NAME = "デイリーの連続でヒント"
+# 11.58・D1.40: DREW_V3_FROM から後の日の到達は、記録に印 ok（集計のサーバーが 200 で受け取った）があるときだけ渡す（DAILY-SPEC 21-9）
 
 START = datetime.date(2026, 10, 26)
 SAVED = "JSON.parse(localStorage.getItem('make10.progress.v4')||'null')"
@@ -23,11 +24,17 @@ def day_ms(no, h=12):
     return int(time.mktime((d.year, d.month, d.day, h, 0, 0, 0, 0, -1)) * 1000)
 
 
-def daily(res):
-    """res: {番号: "s" か "g"} → デイリーの保存"""
-    return {"v": 1, "cur": None,
-            "days": {str(k): ({"r": "s", "t": 60 + k, "h": 0, "sh": 0} if r == "s" else {"r": "g", "t": None, "h": 0, "sh": 0})
-                     for k, r in res.items()}}
+def daily(res, ok=True):
+    """res: {番号: "s" か "g"} → デイリーの保存。ok=True なら解いた日に印 ok（集計のサーバーが 200 で受け取った。11.58）を付ける
+    （Web のデイリーで解いて送れた形。ok を見る所は ok=False で作る）"""
+    def one(k, r):
+        if r != "s":
+            return {"r": "g", "t": None, "h": 0, "sh": 0}
+        o = {"r": "s", "t": 60 + k, "h": 0, "sh": 0}
+        if ok:
+            o["ok"] = 1
+        return o
+    return {"v": 1, "cur": None, "days": {str(k): one(k, r) for k, r in res.items()}}
 
 
 BASE = {"ci": 3, "cleared": 3, "hintStock": 50, "dRew": 0}
@@ -198,6 +205,99 @@ def run(ui):
     ui.reset_progress()   # 11.50 から開発者パネルのボタン
     time.sleep(0.4)
     ui.check("進捗をリセットすると 10", [ui.ev("G.hintStock"), ui.ev("(s=>s.hintStock)(%s)" % SAVED)], [10, 10])
+
+    # ══ 11.58・D1.40: 3 日ごとの報酬は、その日の記録に印 ok（集計のサーバーが 200 で受け取った）があるときだけ ══
+    # DREW_V3_FROM より前の日の到達は今までどおり。区間の長さは ok の無い日も数える。仮の番号でも通るよう、番号はページから読む
+    G = ui.ev("DREW_V3_FROM")
+    ui.check("11.58: 印を求め始める番号 DREW_V3_FROM は整数で、DREW_V2_FROM より後", ui.ev("[Number.isInteger(DREW_V3_FROM),DREW_V3_FROM>DREW_V2_FROM]"), [True, True])
+    OK200 = {"status": 200, "body": {"n": 1, "s": 40, "g": 2, "s0": 30, "b": [1, 2, 3, 4, 5]}}
+    RANGE = {"status": 400, "body": {"e": "range"}}
+    REC = "(n=>{const x=JSON.parse(localStorage.getItem(DAILY_KEY));const r=x&&x.days[n];return r?[r.r,r.sent||0,r.ok||0]:null})"
+
+    def solve_on(no, agg, store):
+        ui.open(BASE, now=day_ms(no), daily=store, agg=agg)
+        n0 = len(ui.toasts())
+        solve_today(ui)
+        return [ui.ev(STATE), ui.toasts()[n0:], ui.ev(REC + "(%d)" % no)]
+
+    two = daily({G: "s", G + 1: "s"})
+    ui.check("200 で受け取られた日（G+2・区間の 3 日目）: 1 つ渡り「ヒント +1」、記録に sent と ok",
+             solve_on(G + 2, OK200, two), [[51, 1], ["ヒント +1"], ["s", 1, 1]])
+    ui.check("時計を進めて解いた先の日（サーバーが range で断る）: 渡らない・sent は付き ok は付かない",
+             solve_on(G + 2, RANGE, two), [[50, 0], [], ["s", 1, 0]])
+    for name, rep in (("429", {"status": 429, "body": {}}), ("403", {"status": 403, "body": {"e": "origin"}}), ("通信できない", None)):
+        ui.check("返事が %s: 渡らない・sent も ok も付かない（送り直しを待つ）" % name, solve_on(G + 2, rep, two), [[50, 0], [], ["s", 0, 0]])
+    # ネットが無くて送れなかった日: 次の日にデイリーに入ると送り直し、200 で ok が付いて、ホームで渡る
+    solve_on(G + 2, None, two)
+    ui.ev("save()")
+    time.sleep(0.3)
+    save = ui.ev(SAVED)
+    offline = ui.ev("localStorage.getItem(DAILY_KEY)")      # 送れなかったままの記録（次の 2 つの確かめで同じものから始める）
+    ui.open(save, now=day_ms(G + 3), daily=offline, agg=OK200)
+    before = [ui.ev(STATE), ui.ev("dlyRewardDue()")]
+    ui.click("m-daily")
+    time.sleep(0.6)
+    after_send = [ui.ev(REC + "(%d)" % (G + 2)), ui.ev(STATE)]
+    n0 = len(ui.toasts())
+    ui.ev("go('home')")
+    time.sleep(0.3)
+    ui.check("ネットが無くて送れなかった日: 次の日のホームではまだ渡らず、デイリーに入ると送り直して ok が付き、ホームで「ヒント +1」",
+             [before, after_send, ui.ev(STATE), ui.toasts()[n0:]], [[[50, 0], 0], [["s", 1, 1], [50, 0]], [51, 1], ["ヒント +1"]])
+    # 送り直しの幅（2 日前まで）より後: 送らずに sent だけ付くので、その日の報酬は出ない（連続は続く）
+    ui.open(save, now=day_ms(G + 5), daily=offline, agg=OK200)
+    ui.click("m-daily")
+    time.sleep(0.6)
+    ui.ev("go('home')")
+    ui.check("3 日たってから入る（送り直しの幅の外）: 送らずに sent だけ付き、ok は付かず、渡らない・連続日数は数える",
+             [ui.ev(REC + "(%d)" % (G + 2)), ui.ev(STATE), ui.ev("[...__AGG].filter(a=>a.method==='POST').map(a=>JSON.parse(a.body).n)")],
+             [["s", 1, 0], [50, 0], []])
+    # ホームにいる間に 200 が返る: そこで渡す
+    ui.open(BASE, now=day_ms(G + 2), daily=daily({G: "s", G + 1: "s", G + 2: "s"}, ok=False), agg=OK200)
+    pre = ui.ev(STATE)
+    n0 = len(ui.toasts())
+    ui.ev("dlyAggSend(%d)" % (G + 2))
+    time.sleep(0.5)
+    ui.check("ホームにいる間に 200 が返って ok が付く: その場で「ヒント +1」", [pre, ui.ev(STATE), ui.toasts()[n0:]], [[50, 0], [51, 1], ["ヒント +1"]])
+    # 過去を埋める: 解かなかった日に時計を戻して解く（サーバーは range）。埋めた日の到達には渡らない
+    store = daily({G: "s", G + 1: "s", G + 3: "s"})
+    ui.check("過去を埋める（G+2 を、時計を戻して後から解く。range）: 埋めた日（区間の 3 日目）には渡らない・ok は付かない",
+             solve_on(G + 2, RANGE, store), [[50, 0], [], ["s", 1, 0]])
+    # ok の無い日も区間の長さに数える（報酬が出るかだけを ok で決める）
+    rec = {k: "s" for k in range(G, G + 6)}
+    d = daily(rec, ok=False)
+    d["days"][str(G + 5)]["ok"] = 1
+    ui.open(BASE, now=day_ms(G + 5), daily=d)
+    ui.check("G〜G+5 の 6 日で ok は G+5 だけ: G+2 の到達は渡らず、G+5 は区間の 2 回目として 2 つ（区間の長さは ok の無い日も数える）",
+             [ui.ev("dlyRewardDue()"), ui.ev(STATE)], [2, [52, 2]])
+    # 始まりの番号より前は変わらない
+    ui.open(BASE, now=day_ms(G - 1), daily=daily({G - 3: "s", G - 2: "s", G - 1: "s"}, ok=False))
+    ui.check("始まりの番号より前の日（G-1）の到達: ok が無くても今までどおり渡る", [ui.ev("dlyRewardDue()"), ui.ev(STATE)], [1, [51, 1]])
+    ui.open(BASE, now=day_ms(G), daily=daily({G - 2: "s", G - 1: "s", G: "s"}, ok=False))
+    ui.check("始まりの番号の日（G）の到達: ok が無ければ渡らない", [ui.ev("dlyRewardDue()"), ui.ev(STATE)], [0, [50, 0]])
+    # 移した日（Web の moveRec が足した形: sent は付き ok は無い）
+    moved = daily({k: "s" for k in range(G, G + 9)}, ok=False)
+    for v in moved["days"].values():
+        v["sent"] = 1
+    ui.open(BASE, now=day_ms(G + 8), daily=moved)
+    ui.check("データ移行で受け取った 9 日（sent だけ・ok 無し）: 渡らない", [ui.ev("dlyRewardDue()"), ui.ev(STATE), ui.ev(SHOWN)], [0, [50, 0], []])
+    # 古い保存（ok を知らない版の記録）: 渡した数は下げず、取り上げない
+    oldrec = daily({k: "s" for k in range(G - 6, G + 6)}, ok=False)
+    for v in oldrec["days"].values():
+        v["sent"] = 1
+    ui.open(dict(BASE, dRew=9), now=day_ms(G + 5), daily=oldrec)
+    ui.check("古い保存（G-6〜G+5 の 12 日・ok 無し・前の版で dRew 9 まで渡した）: 合計は G より前の分だけで、dRew は下げず、ヒントも減らない",
+             [ui.ev("dlyRewardDue()"), ui.ev(STATE), ui.ev(SHOWN)], [ui.ev("(()=>{let n=0,run=0;for(let k=%d;k<=%d;k++){run++;if(run%%3===0&&k<%d)n+=k<DREW_V2_FROM?1:Math.min(run/3,5)}return n})()" % (G - 6, G + 5, G)), [50, 9], []])
+    # 印は 1 のときだけ・読み直しても残る・ほかのタブの印を書くときに残す
+    odd = daily({G: "s", G + 1: "s", G + 2: "s"}, ok=False)
+    odd["days"][str(G + 2)]["ok"] = True
+    ui.open(BASE, now=day_ms(G + 2), daily=odd)
+    ui.check("印が 1 でない（true）: ok とみなさず渡らない・読んだ記録に ok は無い", [ui.ev("dlyRewardDue()"), ui.ev("DATA.days[%d].ok===undefined" % (G + 2))], [0, True])
+    ui.open(BASE, now=day_ms(G + 2), daily=daily({G: "s", G + 1: "s", G + 2: "s"}))
+    ui.ev("go('stats');go('home')")
+    ui.check("ok の付いた記録は、読み直して書いても ok が残る", ui.ev(REC + "(%d)" % (G + 2)), ["s", 0, 1])
+    ui.ev("(()=>{const x=JSON.parse(localStorage.getItem(DAILY_KEY));x.days[%d]={r:'s',t:70,h:0,sh:0,sent:1,ok:1};localStorage.setItem(DAILY_KEY,JSON.stringify(x))})()" % (G + 3))
+    ui.ev("DATA.days[%d]={r:'s',t:70,h:0,sh:0};saveDaily()" % (G + 3))
+    ui.check("ほかのタブが ok を付けた日を、このページが同じ日を持ったまま書いても、ok と sent が残る", ui.ev(REC + "(%d)" % (G + 3)), ["s", 1, 1])
 
     # ── 結果の画面の一言の案（10.8 の試作で作り、使わないので消した）──────
     ui.open(BASE, now=day_ms(2), daily=daily({1: "s"}))
