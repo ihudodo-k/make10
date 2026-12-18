@@ -76,5 +76,45 @@ APP-PLAN 4 章の表。縦向きのまま回らない・状態バーと下のバ
 ## 鍵（署名）
 
 **署名の鍵（`*.jks`・`*.keystore`）と、その合い言葉を書いたファイル（`keystore.properties`）は、リポジトリに入れない**（`.gitignore` で守っている）。
-鍵は Android Studio の「Build → Generate Signed App Bundle」で作り、**リポジトリの外**（たとえば `C:\Users\0ihud\keys\`）に置いて、控えを別の場所にも取る。
 鍵や合い言葉は Claude Code に渡さない。Play App Signing を使うので、ここで作るのは「アップロード用の鍵」（APP-PLAN 9 章の 6）。
+
+- アップロード用の鍵は 2026-12-18 に人が作った: `C:\Users\0ihud\keys\solve10-upload.jks`（別名 `upload`。リポジトリの外）。
+  証明書の SHA-256 は `51:20:DA:90:6C:0B:AE:1A:4F:14:E0:F5:76:B1:7E:B0:BF:B8:5E:9F:04:04:20:C1:F9:3E:24:9B:A5:CE:4F:A6`（公開してよい値）
+- **鍵の控えを取る**: `.jks` と合い言葉を、このパソコンの外（USB メモリ・パスワード管理の道具など）にも置く。
+  なくしたときは Play Console でアップロード用の鍵の取り替えを頼めるが、手間と日数がかかる
+
+### keystore.properties の書き方
+
+`app\android\keystore.properties`（`android\` の直下。`gradlew` の所）に、次の 4 行を書く（値は自分のもの。ここには書かない）:
+
+```
+storeFile=鍵のファイルの場所（例: C:/Users/0ihud/keys/solve10-upload.jks。区切りは / か \\）
+storePassword=鍵の入れ物の合い言葉
+keyAlias=upload
+keyPassword=鍵の合い言葉
+```
+
+- `storeFile` が相対の場所なら `app\android\` から数える
+- 4 つのどれかが無い・鍵のファイルが無いときは、組み立てが分かる文で止まる
+- **ファイルが無いとき**: release は署名せずに組み立て、「keystore.properties が無いので、release は署名しないで組み立てる」と出す（ストアには上げられない）。debug はいつもどおり
+
+### ストアに出す形（AAB）を組み立てる
+
+上の「組み立てる」と同じ窓で、`assembleDebug` の代わりに:
+
+```
+cd M:\
+C:\Users\0ihud\AppData\Local\Python\bin\python.exe make10.py app
+cd app
+npm.cmd ci
+npx.cmd cap sync android
+cd android
+.\gradlew.bat bundleRelease
+```
+
+- できたもの: `app\android\app\build\outputs\bundle\release\app-release.aab`（Git に入れない。2026-12-18 に 11.57 で約 3.8 MB）
+- **版は手で書かない**: `android/app/build.gradle` が、cap sync の写したページ（`android/app/src/main/assets/public/index.html`）の `APP_VERSION` から決める。
+  `versionName` は `"11.57"` の形、`versionCode` は 上の位 × 100 ＋ 下の位（11.57 → 1157。版が上がるほど大きくなる）。
+  下の位が 100 以上になると止まる（そのときは決め方を変える）。ページがまだ無いときは release を組み立てない
+- Play Console は、前に上げたものより `versionCode` が大きくないと受け取らない。**同じ版を上げ直すことはできない**ので、上げ直すときは `APP_VERSION` を上げてから組み立てる
+- 署名の確かめ: `keytool -printcert -jarfile app\android\app\build\outputs\bundle\release\app-release.aab` の `SHA256` が、上の証明書の値と同じ

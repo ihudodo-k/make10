@@ -1,5 +1,54 @@
 apply plugin: 'com.android.application'
 
+// 版: versionName と versionCode は、APK・AAB に入るページ
+// （cap sync が写した src/main/assets/public/index.html）の APP_VERSION から決める。手で書かない。
+// versionName は "11.57" の形、versionCode は 上の位 × 100 ＋ 下の位（11.57 → 1157）。
+// 下の位が 100 以上になると大きさの順が崩れるので、そのときは組み立てを止める。
+// ページがまだ無い（make10.py app と cap sync の前）ときは、clean などが動くように仮の版にし、
+// release の組み立てだけを止める（下の taskGraph）。
+def appPage = file('src/main/assets/public/index.html')
+def appVersion = {
+    if (!appPage.exists()) {
+        logger.warn("ページが無い: ${appPage}。先に python make10.py app と npx.cmd cap sync android を流す（版は仮の 0.0 / 1）")
+        return [name: "0.0", code: 1, ok: false]
+    }
+    def m = (appPage.getText('UTF-8') =~ /const APP_VERSION\s*=\s*"(\d+)\.(\d+)"/)
+    if (!m.find()) {
+        throw new GradleException("ページに const APP_VERSION=\"N.M\" が無い: ${appPage}")
+    }
+    def major = m.group(1) as int
+    def minor = m.group(2) as int
+    if (minor >= 100) {
+        throw new GradleException("APP_VERSION の下の位が 100 以上で、versionCode の決め方（上 × 100 ＋ 下）が使えない: ${m.group(0)}")
+    }
+    return [name: "${m.group(1)}.${m.group(2)}", code: major * 100 + minor, ok: true]
+}()
+gradle.taskGraph.whenReady { graph ->
+    if (!appVersion.ok && graph.allTasks.any { it.name.contains('Release') }) {
+        throw new GradleException("ページが無いので release は組み立てない: ${appPage}")
+    }
+}
+
+// release の署名（ストアに上げる AAB）。鍵の場所とパスワードは app/android/keystore.properties
+// （storeFile・storePassword・keyAlias・keyPassword。.gitignore で外してある）から読む。
+// 無ければ release は署名しないで組み立て、その旨を出す。debug は今までどおり。
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+def hasReleaseKey = false
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+    def missing = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].findAll { !keystoreProps.getProperty(it) }
+    if (missing) {
+        throw new GradleException("keystore.properties に無い項目がある: ${missing.join(', ')}")
+    }
+    if (!rootProject.file(keystoreProps.getProperty('storeFile')).exists()) {
+        throw new GradleException("keystore.properties の storeFile の鍵のファイルが無い")
+    }
+    hasReleaseKey = true
+} else {
+    logger.warn("keystore.properties が無いので、release は署名しないで組み立てる（ストアには上げられない）。書き方は app/README.md")
+}
+
 android {
     namespace = "app.make10"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +56,8 @@ android {
         applicationId "app.make10"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersion.code
+        versionName appVersion.name
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +65,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile rootProject.file(keystoreProps.getProperty('storeFile'))
+                storePassword keystoreProps.getProperty('storePassword')
+                keyAlias keystoreProps.getProperty('keyAlias')
+                keyPassword keystoreProps.getProperty('keyPassword')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseKey) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
