@@ -13,4 +13,7 @@ ext {
     androidxJunitVersion = '1.3.0'
     androidxEspressoCoreVersion = '3.7.0'
     cordovaAndroidVersion = '14.0.1'
+    // 広告の部品（@capacitor-community/admob 8.5.1）が使う Google の SDK。部品の既定は '25.4.+' などの幅なので、ここで版を固定する
+    playServicesAdsVersion = '25.4.0'
+    userMessagingPlatformVersion = '4.0.0'
 }

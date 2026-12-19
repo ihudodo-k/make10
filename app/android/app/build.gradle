@@ -77,8 +77,23 @@ android {
             }
         }
     }
+    // 広告の番号（AdMob。GAME-SPEC 10 章・APP-PLAN 7 章）。組み立ての型で決め、手で切り替える所を作らない。
+    // debug は必ず Google の試し用の広告ユニット（https://developers.google.com/admob/android/test-ads）、
+    // 本物の広告ユニットは release だけ。ページは AdConfig の部品（AdConfigPlugin.java）でこの値を読む（ページには番号を書かない）。
+    // アプリ ID は AndroidManifest.xml の meta-data（debug も release も同じ。試し用の広告ユニットなら本物のアプリ ID のままでよい）
+    buildFeatures {
+        buildConfig true
+    }
     buildTypes {
+        debug {
+            buildConfigField "boolean", "AD_TEST", "true"
+            buildConfigField "String", "AD_BANNER", '"ca-app-pub-3940256099942544/6300978111"'
+            buildConfigField "String", "AD_REWARD", '"ca-app-pub-3940256099942544/5224354917"'
+        }
         release {
+            buildConfigField "boolean", "AD_TEST", "false"
+            buildConfigField "String", "AD_BANNER", '"ca-app-pub-4676895451156605/7066602530"'
+            buildConfigField "String", "AD_REWARD", '"ca-app-pub-4676895451156605/7725078083"'
             if (hasReleaseKey) {
                 signingConfig signingConfigs.release
             }

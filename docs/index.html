@@ -22,6 +22,11 @@
  --bannerH:52px;
  /* トレイと広告の間に空ける余白。トレイが広告に接して見えないようにする */
  --bannerGap:14px}
+/* アプリの中（html.app。11.59。GAME-SPEC 10 章）は、本物のバナー（AdMob の 320×50 の固定。WebView の下の端に重なる）を出す。
+   枠 #banner は、上の区切りの線 1px ＋ 線と広告の間 10px ＋ 広告 50px = 61px。広告は枠の下の 50px にぴったり重なる。
+   トレイと枠（線）の間 --bannerGap を 14px → 20px に広げ、記号と広告を離す（誤って押されにくく、広告とゲームの区別がつく。AdMob の決まり）。
+   Web は今までどおり（52px・14px。広告は出さない）*/
+html.app{--bannerH:61px;--bannerGap:20px}
 /* 配色は BRAND.md 7 章（黒い地 × 白い字 × 抑えた金）。7.3 で作り替え、8.6 で藍から黒と白にした（DESIGN.md 1 章）。
    色の使い方の決まり:
    - --gold（金）は 3 か所だけ ―― 正解の「10」・ホームの進捗の線・「つぎへ」の下線
@@ -1054,6 +1059,8 @@ button.pressed,[role="button"].pressed{opacity:.5}
       <!-- プライバシーポリシーとライセンス（11.55。APP-PLAN 5 章）。プライバシーポリシーは外のブラウザー（アプリ）・新しいタブ（Web）で開くので、
            右端の印は外へ出る矢印（.chev と同じ線）。ライセンスはこのページの中のシート（#licenses）-->
       <button class="toggle" id="go-privacy"><span data-i18n="settings.privacy"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/></svg></button>
+      <!-- 広告の同意を後から変える入口（11.59。アプリの中で、Google の UMP が「要る」と返したときだけ出す。Web では出さない）-->
+      <button class="toggle hide" id="go-adprivacy"><span data-i18n="settings.ad_privacy"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="toggle" id="go-licenses"><span data-i18n="settings.licenses"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
     <!--DEV{-->
@@ -1185,7 +1192,54 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre>
-    <h4>AndroidX, Kotlin, Apache Cordova, Guava, JSpecify</h4>
+    <!-- 広告の部品（11.59）。MIT の 3 つ（部品・その画面の部品・checker-qual）と、Google の SDK（Android Software Development Kit License。
+         gradlew :app:dependencies --configuration releaseRuntimeClasspath の一覧） -->
+    <h4>AdMob plugin</h4>
+    <pre class="lic" id="lic-admob">@capacitor-community/admob
+Copyright (c) 2021 Capacitor Community
+
+io.github.webview-native-ui:engine
+Copyright (c) 2026 Masahiko Sakakibara
+
+org.checkerframework:checker-qual
+Copyright 2004-present by the Checker Framework developers
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+    <h4>Google Mobile Ads SDK, User Messaging Platform, Google Play services</h4>
+    <pre class="lic" id="lic-google">com.google.android.gms:play-services-ads
+com.google.android.gms:play-services-ads-api
+com.google.android.gms:play-services-ads-identifier
+com.google.android.gms:play-services-appset
+com.google.android.gms:play-services-base
+com.google.android.gms:play-services-basement
+com.google.android.gms:play-services-measurement-base
+com.google.android.gms:play-services-measurement-sdk-api
+com.google.android.gms:play-services-tasks
+com.google.android.play:hsdp
+com.google.android.ump:user-messaging-platform
+
+Copyright Google LLC
+Android Software Development Kit License
+https://developer.android.com/studio/terms</pre>
+    <h4>AndroidX, Kotlin, Apache Cordova, Guava, JSpecify, Error Prone, J2ObjC, JSR 305</h4>
     <pre class="lic" id="lic-apache">AndroidX
 androidx.activity:activity
 androidx.annotation:annotation
@@ -1195,6 +1249,7 @@ androidx.appcompat:appcompat
 androidx.appcompat:appcompat-resources
 androidx.arch.core:core-common
 androidx.arch.core:core-runtime
+androidx.browser:browser
 androidx.collection:collection
 androidx.collection:collection-jvm
 androidx.concurrent:concurrent-futures
@@ -1205,6 +1260,8 @@ androidx.core:core-splashscreen
 androidx.core:core-viewtree
 androidx.cursoradapter:cursoradapter
 androidx.customview:customview
+androidx.datastore:datastore
+androidx.datastore:datastore-core
 androidx.drawerlayout:drawerlayout
 androidx.emoji2:emoji2
 androidx.emoji2:emoji2-views-helper
@@ -1215,12 +1272,19 @@ androidx.lifecycle:lifecycle-livedata
 androidx.lifecycle:lifecycle-livedata-core
 androidx.lifecycle:lifecycle-process
 androidx.lifecycle:lifecycle-runtime
+androidx.lifecycle:lifecycle-service
 androidx.lifecycle:lifecycle-viewmodel
 androidx.lifecycle:lifecycle-viewmodel-savedstate
 androidx.loader:loader
+androidx.privacysandbox.ads:ads-adservices
+androidx.privacysandbox.ads:ads-adservices-java
 androidx.profileinstaller:profileinstaller
 androidx.resourceinspection:resourceinspection-annotation
+androidx.room:room-common
+androidx.room:room-runtime
 androidx.savedstate:savedstate
+androidx.sqlite:sqlite
+androidx.sqlite:sqlite-framework
 androidx.startup:startup-runtime
 androidx.tracing:tracing
 androidx.vectordrawable:vectordrawable
@@ -1228,6 +1292,7 @@ androidx.vectordrawable:vectordrawable-animated
 androidx.versionedparcelable:versionedparcelable
 androidx.viewpager:viewpager
 androidx.webkit:webkit
+androidx.work:work-runtime
 
 Apache Cordova
 org.apache.cordova:framework
@@ -1236,11 +1301,19 @@ Kotlin
 org.jetbrains:annotations
 org.jetbrains.kotlin:kotlin-stdlib
 org.jetbrains.kotlinx:kotlinx-coroutines-android
+org.jetbrains.kotlinx:kotlinx-coroutines-bom
 org.jetbrains.kotlinx:kotlinx-coroutines-core
 org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm
 
 Guava
+com.google.guava:failureaccess
+com.google.guava:guava
 com.google.guava:listenablefuture
+
+Error Prone, J2ObjC, JSR 305
+com.google.code.findbugs:jsr305
+com.google.errorprone:error_prone_annotations
+com.google.j2objc:j2objc-annotations
 
 JSpecify
 org.jspecify:jspecify
@@ -1585,7 +1658,7 @@ org.jspecify:jspecify
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.58";
+const APP_VERSION="11.59";
 /* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
    ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
    （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */
@@ -1862,10 +1935,15 @@ const STR_APP={ja:{
   "settings.hconf":"ヒント前の確認",
   "hint.confirm_first":"ヒントを開きますか？",
   "hint.confirm_next":"次のヒントを開きますか？",
+  "hint.ad_ask":"広告を見て、ヒントを 1 つもらいますか？",
+  "hint.ad_watch":"見る",
+  "hint.ad_loading":"広告を読み込んでいます",
+  "toast.ad_fail":"広告を読み込めませんでした。時間をおいて試してください",
   "settings.sec_other":"その他",
   "settings.help":"遊び方",
   "settings.stats":"統計",
   "settings.privacy":"プライバシーポリシー",
+  "settings.ad_privacy":"プライバシーの選択",
   "settings.licenses":"ライセンス",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"自動",
@@ -2053,10 +2131,15 @@ en:{
   "settings.hconf":"Confirm before hints",
   "hint.confirm_first":"Open a hint?",
   "hint.confirm_next":"Open the next hint?",
+  "hint.ad_ask":"Watch an ad to get 1 hint?",
+  "hint.ad_watch":"Watch",
+  "hint.ad_loading":"Loading ad",
+  "toast.ad_fail":"Couldn't load an ad. Please try again later",
   "settings.sec_other":"Other",
   "settings.help":"How to play",
   "settings.stats":"Stats",
   "settings.privacy":"Privacy policy",
+  "settings.ad_privacy":"Privacy choices",
   "settings.licenses":"Licenses",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Auto",
@@ -2243,10 +2326,15 @@ es:{
   "settings.hconf":"Confirmar antes de una pista",
   "hint.confirm_first":"¿Abrir una pista?",
   "hint.confirm_next":"¿Abrir la siguiente pista?",
+  "hint.ad_ask":"¿Ver un anuncio para conseguir 1 pista?",
+  "hint.ad_watch":"Ver",
+  "hint.ad_loading":"Cargando anuncio",
+  "toast.ad_fail":"No se pudo cargar el anuncio. Inténtalo más tarde",
   "settings.sec_other":"Otros",
   "settings.help":"Cómo jugar",
   "settings.stats":"Estadísticas",
   "settings.privacy":"Política de privacidad",
+  "settings.ad_privacy":"Opciones de privacidad",
   "settings.licenses":"Licencias",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Automático",
@@ -2433,10 +2521,15 @@ es:{
   "settings.hconf":"Confirmar antes da dica",
   "hint.confirm_first":"Abrir uma dica?",
   "hint.confirm_next":"Abrir a próxima dica?",
+  "hint.ad_ask":"Assistir a um anúncio para ganhar 1 dica?",
+  "hint.ad_watch":"Assistir",
+  "hint.ad_loading":"Carregando anúncio",
+  "toast.ad_fail":"Não foi possível carregar o anúncio. Tente mais tarde",
   "settings.sec_other":"Outros",
   "settings.help":"Como jogar",
   "settings.stats":"Estatísticas",
   "settings.privacy":"Política de privacidade",
+  "settings.ad_privacy":"Opções de privacidade",
   "settings.licenses":"Licenças",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Automático",
@@ -2623,10 +2716,15 @@ de:{
   "settings.hconf":"Tipp bestätigen",
   "hint.confirm_first":"Einen Tipp öffnen?",
   "hint.confirm_next":"Nächsten Tipp öffnen?",
+  "hint.ad_ask":"Werbung ansehen und 1 Tipp bekommen?",
+  "hint.ad_watch":"Ansehen",
+  "hint.ad_loading":"Werbung wird geladen",
+  "toast.ad_fail":"Werbung konnte nicht geladen werden. Bitte versuche es später erneut",
   "settings.sec_other":"Sonstiges",
   "settings.help":"Anleitung",
   "settings.stats":"Statistik",
   "settings.privacy":"Datenschutzerklärung",
+  "settings.ad_privacy":"Datenschutzoptionen",
   "settings.licenses":"Lizenzen",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Automatisch",
@@ -2813,10 +2911,15 @@ fr:{
   "settings.hconf":"Confirmer avant un indice",
   "hint.confirm_first":"Ouvrir un indice ?",
   "hint.confirm_next":"Ouvrir l’indice suivant ?",
+  "hint.ad_ask":"Regarder une pub pour obtenir 1 indice ?",
+  "hint.ad_watch":"Regarder",
+  "hint.ad_loading":"Chargement de la pub",
+  "toast.ad_fail":"Impossible de charger la pub. Réessaie plus tard",
   "settings.sec_other":"Autres",
   "settings.help":"Comment jouer",
   "settings.stats":"Statistiques",
   "settings.privacy":"Politique de confidentialité",
+  "settings.ad_privacy":"Choix de confidentialité",
   "settings.licenses":"Licences",
   "settings.lang":"言語 / Language",
   "settings.lang_auto":"Automatique",
@@ -45067,6 +45170,7 @@ async function openPrivacy(){
   appNav(PRIVACY_URL);
 }
 $("go-privacy").onclick=()=>openPrivacy();
+$("go-adprivacy").onclick=()=>adPrivacyOpen();    // 同意を後から変える（11.59。要るときだけ出る）
 $("go-licenses").onclick=()=>go("licenses");
 /* ライセンスの字の OFL.txt を読む（11.55）。開くたびに、まだ入っていないものだけ読む。読めなければ「読み込めませんでした」（辞書。言語を替えると引き直す）*/
 function loadLicenses(){
@@ -45402,7 +45506,7 @@ function ovPlace(b){
   const room=$("tray").getBoundingClientRect().top-OV_GAP-a.bottom;
   b.style.transform=`translateY(${Math.max(0,Math.min(need,room))}px)`;
 }
-function hcHide(){const b=$("hcbox");hcYes=null;if(!b.classList.contains("show"))return;b.classList.remove("show");b.innerHTML=""}
+function hcHide(){const b=$("hcbox");hcYes=null;if(AD&&AD.busy&&!AD.showing)AD.seq++;if(!b.classList.contains("show"))return;b.classList.remove("show");b.innerHTML=""}
 // カードの外を押したら、何も使わずに閉じる（丸ボタンは下の聞き手で閉じるので除く）
 document.addEventListener("pointerdown",e=>{if(hcOpen()&&!$("hcbox").contains(e.target)&&!$("hint").contains(e.target))hcHide()},true);
 $("hint").onclick=()=>{
@@ -45417,6 +45521,7 @@ function hintPress(ok){
   const next=hintNextLv();             // 未到達へ進む（到達 2・表示 1 なら 3 へ）
   if(next>hintReached()){              // まだ到達していない段階＝ここでだけ 1 消費する
     if(G.hintStock<=0){
+      if(adPlug()){adAsk();return}     // アプリの中: 広告を見てヒントを 1 つもらうかを聞く（11.59）
       // 黙って何も起きないと壊れて見えるので、#sub の赤字で伝える
       $("sub").className="sub warn";
       $("sub").textContent=t("read.no_hint");
@@ -45429,6 +45534,88 @@ function hintPress(ok){
   }
   sfx("hint");hintSet(next);
 }
+/* ═══ 広告（アプリの中だけ。11.59。GAME-SPEC 10 章・APP-PLAN 7 章）═══
+   部品は @capacitor-community/admob（Capacitor.Plugins.AdMob）と、組み立ての型から広告の番号を渡す AdConfig（AdConfigPlugin.java）。
+   Web（IS_APP が偽）では、どの関数も部品に触らずに何もしない（バナーの枠も今までどおり言葉の無い帯）。
+   - 起動: 同意の情報を読み（Google の UMP）、要る地域で同意の画面がまだなら出す。広告を頼めるときだけ初期化して、バナー（320×50 の固定。
+     #banner の下の 50px にぴったり重なる）を出す。読み込めない（オフライン・在庫なし）ときは枠が空のまま（ページは何も動かない）
+   - 設定の「プライバシーの選択」（#go-adprivacy）は、同意を後から変える入口が要るとき（privacyOptionsRequirementStatus が REQUIRED）だけ出す
+   - リワード: ヒントの残りが 0 でヒントを押すと、ヒントの確認と同じ箱（#hcbox）に「広告を見て、ヒントを 1 つもらいますか？」と 見る・いいえ。
+     増やすのは部品の「報酬を得た」の合図（onRewardedVideoAdReward）が来たときだけ。途中で閉じた・読み込めない・見せられないでは増やさない。
+     読み込めない・見せられないときは短い案内のトースト。読み込んでいる間に箱を閉じる（戻る・外を押す・丸ボタン・画面が変わる）と取りやめ、
+     後から読み込めても見せない。見ている間は効果音の AudioContext を止め、閉じたら戻す（広告の音とは重ねない）*/
+const AD_LOAD_MS=10000;          // リワードの読み込みを待つ長さ。過ぎたら「読み込めない」
+// var: hcHide() は go() から読み込みの途中でも呼ばれるので、宣言の前は undefined で読めるように（hcYes と同じ）
+var AD={on:false,cfg:null,privacy:false,busy:false,showing:false,seq:0};
+function adPlug(){try{const P=IS_APP&&window.Capacitor&&window.Capacitor.Plugins;return P&&P.AdMob&&P.AdConfig?P:null}catch(e){return null}}
+function renderAdPrivacy(){$("go-adprivacy").classList.toggle("hide",!(IS_APP&&AD.privacy))}
+// 同意の情報（requestConsentInfo・showConsentForm・showPrivacyOptionsForm の返事）を受け取り、広告を頼めるなら始める
+async function adConsent(c){
+  const P=adPlug();if(!P||!c)return;
+  AD.privacy=c.privacyOptionsRequirementStatus==="REQUIRED";renderAdPrivacy();
+  if(!c.canRequestAds||AD.on)return;
+  await P.AdMob.initialize();
+  AD.on=true;
+  try{await P.AdMob.showBanner({adId:AD.cfg.banner,adSize:"BANNER",position:"BOTTOM_CENTER",margin:0,isTesting:!!AD.cfg.test})}catch(e){}
+}
+async function adStart(){
+  const P=adPlug();if(!P)return;
+  try{
+    AD.cfg=await P.AdConfig.get();
+    let c=await P.AdMob.requestConsentInfo();
+    if(c&&c.status==="REQUIRED"&&c.isConsentFormAvailable)c=await P.AdMob.showConsentForm();
+    await adConsent(c);
+  }catch(e){}
+}
+async function adPrivacyOpen(){
+  const P=adPlug();if(!P)return;
+  try{await adConsent(await P.AdMob.showPrivacyOptionsForm())}catch(e){}
+}
+function adAsk(){
+  if(AD.busy)return;
+  dlyGuHide();
+  const b=$("hcbox");hcYes=null;
+  b.innerHTML=`<div class="hintrow"><span class="hbody"><span class="hbin">${t("hint.ad_ask")}</span></span>`+
+    `<button class="gub" id="hc-yes">${t("hint.ad_watch")}</button><button class="gub" id="hc-no">${t("daily.no")}</button></div>`;
+  b.classList.add("show");ovPlace(b);
+  $("hc-yes").onclick=()=>adReward();
+  $("hc-no").onclick=()=>hcHide();
+}
+const adWait=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:"AD_TIMEOUT"}),ms))]);
+async function adReward(){
+  const P=adPlug();if(!P||AD.busy)return;
+  AD.busy=true;const my=++AD.seq;
+  const b=$("hcbox");
+  b.innerHTML=`<div class="hintrow"><span class="hbody"><span class="hbin">${t("hint.ad_loading")}</span></span></div>`;ovPlace(b);
+  let got=false,ended=false;const subs=[];
+  const end=fail=>{
+    if(ended)return;ended=true;
+    AD.busy=false;AD.showing=false;
+    for(const s of subs)try{s.remove()}catch(e){}
+    try{if(sfxCtx&&!document.hidden)sfxCtx.resume().catch(()=>{})}catch(e){}
+    if(my===AD.seq)hcHide();
+    if(got)toast(t("toast.daily_reward",{n:1}));
+    else if(fail)toast(t("toast.ad_fail"));
+  };
+  const on=async(n,f)=>{try{subs.push(await P.AdMob.addListener(n,f))}catch(e){}};
+  await on("onRewardedVideoAdReward",()=>{
+    if(got||ended)return;
+    got=true;G.hintStock++;saveNow();renderHintStock();   // すぐ書く（広告の裏でページが隠れている間に、見える状態に戻ったときの読み直し 11.25 より先に）
+  });
+  await on("onRewardedVideoAdShowed",()=>{AD.showing=true;try{if(sfxCtx)sfxCtx.suspend().catch(()=>{})}catch(e){}});
+  await on("onRewardedVideoAdDismissed",()=>end(false));
+  await on("onRewardedVideoAdFailedToShow",()=>end(true));
+  try{
+    if(!AD.on||!AD.cfg)throw {code:"AD_OFF"};          // 同意がまだ・初期化できていない
+    await adWait(P.AdMob.prepareRewardVideoAd({adId:AD.cfg.reward,isTesting:!!AD.cfg.test}),AD_LOAD_MS);
+    if(my!==AD.seq){end(false);return}                 // 読み込みの間に箱を閉じた: 見せない
+    await P.AdMob.showRewardVideoAd();                  // 報酬を得たときに返る（閉じたら終わり。end は閉じた合図で）
+  }catch(e){
+    if(my!==AD.seq){end(false);return}
+    end(!(e&&e.code==="REWARDED_AD_CANCELLED"));        // 途中で閉じた: 案内は出さない
+  }
+}
+adStart();
 $("codego").onclick=()=>{
   const val=$("codein").value,raw=val.trim();
   /*DEV{*/if(devCode(raw))return;/*}DEV*/

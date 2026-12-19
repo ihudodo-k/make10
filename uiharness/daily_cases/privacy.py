@@ -62,14 +62,19 @@ def run(ui):
                # D0.37（別の端末へ移す。10-1）: 設定も端末に保存・移すときだけ預ける・10 分で受け取れなくなる（総点検の M3）・IP は回数を数えるだけ
                "設定（途中の値の表示・タップで配置・ダークモード・言語・効果音・正解の演出）", "別の端末へ移すとき", "10 分を過ぎると誰も受け取れなくなり", "サーバーの処理の中で消えます",
                # 点検の H2（WAF。17-3）: IP はデータ移行のときと結果を送るときに、Cloudflare の側で回数を数えるだけ
-               "データ移行のときと、結果を送るとき", "IP アドレスを、Cloudflare の側で回数を数えるためにだけ使い、保存はしません"]
+               "データ移行のときと、結果を送るとき", "IP アドレスを、Cloudflare の側で回数を数えるためにだけ使い、保存はしません",
+               # アプリの広告（本編 11.59）: AdMob・広告 ID・同意と「プライバシーの選択」・Web には広告を出さない
+               "アプリの広告（Google AdMob）", "広告 ID（Android の広告 ID", "Google の同意の画面", "「プライバシーの選択」",
+               "Web 版（make10.app）とデイリーの Web ページには広告を出しません", "Google のサービスを使用するサイトやアプリから収集した情報の Google による使用"]
     need_en = ["Puzzle number", "Result (solved / gave up)", "Time taken (seconds)", "Number of hints used",
                "only running totals", "No identifier for you or your device", "Cloudflare", "IP address",
                "does not use cookies", "localStorage", "site data", "no set time limit", "GitHub", "Google", "Last updated",
                "your settings (intermediate values, tap to place, dark mode, language, sound effects, and solve animation)", "when you move to another device",
                "no one can receive them after 10 minutes", "deleted later during the server's processing",
                "When you transfer data and when you send a result", "used only to count requests on Cloudflare's side",
-               "It is not stored."]
+               "It is not stored.",
+               "Ads in the app (Google AdMob)", "Advertising ID (the Android advertising ID", "Google's consent screen", "“Privacy choices”",
+               "No ads are shown on the web version (make10.app) or on the Daily web page", "How Google uses information from sites or apps that use our services"]
     ui.check("日本語の節に、書く内容がそろっている", [w for w in need_ja if w not in ja], [])
     ui.check("英語の節に、書く内容がそろっている", [w for w in need_en if w not in en], [])
     # 期限を過ぎた預かりものは、次に誰かが預けたときか、そのコードで受け取ろうとしたときに消す（10-1）。
@@ -81,8 +86,10 @@ def run(ui):
              re.findall(r"[　-ヿ㐀-鿿＀-￯]", en)[:5], [])
     ui.check("ページはスクリプトを持たず、外から読むのはフォントだけ",
              [len(re.findall(r"<script", src)),
-              sorted(set(re.findall(r'(?:src|href)="(https?://[^/"]+)', src)) - {"https://make10.app"})],
+              sorted(set(re.findall(r'<(?!a\b)[^>]*?(?:src|href)="(https?://[^/"]+)', src)) - {"https://make10.app"})],
              [0, ["https://fonts.googleapis.com", "https://fonts.gstatic.com"]])
+    ui.check("外へのリンク（読み込みではない <a>）は make10.app と、Google の広告の説明（policies.google.com。本編 11.59）だけ",
+             sorted(set(re.findall(r'<a\b[^>]*?href="(https?://[^/"]+)', src))), ["https://make10.app", "https://policies.google.com"])
     # 画面の幅は、決めた値（ui.size）と比べる。innerWidth は、中身が広いと Chrome が合わせて広げてしまう
     ui.check("横にはみ出さない。文字は 12px 以上",
              ui.ev("(function(){const w=document.documentElement;const m=document.querySelector('main').getBoundingClientRect();"

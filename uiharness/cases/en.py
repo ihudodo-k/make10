@@ -161,9 +161,11 @@ def measure(ui, width):
     # ── 設定: 行の名前が、右端のスイッチ・矢印・値に重ならず 1 行
     ui.ev("go('home')"); ui.click("gear")
     out["settings"] = ui.ev(
-        "(()=>{const bad=[];for(const b of document.querySelectorAll('#settings .toggle:not(.langlist .toggle)')){"
+        # 広告の「プライバシーの選択」（11.59）はアプリの中で要るときだけ出る行。ここでは出して測り、戻す
+        "(()=>{const bad=[],ap=$('go-adprivacy'),hid=ap.classList.contains('hide');ap.classList.remove('hide');"
+        "for(const b of document.querySelectorAll('#settings .toggle:not(.langlist .toggle)')){"
         "const x=__tx(b.firstElementChild),r=b.lastElementChild.getBoundingClientRect();"
-        "if(x[2]!==1||x[1]>r.left-4)bad.push(b.id)}return bad})()")
+        "if(x[2]!==1||x[1]>r.left-4)bad.push(b.id)}ap.classList.toggle('hide',hid);return bad})()")
     # ── ホーム: モードの名前と値が行の中に収まり、矢印に重ならない
     ui.ev("go('home');G.cleared=3;renderHome()")
     out["home"] = ui.ev(

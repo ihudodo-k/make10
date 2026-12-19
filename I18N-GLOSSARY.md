@@ -69,6 +69,8 @@
 | 遊び方 | How to play | Cómo jugar | Como jogar | Anleitung | Comment jouer | de の Spielanleitung は長いので Anleitung |
 | 統計 | Stats | Estadísticas | Estatísticas | Statistik | Statistiques | |
 | プライバシーポリシー（設定の行。11.55） | Privacy policy | Política de privacidad | Política de privacidade | Datenschutzerklärung | Politique de confidentialité | 各国のアプリとサイトでふつうの呼び名。de は Datenschutz（短い）ではなく文書の名前の Datenschutzerklärung。320×568 で行に 1 行で収まる |
+| プライバシーの選択（広告の同意を変える設定の行。11.59） | Privacy choices | Opciones de privacidad | Opções de privacidade | Datenschutzoptionen | Choix de confidentialité | Google の UMP の「privacy options」の呼び名に合わせた。プライバシーポリシー（文書）と分ける。de は Datenschutzerklärung（文書）と別の語 |
+| 広告（リワード。11.59） | ad | anuncio | anúncio | Werbung | pub | 「広告を見て、ヒントを 1 つもらいますか？」の形（Watch an ad to get 1 hint? など）。fr はゲームでふつうの短い pub（publicité より軽い）。de は Werbung（Anzeige より画面の広告の言い方）。ボタンは「見る」（Watch・Ver・Assistir・Ansehen・Regarder）。読み込めないときは「時間をおいて試してください」をデータ移行の通信の失敗（`daily.move_net`）と同じ言い方にした |
 | ライセンス（設定の行とシートの題。11.55） | Licenses | Licencias | Licenças | Lizenzen | Licences | 複数（字と部品の複数のライセンス）。ライセンスの本文（OFL・MIT）は訳さない |
 | 字（ライセンスの節見出し） | Fonts | Fuentes | Fontes | Schriften | Polices | 字の部品の意味。es の tipografías・de の Schriftarten は長いので短い語 |
 | 部品（ライセンスの節見出し） | Components | Componentes | Componentes | Komponenten | Composants | Capacitor とその部品（プラグイン）をまとめて言う。plugin はゲームの画面では使わない |

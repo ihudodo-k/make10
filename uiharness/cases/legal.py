@@ -44,7 +44,7 @@ FAKE = ("window.__capL=[];window.__ALOPEN=[];window.__ALM='ok';"
         "if(%(launcher)s)window.Capacitor.Plugins.AppLauncher={openUrl:async o=>{window.__ALOPEN.push(o);"
         "if(window.__ALM==='fail')throw new Error('Activity not found');return {completed:window.__ALM!=='no'}}};")
 # APK に入るほかの部品（gradlew :app:dependencies --configuration releaseRuntimeClasspath。11.55）の見出しと、名前の一覧に必ずあるもの
-APACHE_GROUPS = ["AndroidX", "Apache Cordova", "Kotlin", "Guava", "JSpecify"]
+APACHE_GROUPS = ["AndroidX", "Apache Cordova", "Kotlin", "Guava", "Error Prone, J2ObjC, JSR 305", "JSpecify"]
 APACHE_MUST = ["androidx.core:core", "androidx.appcompat:appcompat", "androidx.webkit:webkit", "androidx.activity:activity",
                "androidx.coordinatorlayout:coordinatorlayout", "androidx.core:core-splashscreen", "org.apache.cordova:framework",
                "org.jetbrains.kotlin:kotlin-stdlib", "org.jetbrains.kotlinx:kotlinx-coroutines-core", "com.google.guava:listenablefuture",
@@ -87,10 +87,12 @@ def wait_loaded(ui):
 def run(ui):
     ui.open({"ci": 3, "cleared": 3})
     ui.click("gear")
-    ui.check("設定の「その他」の行の並び: 言語・遊び方・統計・プライバシーポリシー・ライセンス（版の表示はその下）",
+    ui.check("設定の「その他」の行の並び: 言語・遊び方・統計・プライバシーポリシー・（広告のプライバシーの選択。11.59）・ライセンス（版の表示はその下）",
              ui.ev("[...document.querySelectorAll('#settings .group')].at(-1).querySelectorAll(':scope>.toggle').length&&"
                    "[...[...document.querySelectorAll('#settings .group')].at(-1).querySelectorAll(':scope>.toggle')].map(e=>e.id)"),
-             ["t-lang", "go-help", "go-stats", "go-privacy", "go-licenses"])
+             ["t-lang", "go-help", "go-stats", "go-privacy", "go-adprivacy", "go-licenses"])
+    ui.check("Web: 広告のプライバシーの選択（#go-adprivacy）は隠れている（11.59。アプリの中で要るときだけ出す）",
+             ui.ev("[$('go-adprivacy').classList.contains('hide'),$('go-adprivacy').offsetHeight]"), [True, 0])
     ui.check("版の表示は 2 行より下",
              ui.ev("$('appver').getBoundingClientRect().top>=$('go-licenses').getBoundingClientRect().bottom"), True)
     ui.check("2 行が見える", [ui.visible("go-privacy"), ui.visible("go-licenses")], [True, True])
@@ -129,7 +131,18 @@ def run(ui):
                    "[a,b].every(x=>x.includes('SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007')&&x.includes('PREAMBLE')&&x.includes('DEFINITIONS')&&x.includes('TERMINATION')&&x.includes('DISCLAIMER')"
                    "&&x.trim().endsWith('OTHER DEALINGS IN THE FONT SOFTWARE.'))]})()"), [True, True, True])
     ui.check("ライセンス: 字の名前の見出し", ui.ev("[...document.querySelectorAll('#licenses h4')].map(e=>e.textContent)"),
-             ["Oxanium", "Zen Kaku Gothic New", "Capacitor", "AndroidX, Kotlin, Apache Cordova, Guava, JSpecify"])
+             ["Oxanium", "Zen Kaku Gothic New", "Capacitor", "AdMob plugin", "Google Mobile Ads SDK, User Messaging Platform, Google Play services",
+              "AndroidX, Kotlin, Apache Cordova, Guava, JSpecify, Error Prone, J2ObjC, JSR 305"])
+    # 広告の部品（11.59）: app/package.json の @capacitor-community の部品と、その中の MIT の部品・Google の SDK
+    adm, ggl = ui.ev("[$('lic-admob').textContent,$('lic-google').textContent]")
+    comm = sorted(k for k in json.load(open(os.path.join(ROOT, "app", "package.json"), encoding="utf-8"))["dependencies"] if k.startswith("@capacitor-community/"))
+    ui.check("ライセンス: 広告の部品（app/package.json の @capacitor-community の部品・画面の部品・checker-qual）の名前と著作権の表示と MIT の文",
+             [[d for d in comm if d not in adm], "Copyright (c) 2021 Capacitor Community" in adm, "io.github.webview-native-ui:engine" in adm,
+              "Copyright (c) 2026 Masahiko Sakakibara" in adm, "org.checkerframework:checker-qual" in adm, "MIT License" in adm, adm.rstrip().endswith("SOFTWARE.")],
+             [[], True, True, True, True, True, True])
+    ui.check("ライセンス: Google の SDK（広告・UMP・Play services）の名前と、Android Software Development Kit License の名前と場所",
+             [all(m in ggl for m in ("com.google.android.gms:play-services-ads\n", "com.google.android.ump:user-messaging-platform", "com.google.android.gms:play-services-basement")),
+              "Android Software Development Kit License" in ggl, "https://developer.android.com/studio/terms" in ggl], [True, True, True])
     deps = sorted(k for k in json.load(open(os.path.join(ROOT, "app", "package.json"), encoding="utf-8"))["dependencies"] if k.startswith("@capacitor/"))
     cap = ui.ev("$('lic-capacitor').textContent")
     ui.check("ライセンス: Capacitor の表示に、アプリに入る @capacitor の部品（app/package.json の dependencies）の名前が全部ある",

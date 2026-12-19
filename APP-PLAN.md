@@ -96,6 +96,7 @@
   （AppLauncher の部品 `@capacitor/app-launcher` 8.0.1 の `openUrl`。部品が無い・開けないときは Capacitor 本体が外のホストへの移動を端末のブラウザーへ渡す。
   どちらでもアプリの WebView は make10.app へ移らない。`allowNavigation` に make10.app を足さない）。Web では新しいタブ。
   文は辞書（6 つの言語）。Play Console の「データの安全性」とストアのページにも同じ URL を書く
+- **プライバシーの選択（11.59）**: 広告の同意（Google の UMP）を後から変える入口。プライバシーポリシーの下に、同意が要る地域でだけ出す（GAME-SPEC 10 章）
 - **ライセンス**: 設定の 1 行（プライバシーポリシーの下）から開くシート。Oxanium と Zen Kaku Gothic New の、名前・著作権の表示・SIL Open Font License 1.1 の全文
   （`docs/fonts/*/OFL.txt` を開いたときに読む）と、Capacitor（`@capacitor/core`・`android`・`app`・`share`・`app-launcher`）の著作権の表示と MIT の全文。
   OFL と MIT の文は英語のまま（訳さない）。見出しと 1 行の説明だけを辞書に入れた。**部品を足したら、ここにも足す**（ケース `legal` が `app/package.json` と突き合わせる）
@@ -105,6 +106,9 @@
   部品の中に NOTICE ファイルは無い。ライセンスの画面の「部品」の Capacitor の下に、名前の一覧（`group:artifact`。版は書かない。中身の無い `kotlinx-coroutines-bom` は除いた 49 件）と
   Apache License 2.0 の全文（AndroidX の部品の `LICENSE.txt`。条文は apache.org の文と同じ）を置いた（`#lic-apache`。辞書に入れない）。
   **Android の部品（Capacitor・`build.gradle` の依存）を足したら・版を上げたら、同じコマンドで一覧を取り直し、ここにも足す**（Apache 2.0 でないものがあれば、その文も足す）
+- **11.59（広告の部品）で足したもの**: 一覧を取り直すと 79 件になった。広告の部品 `@capacitor-community/admob` と、その中の画面の部品 `io.github.webview-native-ui:engine`・`org.checkerframework:checker-qual`（どれも MIT。`#lic-admob` に著作権の表示と MIT の文）、
+  Google の SDK（`com.google.android.gms:play-services-*` 9 件・`com.google.android.play:hsdp`・`com.google.android.ump:user-messaging-platform`。POM のライセンスは Android Software Development Kit License。`#lic-google` に名前と、ライセンスの名前と場所）、
+  Apache 2.0 の 11 件の AndroidX（browser・datastore・room・sqlite・work・privacysandbox ほか）・Guava の `guava`・`failureaccess`・`error_prone_annotations`・`j2objc-annotations`・`jsr305`・`kotlinx-coroutines-bom`（`#lic-apache` の一覧へ）
 
 ## 6. Web とアプリで違う所
 
@@ -114,12 +118,14 @@
 | Web のデイリーの「もっと解きたい人はアプリで」（`APP_LINK`） | 今は `false` | アプリを公開したら `true` にし、行き先を Play ストアの URL に（DAILY-SPEC 13-5） |
 | 本編の Web 版を閉じる・`/` を `/daily/` へ移す | 今は開いている | **製品版の公開の後**。クローズドテストの間は Web の本編を残す（テストの人が比べられる）。閉じるときは、記録の引き継ぎはしない（CLAUDE.md の残っている作業） |
 | データ移行 | Web のデイリーだけ（コードを出す・受け取る） | 最初の版は持たない。足すなら「Web のデイリーの記録を受け取る」だけ（保存の形は同じ。DAILY-SPEC 21 章の表）。サーバーの Origin の変更（3）の後でないと動かない |
-| 広告の枠 | 言葉の無い枠（11.43。高さ `--bannerH` 52px） | **最初の版は広告なし**の前提。枠を消すか（`--bannerH:0px`）、残すかを決める。消すと盤の高さが変わるので、`visual.py` と `ten_y` を流す |
+| 広告の枠 | 言葉の無い枠（11.43。高さ `--bannerH` 52px・トレイとの間 14px）。広告は出さない | **AdMob のバナー（11.59）**。枠は 61px（線 1px ＋ 10px ＋ 320×50 の広告）・トレイとの間 20px。リワード（ヒント 0 のとき）と同意（UMP）・設定の「プライバシーの選択」も。決まりは GAME-SPEC 10 章 |
 | 共有の URL | `make10.app/?c=コード`（11.53） | 同じ URL（今は Web で開く）。App Links は署名の鍵の後・Play ストアへの案内はストアに出した後（2 章の表）。Web の本編を閉じたら Play ストアか `/daily/` |
 | 進捗をリセット | 開発者パネルのボタンだけ（11.50。設定の行は消した） | 無い（開発者パネルごと外す） |
 | 開発者パネル | 合い言葉だけ（11.49。ハッシュで比べる。11.48 まではタイトル 7 回タップか、コードに書いた合い言葉） | **入れない**（11.49。`python make10.py app` が外す。Web のページでは今までどおり） |
 
 ## 7. 収益化の前に塞ぐこと（最初の版は広告も課金も無い前提）
+
+**11.58・D1.40 で 1 と 2 を塞ぎ（案 1-A。DAILY-SPEC 21-9）、11.59 で広告（バナーとリワード）を入れた。** 下は当時の記録
 
 残っているのは 2 つ（CLAUDE.md の残っている作業・DAILY-SPEC 21-9・`qa/tabs_move.py` の「既知」。3 は 11.49 で片付いた）:
 1. 端末の日付を進めて解くと、デイリーの連続の報酬（ヒント）が渡る（11.39 から最大 5 つ。21 日で 25）
@@ -151,6 +157,18 @@
 7. **アプリを作る**（Play Console）: 名前・既定の言語・無料・アプリの種類（ゲーム・パズル）
 8. **ストアのページ**: 短い説明・長い説明（6 つの言語のどこまでにするか）・アイコン 512×512・フィーチャー グラフィック 1024×500・スクリーンショット（縦。2 枚以上）
 9. **データの安全性の申告**: 集めるもの（みんなの結果に送る 4 つの数。個人とは結びつかない・暗号化して送る・消してほしいの窓口）。プライバシーポリシーの URL `https://make10.app/privacy/`。広告なし
+   **11.59（広告を入れた）からの案**（申告は人が行う。Google の説明 https://developers.google.com/admob/android/privacy/play-data-disclosure と照らして決める）:
+
+   | データの種類（Play の区分） | 集める | 共有 | 目的 | 必須か | 何が・どこから |
+   |---|---|---|---|---|---|
+   | デバイスまたはその他の ID | はい | はい（Google） | 広告またはマーケティング・分析・不正防止、セキュリティ、コンプライアンス | 必須 | 広告 ID・アプリセット ID。Google Mobile Ads SDK |
+   | 位置情報 → おおよその位置情報 | はい | はい（Google） | 広告またはマーケティング・分析・不正防止 | 必須 | IP アドレスから推定。Google Mobile Ads SDK |
+   | アプリのアクティビティ → アプリの操作 | はい | はい（Google） | 広告またはマーケティング・分析・不正防止 | 必須 | 広告の表示・タップ・動画の再生。Google Mobile Ads SDK |
+   | アプリの情報とパフォーマンス → クラッシュログ・診断 | はい | はい（Google） | 分析・不正防止 | 必須 | Google Mobile Ads SDK |
+   | アプリのアクティビティ → その他の操作（ゲームの結果） | はい | いいえ | アプリの機能（みんなの結果） | 必須 | デイリーの 4 つの数（問題番号・結果・時間・ヒントの回数）。人や端末と結びつけず、足した数だけを保存。集計のサーバー（Cloudflare） |
+
+   ほかの答え: 送るものはすべて暗号化（HTTPS）・アカウントは無い・名前やメールは集めない・削除の依頼の窓口はプライバシーポリシーのアドレス（結果は足した数だけなので、1 人分は消せないと書く）・
+   アプリの中の遊んだ記録と設定は端末の中だけ（申告に入れない）・データ移行はアプリに無い
 10. **コンテンツのレーティング**（アンケート。暴力などなし）・対象年齢・ニュース アプリでない・政府のアプリでない など、Play Console の「アプリのコンテンツ」の全部
 11. **クローズドテスト**: 個人の新しい開発者アカウントは、**12 人以上のテスターが 14 日続けて参加**してから製品版を申請できる。テスターの Google アカウントの一覧（メール）を用意し、テストのトラックに招く
 12. 14 日の後に製品版を申請 → 審査 → 公開。公開したら 6 章の `APP_LINK` と Web の本編を閉じる作業

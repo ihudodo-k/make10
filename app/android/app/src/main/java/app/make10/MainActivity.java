@@ -8,6 +8,8 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // 広告の番号を組み立ての型から渡す部品（AdConfigPlugin。GAME-SPEC 10 章）。super.onCreate より前に登録する
+        registerPlugin(AdConfigPlugin.class);
         super.onCreate(savedInstanceState);
         // 端末の「文字の大きさ」の設定を、アプリの中の字に効かせない（textZoom を 100 に固定。APP-PLAN 4 章）。
         // 本編は 1.3 倍までは崩れないが、2 倍で崩れる（最終テスト C-4）
