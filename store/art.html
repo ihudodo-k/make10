@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+/* ストアの画像の元の絵（アイコンとフィーチャーグラフィック）。store/make.py が headless Chrome で開く。
+   色は DESIGN.md 1 章の値・字はリポジトリの docs/fonts/ のもの（外から読まない） */
+@font-face{font-family:"Zen";src:url(fonts/zenkaku/zk-700.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Digits";src:url(fonts/oxanium/digits.woff2) format("woff2");font-weight:100 900}
+:root{--ink:#121213;--paper:#FFFFFF;--gold:#DCBD6E}
+body{margin:0;background:var(--ink)}
+/* フィーチャーグラフィック 1024×500。左に名前、右に盤（4 つの数字・正解の線・金の 10）。金は「10」だけ（名前の中の 10 は白。og.png と同じ）。
+   大事なものは端の 10%（横 102px・縦 50px）より内側に置く（make.py が #feature [data-keep] の場所を確かめる）*/
+#feature{width:1024px;height:500px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;gap:100px;overflow:hidden}
+#name{font:700 112px/1 "Zen"}
+#board{display:flex;flex-direction:column;align-items:center}
+#ten{font:400 160px/1 "Digits";color:var(--gold)}
+#line{width:100%;height:2px;background:color-mix(in srgb,var(--paper) 50%,transparent);margin:4px 0 30px}
+#nums{font:400 80px/1 "Digits";display:flex;gap:32px;padding:0 4px}
+</style>
+</head><body>
+<div id="feature" hidden>
+  <div id="name" data-keep>Solve10</div>
+  <div id="board" data-keep>
+    <div id="ten">10</div>
+    <div id="line"></div>
+    <div id="nums"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+  </div>
+</div>
+<script>
+/* アイコン。サイトのアイコン（DAILY-SPEC 2 章）と同じ絵: 暗い地に金の「10」。字は Zen Kaku Gothic New の太字。
+   字の外形（actualBoundingBox）を測って、縦横の真ん中に置く。ratio は「10」の幅 ÷ 一辺 */
+function icon(size,ratio){
+  const c=document.createElement("canvas");
+  c.width=c.height=size;
+  const g=c.getContext("2d"),css=getComputedStyle(document.documentElement),FONT='"Zen"';
+  g.fillStyle=css.getPropertyValue("--ink");
+  g.fillRect(0,0,size,size);
+  g.font=`700 100px ${FONT}`;
+  const m0=g.measureText("10");
+  const px=100*ratio*size/(m0.actualBoundingBoxLeft+m0.actualBoundingBoxRight);
+  g.font=`700 ${px}px ${FONT}`;
+  const m=g.measureText("10");
+  const w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight,h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+  g.fillStyle=css.getPropertyValue("--gold");
+  g.textBaseline="alphabetic";
+  g.fillText("10",(size-w)/2+m.actualBoundingBoxLeft,(size-h)/2+m.actualBoundingBoxAscent);
+  return c.toDataURL("image/png");
+}
+window.__ready="wait";
+Promise.all([document.fonts.load('700 100px "Zen"',"Solve10"),document.fonts.load('400 100px "Digits"',"01234")])
+  .then(r=>{window.__ready=r.every(x=>x.length)?"ok":"nofont"},()=>{window.__ready="nofont"});
+</script>
+</body></html>
