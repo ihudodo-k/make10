@@ -56,6 +56,17 @@ def run(ui):
              [cs.daily_head('<head><title data-i18n="x"></title></head>'), cs.daily_head(""),
               cs.daily_head('<head></head><link rel="canonical" href="https://make10.app/daily/">')],
              [[None, None, None], [None, None, None], [None, None, None]])
+    # app-ads.txt（11.59）: 公開ページの版で、まだ無いのが正しいか、200 で同じ中身かを切り替える
+    ui.check("app-ads.txt: 11.59 より前の公開ページなら「まだ無い」、11.59 から後と、版が読めないときは「ある」",
+             [cs.ads_txt_mode(v) for v in ("11.58", "9.99", "11.59", "11.60", "12.0", None, "")],
+             ["pre", "pre", "post", "post", "post", "post", "post"])
+    line = "google.com, pub-1, DIRECT, f0"
+    ui.check("app-ads.txt: 置いた後は 200 で同じ中身だけを通す（改行の形は区別しない）",
+             [cs.ads_txt_ok("post", *a) for a in ((200, line + "\n", line + "\r\n"), (404, line + "\n", line + "\n"),
+                                                 (200, line + "0\n", line + "\n"), (200, "", ""), (None, "", line))],
+             [True, False, False, False, False])
+    ui.check("app-ads.txt: 置く前は 404 だけを通す",
+             [cs.ads_txt_ok("pre", s, "", line) for s in (404, 200, 500, None)], [True, False, False, False])
     good = {"n": 5, "s": 3, "g": 1, "s0": 2, "b": [1, 1, 1, 0, 0]}
     ui.check("集計の返事の形: 決めた形だけを通す",
              [cs.agg_ok(good, 5), cs.agg_ok(good, 6), cs.agg_ok(dict(good, b=[1, 2]), 5), cs.agg_ok(dict(good, s=-1), 5),

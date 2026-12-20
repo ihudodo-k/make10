@@ -45829,7 +45829,7 @@ const DREW_EVERY=3, DREW_MAX=5;
 // main に取り込んだ日（日本時間 2026-12-10）のデイリーの番号 46（#1 は 2026-10-26）
 const DREW_V2_FROM=46;
 // 報酬に印 ok を求め始めるデイリーの番号（11.58・D1.40）。この番号より前の日の到達は今までどおり（取り上げない）。
-// 仮の値 56（2026-12-20）。main に取り込む日の翌日の番号に、取り込む前に決め直す
+// 値は 56（2026-12-20）
 const DREW_V3_FROM=56;
 function dlyRewardDue(){
   const last=Math.min(dlyToday().no,DAILY_DAYS.length);

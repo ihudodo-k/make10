@@ -207,7 +207,7 @@ def run(ui):
     ui.check("進捗をリセットすると 10", [ui.ev("G.hintStock"), ui.ev("(s=>s.hintStock)(%s)" % SAVED)], [10, 10])
 
     # ══ 11.58・D1.40: 3 日ごとの報酬は、その日の記録に印 ok（集計のサーバーが 200 で受け取った）があるときだけ ══
-    # DREW_V3_FROM より前の日の到達は今までどおり。区間の長さは ok の無い日も数える。仮の番号でも通るよう、番号はページから読む
+    # DREW_V3_FROM より前の日の到達は今までどおり。区間の長さは ok の無い日も数える。番号はページから読む
     G = ui.ev("DREW_V3_FROM")
     ui.check("11.58: 印を求め始める番号 DREW_V3_FROM は整数で、DREW_V2_FROM より後", ui.ev("[Number.isInteger(DREW_V3_FROM),DREW_V3_FROM>DREW_V2_FROM]"), [True, True])
     OK200 = {"status": 200, "body": {"n": 1, "s": 40, "g": 2, "s0": 30, "b": [1, 2, 3, 4, 5]}}

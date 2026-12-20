@@ -14,11 +14,14 @@ GitHub Actions の定期実行（.github/workflows/site-check.yml。1 日 2 回�
   4. 集計のサーバー https://api.make10.app/r が、決めたとおりの返事をすること
   5. make10.app と api.make10.app の証明書の期限が 14 日より多く残っていること
   6. リポジトリの最後のコミットから 50 日を超えていないこと（公開リポジトリは、60 日動きが無いと定期実行が止まる）
+  7. https://make10.app/app-ads.txt が 200 で、中身が docs/app-ads.txt と同じこと（11.59。アプリの広告の販売者の確認）
 
 **公開前と公開後は、公開ページに埋め込んである起点日から、この台本が自分で切り替える。**
   公開前（起点日が未来）: 今日の問題が無いこと・API が {"e":"range"} で断ること
   公開後            : 今日の問題があること・列の残り・API が今日の番号に 200 で集計を返すこと
 「今日」は UTC の日付の前後 1 日で見る（問題は端末の日付で切り替わる。定期実行は遅れることがある）。
+app-ads.txt も同じ考えで、公開ページの APP_VERSION から切り替える: 11.59 より前なら、まだ無い（404）のが正しい。
+11.59 から後（と、版が読めないとき）は、200 で同じ中身でなければ落とす。
 
 **集計のサーバーへは読む要求（GET）しか出さない。数は足さない。**
 標準ライブラリだけで動く（Chrome も npm も要らない）。1 つでも落ちたら終了コード 1。
@@ -44,6 +47,7 @@ ORIGIN = "https://make10.app"          # 集計のサーバーが受け付ける
 CERT_HOSTS = ("make10.app", "api.make10.app")
 CERT_MIN_DAYS = 14                     # 証明書の残りがこれを切ったら落とす
 COLUMN_MIN_WEEKS = 8                   # 列の残りがこれを切ったら落とす（公開後）
+ADS_TXT_FROM = (11, 59)                # app-ads.txt を置いた本編の版。公開ページがこれより前なら、まだ無いのが正しい
 IDLE_MAX_DAYS = 50                     # 最後のコミットからの日数がこれを超えたら落とす
 TIMEOUT = 20
 
@@ -82,6 +86,23 @@ def daily_head(html):
     d = re.search(r'<meta\s+name="description"\s+content="([^"]*)"', head)
     c = re.search(r'<link\s+rel="canonical"\s+href="([^"]*)"', head)
     return [t.group(1).strip() or None if t else None, d.group(1) if d else None, c.group(1) if c else None]
+
+
+def ads_txt_mode(app_version):
+    """公開ページの APP_VERSION から、app-ads.txt の見方を決める（11.59）。
+
+    "pre" = 置く前の版なので、まだ無いのが正しい。"post" = 200 で同じ中身でなければ落とす。
+    版が読めないときは post（無いことを黙って通さない）"""
+    m = re.fullmatch(r"(\d+)\.(\d+)", app_version or "")
+    return "pre" if m and (int(m.group(1)), int(m.group(2))) < ADS_TXT_FROM else "post"
+
+
+def ads_txt_ok(mode, status, body, local):
+    """app-ads.txt の返事がよいか。改行の形（手元の CRLF と公開側の LF）だけは区別しない"""
+    if mode == "pre":
+        return status == 404
+    return (status == 200 and bool(local.strip())
+            and body.replace("\r\n", "\n") == local.replace("\r\n", "\n"))
 
 
 def agg_ok(j, no):
@@ -187,6 +208,13 @@ def main(argv=None):
     got = versions(pages["/"], pages["/daily/"])
     check("本編の版が main と同じ", got[0] is not None and got[0] == want[0], "公開 %s ／ main %s" % (got[0], want[0]))
     check("デイリーの版が main と同じ", got[1] is not None and got[1] == want[1], "公開 %s ／ main %s" % (got[1], want[1]))
+    # app-ads.txt（11.59）: 公開ページの版が、置いた版より前か後かで見方を切り替える
+    mode = ads_txt_mode(got[0])
+    st, _, body = fetch(args.site + "/app-ads.txt")
+    check("/app-ads.txt が 200 で、中身が main の docs/app-ads.txt と同じ" if mode == "post"
+          else "/app-ads.txt は、公開ページが 11.59 より前なので、まだ無い（404）",
+          ads_txt_ok(mode, st, body, read_local("docs", "app-ads.txt")),
+          "状態 %s%s" % (st, "  " + body[:80].strip() if st == 200 else ""))
     # 検索のため（D1.2）: デイリーの head の題・説明・canonical が、main と同じで空でない
     gh, wh = daily_head(pages["/daily/"]), daily_head(local_daily)
     check("デイリーの head に題・説明・canonical があり、main と同じ",
