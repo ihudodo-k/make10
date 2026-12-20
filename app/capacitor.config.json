@@ -2,6 +2,7 @@
   "appId": "app.solve10",
   "appName": "Solve10",
   "webDir": "www",
+  "backgroundColor": "#121213",
   "server": {
     "androidScheme": "https",
     "hostname": "app.make10.app"

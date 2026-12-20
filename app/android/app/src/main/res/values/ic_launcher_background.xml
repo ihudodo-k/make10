@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- アダプティブアイコンの地（11.60）。本編の黒の地（変数 ink #121213）。前景は store/make.py android が作る -->
+    <color name="ic_launcher_background">#121213</color>
 </resources>

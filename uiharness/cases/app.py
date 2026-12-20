@@ -8,6 +8,8 @@
   もう一度で exitApp。ギブアップの確認と開発者パネルは閉じるだけ
 - Capacitor の偽物が isNativePlatform で偽を返す（Web で Capacitor の JS だけを読んだとき）なら、アプリとみなさない
 - 土台の設定（app/）: 縦向き固定・textZoom 100・振動の権限・WebView の中の名前 app.make10.app・状態バーの色・鍵を Git に入れない
+- ホーム画面のアイコンと起動画面（11.60）: アダプティブアイコンの地 #121213・前景と単色（テーマのアイコン）・Android 7.x のアイコンが密度ごとの寸法の 32 ビット PNG・
+  起動画面の地 #121213 と真ん中の絵・Capacitor の見本の splash.png が残らない・WebView の地 #121213（白く光らない）。Capacitor の部品は 8.4.3 以上（npm audit の critical）
 - 開発者を外した組み立て（11.49。`python make10.py app --out 一時フォルダー`）: 印の所が外れ、HAS_DEV が false・開発者パネルと入る道と
   数字の太さの字（digits-wght）が無い・印の外に開発者の文が残らない。その組み立てを配って開き、JS エラー無しでホーム・問題を解く・
   ヒント・設定・遊び方・統計・本編の中のデイリー・戻るボタン（Capacitor の偽物）が動く・保存の dev が真でも開発者にならず、
@@ -126,19 +128,66 @@ def run(ui):
              [cfg.get("appName"), '<string name="app_name">Solve10</string>' in strs,
               '<string name="title_activity_main">Solve10</string>' in strs, '<string name="package_name">app.solve10</string>' in strs],
              ["Solve10", True, True, True])
-    ui.check("土台: 縦向き固定・振動の権限・textZoom 100・状態バーと下のバーと窓の地の色 #121213",
+    ui.check("土台: 縦向き固定・振動の権限・textZoom 100・状態バーと下のバーと窓の地と起動画面の地（11.60）の色 #121213",
              ['android:screenOrientation="portrait"' in man, "android.permission.VIBRATE" in man, "setTextZoom(100)" in act,
-              sty.count(">#FF121213<")], [True, True, True, 3])
+              sty.count(">#FF121213<")], [True, True, True, 4])
     # 11.55: Android 15 から statusBarColor・navigationBarColor は効かず、帯の裏は窓の地（SystemBars が windowBackground の色で塗る）。
     # 3 つのボタンの帯の半透明の膜を外す。字と印は明るいまま
     ui.check("土台（11.55）: 窓の地 windowBackground が #121213・帯の膜を外す（enforceNavigationBarContrast・enforceStatusBarContrast が false）・帯の字と印は明るい・黒の地が残らない",
              ['name="android:windowBackground">#FF121213<' in sty, 'name="android:enforceNavigationBarContrast" tools:targetApi="29">false<' in sty,
               'name="android:enforceStatusBarContrast" tools:targetApi="29">false<' in sty, 'name="android:windowLightStatusBar">false<' in sty,
               'name="android:windowLightNavigationBar" tools:targetApi="27">false<' in sty, "@android:color/black" in sty], [True] * 5 + [False])
+    icons(ui, cfg, sty)
     ui.check("土台: www/（生成物）と署名の鍵（*.jks・*.keystore・keystore.properties）を Git に入れない",
              [x in ign.split() for x in ("app/www/", "*.jks", "*.keystore", "keystore.properties")], [True] * 4)
 
     stripped(ui)
+
+
+def png_size(rel):
+    """(幅, 高さ, 色の型)。無ければ None"""
+    p = os.path.join(ROOT, rel)
+    if not os.path.exists(p):
+        return None
+    with open(p, "rb") as f:
+        head = f.read(26)
+    return (int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big"), head[25]) if head[:8] == b"\x89PNG\r\n\x1a\n" else "not png"
+
+
+def icons(ui, cfg, sty):
+    """ホーム画面のアイコンと起動画面（11.60）。絵は store/make.py android が作る（盤が安全な範囲の円の中かは、そちらが画素で見る）"""
+    res = "app/android/app/src/main/res/"
+    dens = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
+    got, want = [], []
+    for name, d in dens.items():
+        for file, dp in (("mipmap-%s/ic_launcher_foreground.png", 108), ("mipmap-%s/ic_launcher_monochrome.png", 108),
+                         ("mipmap-%s/ic_launcher.png", 48), ("mipmap-%s/ic_launcher_round.png", 48), ("drawable-%s/splash_icon.png", 288)):
+            n = round(dp * d)
+            got.append((file % name, png_size(res + file % name)))
+            want.append((file % name, (n, n, 6)))
+    ui.check("アイコン（11.60）: 前景・単色・7.x のアイコン（角丸と円）・起動画面の絵が、密度ごとの寸法の 32 ビット PNG", got, want)
+    adaptive = [read(res + "mipmap-anydpi-v26/%s.xml" % f) for f in ("ic_launcher", "ic_launcher_round")]
+    ui.check("アイコン（11.60）: アダプティブアイコン（ふつうと丸）の地は色 #121213・前景・単色（テーマのアイコン）",
+             ['<color name="ic_launcher_background">#121213</color>' in read(res + "values/ic_launcher_background.xml")]
+             + [all(x in a for x in ('<background android:drawable="@color/ic_launcher_background"/>',
+                                     '<foreground android:drawable="@mipmap/ic_launcher_foreground"/>',
+                                     '<monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>')) for a in adaptive], [True] * 3)
+    left = sorted(os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, "/") for dp, _, fs in os.walk(os.path.join(ROOT, res)) for f in fs
+                  if f.startswith("splash.") or (f.startswith("ic_launcher") and f.endswith(".xml") and "anydpi" not in dp and "values" not in dp))
+    launch = sty.split('name="AppTheme.NoActionBarLaunch"', 1)[1].split("</style>", 1)[0]
+    ui.check("起動画面（11.60）: 地 #121213 と真ん中の絵（splash_icon）・後の型は AppTheme.NoActionBar・帯の字と印は明るい・"
+             "Capacitor の見本（白い地の splash.png・使わない見本のアイコンの部品）が残らない・WebView の地 #121213",
+             ['name="windowSplashScreenBackground">#FF121213<' in launch, 'name="windowSplashScreenAnimatedIcon">@drawable/splash_icon<' in launch,
+              'name="postSplashScreenTheme">@style/AppTheme.NoActionBar<' in launch, 'name="android:windowLightStatusBar">false<' in launch,
+              'name="android:windowLightNavigationBar" tools:targetApi="27">false<' in launch, "@drawable/splash<" in sty, left, cfg.get("backgroundColor")],
+             [True] * 5 + [False, [], "#121213"])
+    deps = json.loads(read("app/package.json"))
+    cap = {k: v for k, v in {**deps["dependencies"], **deps["devDependencies"]}.items() if k in ("@capacitor/android", "@capacitor/core", "@capacitor/cli")}
+    ver = lambda v: tuple(int(x) for x in v.split("."))
+    ui.check("Capacitor の部品（11.60）: android・core・cli が同じ版で、8.4.3 以上の 8.x（npm audit の critical GHSA-rvm3-566m-v7fv）・lock も同じ版",
+             [len(cap), len(set(cap.values())), all((8, 4, 3) <= ver(v) < (9,) for v in cap.values()),
+              [json.loads(read("app/package-lock.json"))["packages"]["node_modules/" + k]["version"] for k in sorted(cap)]],
+             [3, 1, True, [cap[k] for k in sorted(cap)]])
 
 
 def stripped(ui):

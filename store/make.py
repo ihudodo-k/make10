@@ -2,7 +2,7 @@
 """Play ストアの掲載情報の画像を作る（アイコン・フィーチャーグラフィック・スマホのスクリーンショット）。
 
     python store/make.py            # 全部を作り直す
-    python store/make.py icon       # icon / feature / shots で絞る
+    python store/make.py icon       # icon / feature / shots / android で絞る
 
 書くもの（store/ の中）
   icon-512.png              512×512・32 ビット。フィーチャーグラフィックの右の盤（金の 10・線・白の 1 2 3 4）を正方形にしたもの
@@ -10,6 +10,13 @@
   feature-1024x500.png      1024×500。透明なし
   screenshots/en/・ja/      1080×1920。透明なし。説明なしの本物の画面
   captioned/en/・ja/        1080×1920。透明なし。上に見出しと補足・下に本物の画面を角の丸い枠に縮めて置いたもの
+  check/crop-*.png          アダプティブアイコンを、ランチャーの形（円・スクワークル・角丸・しずく）で切り抜いた写し
+
+android で書くもの（app/android/app/src/main/res/ の中。11.60）
+  mipmap-*dpi/ic_launcher_foreground.png   アダプティブアイコンの前景（108dp。地なし。地は values/ic_launcher_background.xml の色）
+  mipmap-*dpi/ic_launcher_monochrome.png   テーマのアイコン（Android 13〜）の単色の形（白。ランチャーが色を付ける）
+  mipmap-*dpi/ic_launcher.png・ic_launcher_round.png   アダプティブアイコンの無い Android 7.x のアイコン（48dp。角丸の正方形と円）
+  drawable-*dpi/splash_icon.png            起動画面の真ん中の絵（288dp。地なし。styles.xml の windowSplashScreenAnimatedIcon）
 
 - スクリーンショットは**本物の画面**: `make10.py app` が作るアプリの中身（開発者の所を外したもの）を一時フォルダーに作って headless Chrome で開き、
   360×640 の 3 倍で写す。途中の画面は、本物のタッチ（CDP）で記号を運んでいる瞬間
@@ -52,6 +59,10 @@ ICON_DIAG, SAFE, VISIBLE, LAYER = 62, 66, 72, 108
 # 線を 4 倍の太さで 80% の白に・数字を 1.25 倍・間を .3 に詰め・数字の太さを 600（同じ Oxanium の可変の字）にした。金の 10 は 480 のまま
 ICON = {"lw": .1, "la": "80%", "nu": 1.25, "ng": .3, "nwt": 600}
 SHRINK = (48, 96, 192)
+DENSITY = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
+RES = "app/android/app/src/main/res"
+SPLASH, SPLASH_SAFE = 288, 192     # 起動画面の絵（地なし）は 288dp で、大事な所は真ん中の直径 192dp の円に（Android 12 の決まり）
+CROPS = ("circle", "squircle", "rounded", "teardrop")
 
 # ── 説明つきのスクリーンショット ─────────────────────────────────────
 # 文はユーザーが決めた（2026-12-21）。変えない。金は GOLD の画面の見出しの「10」だけ（02 は画面の中の 10 が金なので見出しは白）
@@ -231,6 +242,36 @@ def icon(ch, url):
         transparent(ch, False)
 
 
+def android(ch, url):
+    """アプリのホーム画面のアイコンと起動画面の絵。前景は 108dp の層の真ん中、色のある所が直径 66dp の円の中（画素で確かめる）"""
+    open_art(ch, url)
+    transparent(ch, True)
+    try:
+        box = board_box(ch)
+        for name, d in DENSITY.items():
+            n = round(LAYER * d)
+            fg, _ = render(ch, box, n, n * ICON_DIAG / LAYER, safe=n * SAFE / LAYER / 2)
+            write("%s/mipmap-%s/ic_launcher_foreground.png" % (RES, name), undurl(aev(ch, "png(%s)" % json.dumps(durl(fg)))), (n, n, 8, 6))
+            mono, _ = render(ch, box, n, n * ICON_DIAG / LAYER, safe=n * SAFE / LAYER / 2, mono=True)
+            write("%s/mipmap-%s/ic_launcher_monochrome.png" % (RES, name), undurl(aev(ch, "png(%s)" % json.dumps(durl(mono)))), (n, n, 8, 6))
+            s = round(48 * d)                                       # 7.x のアイコン。前景は縮めずに使える大きさで写し直す
+            k = round(s * 44 / 48 / VISIBLE * LAYER)
+            fk, _ = render(ch, box, k, k * ICON_DIAG / LAYER, safe=k * SAFE / LAYER / 2)
+            for shape, file in (("square", "ic_launcher"), ("round", "ic_launcher_round")):
+                write("%s/mipmap-%s/%s.png" % (RES, name, file), undurl(aev(ch, "legacy(%s,%s,%d)" % (json.dumps(durl(fk)), json.dumps(shape), s))), (s, s, 8, 6))
+            n = round(SPLASH * d)
+            sp, _ = render(ch, box, n, n * ICON_DIAG / LAYER, safe=n * SPLASH_SAFE / SPLASH / 2)
+            write("%s/drawable-%s/splash_icon.png" % (RES, name), undurl(aev(ch, "png(%s)" % json.dumps(durl(sp)))), (n, n, 8, 6))
+            if name == "xxxhdpi":
+                for shape in CROPS:                                     # ランチャーの形で切り抜いた写し（見える 72dp を 288px に）
+                    r = aev(ch, "crop(%s,%s,288)" % (json.dumps(durl(fg)), json.dumps(shape)))
+                    if r["out"]:
+                        raise SystemExit("前景が %s の形の外に出る: %d 点" % (shape, r["out"]))
+                    write("store/check/crop-%s.png" % shape, undurl(r["png"]), (288, 288, 8, 6))
+    finally:
+        transparent(ch, False)
+
+
 # ── フィーチャーグラフィック ───────────────────────────────────────
 def feature(ch, url):
     open_art(ch, url)
@@ -350,8 +391,8 @@ def captions(ch, url, raws):
 def main():
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(errors="backslashreplace")
-    what = sys.argv[1:] or ["icon", "feature", "shots"]
-    if set(what) - {"icon", "feature", "shots"}:
+    what = sys.argv[1:] or ["icon", "feature", "shots", "android"]
+    if set(what) - {"icon", "feature", "shots", "android"}:
         raise SystemExit(__doc__)
     tmp = tempfile.mkdtemp(prefix="solve10-store-")
     www = os.path.join(tmp, "www")
@@ -368,6 +409,8 @@ def main():
         url = "http://127.0.0.1:%d/" % PORT
         if "icon" in what:
             icon(ch, url)
+        if "android" in what:
+            android(ch, url)
         if "feature" in what:
             feature(ch, url)
         if "shots" in what:
