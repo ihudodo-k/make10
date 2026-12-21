@@ -97,6 +97,8 @@
 | 言語（設定の行の名前） | 言語 / Language | 言語 / Language | 言語 / Language | 言語 / Language | 言語 / Language | **どの言語でも同じ文**（読めない言語になっていても、日本語か英語の分かる人が見つけられるように。7.6 の決まりのまま） |
 | 言語の名前 | English | Español | Português (Brasil) | Deutsch | Français | **その言語自身で書く**。どの言語の画面でも同じ文 |
 | 自動（言語） | Auto | Automático | Automático | Automatisch | Automatique | 自動のときは「自動（今の言語）」の形 |
+| オフラインで（ストアの掲載。2026-12-21） | offline | sin conexión | offline | offline | hors ligne | 画面には出ない。`store/listing/` の詳しい説明だけ。pt-BR・de はふつうに使う英語のまま |
+| 10 を作る（ストアの見出し。2026-12-21） | Make 10 | Haz 10 | Faça 10 | Bilde 10 | Fais 10 | 遊び方の最初の行（`help` の見本の上の文）と同じ動詞。4 つの数字は números・números・Zahlen・nombres（遊び方と同じ。en の見出しだけ digits） |
 
 ---
 

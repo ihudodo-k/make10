@@ -2,15 +2,18 @@
 """Play ストアの掲載情報の画像を作る（アイコン・フィーチャーグラフィック・スマホのスクリーンショット）。
 
     python store/make.py            # 全部を作り直す
-    python store/make.py icon       # icon / feature / shots / android で絞る
+    python store/make.py icon       # icon / feature / shots / android / listing で絞る
 
 書くもの（store/ の中）
   icon-512.png              512×512・32 ビット。フィーチャーグラフィックの右の盤（金の 10・線・白の 1 2 3 4）を正方形にしたもの
   check/icon-48・96・192.png  ストアのアイコンを縮めた写し（小さく出たときに読めるかを見るため）
   feature-1024x500.png      1024×500。透明なし
-  screenshots/en/・ja/      1080×1920。透明なし。説明なしの本物の画面
-  captioned/en/・ja/        1080×1920。透明なし。上に見出しと補足・下に本物の画面を角の丸い枠に縮めて置いたもの
+  screenshots/<言語>/       1080×1920。透明なし。説明なしの本物の画面（言語は LANGS の 6 つ。画面はその言語で写す）
+  captioned/<言語>/         1080×1920。透明なし。上に見出しと補足・下に本物の画面を角の丸い枠に縮めて置いたもの
   check/crop-*.png          アダプティブアイコンを、ランチャーの形（円・スクワークル・角丸・しずく）で切り抜いた写し
+
+listing は書かずに確かめるだけ（store/listing/<言語>.md。Play ストアの掲載の文。人が書く）
+  アプリ名が Solve10 で 30 字以内・短い説明 80 字以内・詳しい説明 4,000 字以内（Play Console の上限）・感嘆の ! と ¡ が無いこと。文字数を出す
 
 android で書くもの（app/android/app/src/main/res/ の中。11.60）
   mipmap-*dpi/ic_launcher_foreground.png   アダプティブアイコンの前景（108dp。地なし。地は values/ic_launcher_background.xml の色）
@@ -22,6 +25,8 @@ android で書くもの（app/android/app/src/main/res/ の中。11.60）
   360×640 の 3 倍で写す。途中の画面は、本物のタッチ（CDP）で記号を運んでいる瞬間
 - **遊んだ記録は見本**（下の SAVE・DAYS）。みんなの結果の数は Web のデイリーの見本 agg=demo と同じ。集計のサーバーへは送らない（uiharness/ui.py が止める）
 - 時計（Date と performance.now）は止めて手で進め、乱数も使わないので、何度作っても同じ画像になる（Chrome の版が変わると、字の縁が少し変わることがある）
+  ただし説明つきの画像は、1 枚ごとに 2 通りの絵のどちらかになることがある（2026-12-21 に見た。枠の下の端の約 28 行で、色の差は 5 まで。
+  説明なしの画像は毎回同じ。元の道具でも起きていた。描画のスレッドを 1 本にしても、先に canvas で縮めても止まらなかった）
 - 字: 数字は docs/fonts/oxanium/ の M10 Digits。Zen Kaku Gothic New は見出しの漢字がページの絞った字に無いので、
   make10.py fonts と同じ google/fonts のコミットの元の TTF（SHA-256 を確かめる。手元に無ければ取りに行く）を一時フォルダーに写して使う。
   見出しと補足は、Chrome が実際に使った字が Zen Kaku Gothic New と M10 Digits だけであることを確かめる（端末の字に落ちていない）
@@ -46,7 +51,7 @@ from uiharness.ui import UI        # noqa: E402
 import make10                      # noqa: E402  （字の元の TTF を取る _zk_fetch だけを使う）
 
 PORT, CHROME_PORT = 8841, 9441
-LANGS = ("en", "ja")
+LANGS = ("en", "ja", "es", "pt-BR", "de", "fr")   # 画面の言語（?lang=）と、フォルダーの名前
 W, H, SCALE = 360, 640, 3          # 1080×1920（9:16）。ストアの小さな表示でも字が読める、いちばん詰まった形
 KEEP = 0.10                        # フィーチャーグラフィックの端のこの割合には、大事なものを置かない
 
@@ -65,19 +70,39 @@ SPLASH, SPLASH_SAFE = 288, 192     # 起動画面の絵（地なし）は 288dp 
 CROPS = ("circle", "squircle", "rounded", "teardrop")
 
 # ── 説明つきのスクリーンショット ─────────────────────────────────────
-# 文はユーザーが決めた（2026-12-21）。変えない。金は GOLD の画面の見出しの「10」だけ（02 は画面の中の 10 が金なので見出しは白）
+# en と ja の文はユーザーが決めた（2026-12-21）。変えない。es・pt-BR・de・fr は en を訳したもの（2026-12-21。I18N-GLOSSARY の言葉・呼びかけ方。
+# モードの名前と「10 を作る」の言い方（Haz 10・Faça 10・Bilde 10・Fais 10）はアプリの遊び方の訳と同じ。数の 1000 はアプリのホームの「/ 1000」と同じく区切りなし）。
+# 金は GOLD の画面の見出しの「10」だけ（02 は画面の中の 10 が金なので見出しは白）
+SYMBOLS = "+ \u2212 \u00d7 \u00f7 ^ ! ( )"
 CAPTIONS = {
-    "01-solving": {"en": ("Four digits. Make 10.", ""), "ja": ("4つの数字で、10を作る", "")},
-    "02-solved": {"en": ("Exactly 10. Solved.", ""), "ja": ("ちょうど10で、正解", "")},
-    "03-daily": {"en": ("A new puzzle every day", "Same puzzle for everyone"), "ja": ("毎日1問", "みんなと同じ問題")},
-    "04-home": {"en": ("1,000 Classic puzzles", "Plus Free Play and Challenge"), "ja": ("クラシック1000問", "フリープレイと挑戦も")},
-    "05-help": {"en": ("+ \u2212 \u00d7 \u00f7 ^ ! ( )", "Simple rules, deep puzzles"),
-                "ja": ("\uff0b \u2212 \u00d7 \u00f7 ^ ! ( )", "決まりは少なく、奥は深い")},
-    "06-stats": {"en": ("Watch your progress", ""), "ja": ("積み重ねが見える", "")},
+    "01-solving": {"en": ("Four digits. Make 10.", ""), "ja": ("4つの数字で、10を作る", ""),
+                   "es": ("Cuatro números. Haz 10.", ""), "pt-BR": ("Quatro números. Faça 10.", ""),
+                   "de": ("Vier Zahlen. Bilde 10.", ""), "fr": ("Quatre nombres. Fais 10.", "")},
+    "02-solved": {"en": ("Exactly 10. Solved.", ""), "ja": ("ちょうど10で、正解", ""),
+                  "es": ("Exactamente 10. Resuelto.", ""), "pt-BR": ("Exatamente 10. Resolvido.", ""),
+                  "de": ("Genau 10. Gelöst.", ""), "fr": ("Exactement 10. Résolu.", "")},
+    "03-daily": {"en": ("A new puzzle every day", "Same puzzle for everyone"), "ja": ("毎日1問", "みんなと同じ問題"),
+                 "es": ("Un acertijo nuevo cada día", "El mismo acertijo para todos"),
+                 "pt-BR": ("Um enigma novo todo dia", "O mesmo enigma para todos"),
+                 "de": ("Jeden Tag ein neues Rätsel", "Dasselbe Rätsel für alle"),
+                 "fr": ("Une énigme chaque jour", "La même énigme pour tous")},
+    "04-home": {"en": ("1,000 Classic puzzles", "Plus Free Play and Challenge"), "ja": ("クラシック1000問", "フリープレイと挑戦も"),
+                "es": ("1000 acertijos en Clásico", "Y también Juego libre y Desafío"),
+                "pt-BR": ("1000 enigmas no Clássico", "E também Jogo livre e Desafio"),
+                "de": ("1000 Rätsel in Klassisch", "Dazu Freies Spiel und Herausforderung"),
+                "fr": ("1000 énigmes en Classique", "Et aussi Jeu libre et Défi")},
+    "05-help": {"en": (SYMBOLS, "Simple rules, deep puzzles"),
+                "ja": ("\uff0b \u2212 \u00d7 \u00f7 ^ ! ( )", "決まりは少なく、奥は深い"),
+                "es": (SYMBOLS, "Reglas sencillas, acertijos profundos"), "pt-BR": (SYMBOLS, "Regras simples, enigmas profundos"),
+                "de": (SYMBOLS, "Einfache Regeln, knifflige Rätsel"), "fr": (SYMBOLS, "Règles simples, énigmes profondes")},
+    "06-stats": {"en": ("Watch your progress", ""), "ja": ("積み重ねが見える", ""),
+                 "es": ("Sigue tu progreso", ""), "pt-BR": ("Acompanhe seu progresso", ""),
+                 "de": ("Verfolge deinen Fortschritt", ""), "fr": ("Suis tes progrès", "")},
 }
 GOLD = {"01-solving"}
 FACTORIAL = {"05-help"}            # この見出しの ! は階乗の記号。ほかの文に ! は使わない
-CAP_MARGIN, H1_MAX = 72, 84        # 見出しの左右の余白（px）と、見出しの字の大きさの上限。言語ごとに 6 枚で同じ大きさにする
+CAP_MARGIN, H1_MAX, H2_MAX = 72, 84, 40   # 見出しと補足の左右の余白（px）と、字の大きさの上限。言語ごとに 6 枚で同じ大きさにする
+                                          # （いちばん長い文が余白の内側に収まる大きさ。上限より大きくはしない）
 CAP_FONTS = ("Zen Kaku Gothic New", "M10 Digits")
 
 # 時刻を止める。window.__adv(ミリ秒) で進める。時刻は端末の時間帯で 2026-11-23 20:00（デイリー #29）
@@ -366,17 +391,18 @@ def captions(ch, url, raws):
     for name, by in CAPTIONS.items():
         for lang, (h1, h2) in by.items():
             text = h1 + h2
-            if "\uff01" in text or ("!" in text and (name not in FACTORIAL or "!" in h2)):
+            if "\uff01" in text or "\u00a1" in text or ("!" in text and (name not in FACTORIAL or "!" in h2)):
                 raise SystemExit("%s/%s: 感嘆の ! がある" % (lang, name))
     open_art(ch, url)
     size(ch, 1080, 1920, 1, False)
     for lang in LANGS:
-        widest = max(ch.ev("h1Width(%s)" % json.dumps(CAPTIONS[n][lang][0])) for n in CAPTIONS)
-        px = min(H1_MAX, math.floor(100 * (1080 - 2 * CAP_MARGIN) / widest))
-        print("  見出しの字 %s: %d px" % (lang, px))
+        px, px2 = (min(top, math.floor(100 * (1080 - 2 * CAP_MARGIN) /
+                                      max(ch.ev("capWidth(%s,%s)" % (json.dumps(i), json.dumps(CAPTIONS[n][lang][i - 1]))) for n in CAPTIONS)))
+                   for i, top in ((1, H1_MAX), (2, H2_MAX)))
+        print("  字 %s: 見出し %d px・補足 %d px" % (lang, px, px2))
         for name, by in CAPTIONS.items():
             h1, h2 = by[lang]
-            aev(ch, "caption(%s,%s,%s,%d,%s)" % (json.dumps(h1), json.dumps(h2), json.dumps(name in GOLD), px, json.dumps(durl(raws[lang, name]))))
+            aev(ch, "caption(%s,%s,%s,%d,%d,%s)" % (json.dumps(h1), json.dumps(h2), json.dumps(name in GOLD), px, px2, json.dumps(durl(raws[lang, name]))))
             ch.ev("document.fonts.ready")
             bad = ch.ev("capCheck(%d)" % CAP_MARGIN)
             for sel in ("#h1", "#h2") if h2 else ("#h1",):
@@ -388,12 +414,42 @@ def captions(ch, url, raws):
             write("store/captioned/%s/%s.png" % (lang, name), settled(ch), (1080, 1920, 8, 2))
 
 
+# ── 掲載の文 ─────────────────────────────────────────────────
+LIMITS = {"title": 30, "short": 80, "full": 4000}   # Play Console の上限（字）
+
+
+def listing():
+    """store/listing/<言語>.md を読んで確かめる。## title・## short・## full の下の文（前後の空白を除く）を数える"""
+    import re
+    for lang in LANGS:
+        path = os.path.join(HERE, "listing", lang + ".md")
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        parts = dict(re.findall(r"^## (\w+)\n(.*?)(?=^## |\Z)", text, re.M | re.S))
+        if set(parts) != set(LIMITS):
+            raise SystemExit("%s: 節が違う: %s" % (path, sorted(parts)))
+        got = {k: v.strip() for k, v in parts.items()}
+        bad = [k for k in LIMITS if not got[k] or len(got[k]) > LIMITS[k]]
+        if got["title"] != "Solve10":
+            bad.append("名前が Solve10 でない")
+        # 感嘆: 文字のすぐ後の !・全角の！・¡（I18N-GLOSSARY 4 章。「! (factorials)」のような記号の ! は別）
+        bang = re.findall(r"\w!|！|¡", got["short"] + got["full"])
+        if bad or bang or any(ord(c) < 32 and c not in "\n" for c in text):
+            raise SystemExit("%s: 決まりと違う: %s %s" % (lang, bad, bang))
+        print("  %-6s アプリ名 %d・短い説明 %d・詳しい説明 %s 字" % (lang, len(got["title"]), len(got["short"]), format(len(got["full"]), ",")))
+
+
 def main():
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(errors="backslashreplace")
-    what = sys.argv[1:] or ["icon", "feature", "shots", "android"]
-    if set(what) - {"icon", "feature", "shots", "android"}:
+    what = sys.argv[1:] or ["icon", "feature", "shots", "android", "listing"]
+    if set(what) - {"icon", "feature", "shots", "android", "listing"}:
         raise SystemExit(__doc__)
+    if "listing" in what:
+        listing()
+        what = [w for w in what if w != "listing"]
+        if not what:
+            return
     tmp = tempfile.mkdtemp(prefix="solve10-store-")
     www = os.path.join(tmp, "www")
     srv = ch = None
