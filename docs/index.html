@@ -1658,7 +1658,7 @@ org.jspecify:jspecify
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.60";
+const APP_VERSION="11.61";
 /* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
    ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
    （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */
@@ -45102,14 +45102,20 @@ $("pcodev").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();co
 /* 共有（6.4）。端末の共有メニューを開く。navigator.share が無い環境では
    同じ文面（本文＋URL）をクリップボードへ。共有メニューを閉じただけ（AbortError）
    のときは何もしない。
-   アプリの中（IS_APP）では、Android の WebView に navigator.share が無いので、Capacitor の Share の部品で Android の共有の画面を出す（11.53。APP-PLAN 4 章）。
-   本文と URL は改行でつないで 1 つの文で渡す（部品に url を別に渡すと空白でつながる）。共有の画面を閉じただけ（部品は「Share canceled」で断る）のときは
-   何もしない。部品が無い・ほかの理由で失敗したときだけ、下のコピーに戻る */
+   アプリの中（IS_APP）では、Android の WebView に navigator.share が無いので、自作の部品 ShareSheet（ShareSheetPlugin.java）で Android の共有の画面を出す
+   （11.61。それまでは Capacitor の Share の部品。APP-PLAN 4 章）。本文と URL は改行でつないで 1 つの文で渡す。
+   appShare() の返事は "ok"（アプリを選んだ・コピーした）・"closed"（閉じただけ。何もしない）・""（出せなかった。下のコピーに戻る）。
+   ShareSheet が無い・失敗したときは Capacitor の Share の部品に戻る（選んだアプリの名前が返ったときだけ "ok"。名前が空なら閉じただけとみなす）*/
 async function appShare(text){
-  let S=null;try{const c=window.Capacitor;S=c&&c.Plugins&&c.Plugins.Share||null;if(S&&typeof c.isPluginAvailable==="function"&&!c.isPluginAvailable("Share"))S=null}catch(e){}
-  if(!S||typeof S.share!=="function")return false;
-  try{await S.share({title:"Solve10",text,dialogTitle:"Solve10"});return true}
-  catch(e){return /cancel/i.test(String(e&&e.message||e))}
+  const part=n=>{try{const c=window.Capacitor,S=c&&c.Plugins&&c.Plugins[n];
+    return S&&typeof S.share==="function"&&!(typeof c.isPluginAvailable==="function"&&!c.isPluginAvailable(n))?S:null}catch(e){return null}};
+  const o={title:"Solve10",text,dialogTitle:"Solve10"};
+  let S=part("ShareSheet");
+  if(S)try{const r=await S.share(o);return r&&r.shared===true?"ok":"closed"}catch(e){}
+  S=part("Share");
+  if(S)try{const r=await S.share(o);return r&&r.activityType?"ok":"closed"}
+    catch(e){if(/cancel|in progress/i.test(String(e&&e.message||e)))return "closed"}
+  return "";
 }
 $("share").onclick=async()=>{
   if(MODE==="daily"){doShare(false);return}   // デイリー（9.1）は Web と同じ共有文と URL
@@ -46141,17 +46147,17 @@ const sharePc=()=>matchMedia(SHARE_PC_MQ).matches;
 async function doShare(fromLock){
   if(!PUZZLE)return;
   const text=shareTextOf(PUZZLE,dayRecord(),aggData)+"\n"+DAILY_URL;
-  let ok=false;
-  if(IS_APP)ok=await appShare(text);               // アプリの中（D1.37）。閉じただけも開いたので数える。部品が無い・失敗はコピーへ
+  let r="";                                        // "ok" 共有した / "closed" 閉じただけ / "" 共有画面が使えない
+  if(IS_APP)r=await appShare(text);                // アプリの中（D1.37・D1.41）
   else if(navigator.share&&!sharePc()){
-    try{await navigator.share({text});ok=true}
-    catch(e){ok=!!e&&e.name==="AbortError"}        // 共有画面を閉じただけ。開いたので数える
+    try{await navigator.share({text});r="ok"}
+    catch(e){if(e&&e.name==="AbortError")r="closed"}
   }
-  if(!ok){
-    try{await navigator.clipboard.writeText(text);ok=true;toast(t("daily.toast_copied"))}
-    catch(e){toast(t("daily.toast_copy_failed"))}
+  if(r==="closed")return;                          // 閉じただけ（D1.41）。数えない・コピーしない・知らせの箱もそのまま
+  if(!r){
+    try{await navigator.clipboard.writeText(text);toast(t("daily.toast_copied"))}
+    catch(e){toast(t("daily.toast_copy_failed"));return}
   }
-  if(!ok)return;
   const rec=dayRecord();
   if(rec){rec.sh=(rec.sh||0)+1;saveDaily();return}   // 解いた後・ギブアップの後。回数だけ数える
   shareCount++;keepCur();

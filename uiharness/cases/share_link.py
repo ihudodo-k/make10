@@ -11,13 +11,13 @@
   開発者でも SKIP100 は効かない
 - ?lang= と一緒でも動く（前でも後でも）
 
-アプリの中の共有（Capacitor の偽物。isNativePlatform が真・Plugins.Share）:
-- 共有ボタンで Share の部品を呼ぶ（本文と ?c= の付いた URL を改行でつないだ 1 つの文・題 Solve10）。navigator.share は使わない
-- 共有の画面を閉じた（部品が「Share canceled」で断る）ときは、コピーもトーストもしない
-- 部品が無い・ほかの理由で失敗したときだけ、今までのコピー（同じ文）とトースト「共有の文面をコピーしました」
+アプリの中の共有（Capacitor の偽物。isNativePlatform が真）。先に自作の部品 ShareSheet（11.61）、無い・失敗したら Capacitor の Share の部品、それも駄目ならコピー:
+- 共有ボタンで部品を呼ぶ（本文と ?c= の付いた URL を改行でつないだ 1 つの文・題 Solve10）。navigator.share は使わない
+- 共有の画面を閉じた（ShareSheet は {shared:false}・Share の部品は「Share canceled」で断るか、名前が空の成功）ときは、コピーもトーストもせず、次の部品にも進まない
+- どちらの部品も無い・ほかの理由で失敗したときだけ、今までのコピー（同じ文）とトースト「共有の文面をコピーしました」
 本編の中のデイリーの共有（D1.37。Web のデイリーと同じ doShare()）も、アプリの中では同じ分かれ道:
-- 上のバーの共有で Share の部品を呼ぶ（共有文と URL を改行でつないだ 1 つの文）。navigator.share もコピーも使わない。共有 1 回に数える
-- 閉じた（Share canceled）ときはコピーもトーストもしない（Web の「閉じただけ」と同じく共有 1 回に数える）
+- 上のバーの共有で部品を呼ぶ（共有文と URL を改行でつないだ 1 つの文）。navigator.share もコピーも使わない。選んだときだけ共有 1 回に数える
+- 閉じたときはコピーもトーストもせず、数えない・知らせの箱もそのまま（11.61・D1.41）
 - 部品が失敗した・部品が無いときだけ、今までのコピーとトースト「コピーしました」
 Web の共有（navigator.share・コピー）はケース share_copy、Web のデイリーの共有は verify_daily.py の hint が見る
 """
@@ -39,15 +39,22 @@ SOLVED = ("(()=>{const s=JSON.parse(localStorage.getItem(SAVE_KEY));delete s.his
 # crypto.subtle.digest の呼ばれた回数を数える（合い言葉のハッシュを計算したかどうか）
 DIGEST = ("window.__DIG=0;try{const s=crypto.subtle,d=s.digest.bind(s);"
           "s.digest=(...a)=>{window.__DIG++;return d(...a)}}catch(e){}")
-# アプリの偽物。Share の動きは window.__SHM（ok / cancel / fail）で決め、呼ばれた中身を __CAPSHARE に溜める。
-# share=0 なら Share の部品が無い（isPluginAvailable も偽）
+# アプリの偽物。Share の動きは window.__SHM（ok / empty / cancel / busy / fail）で決め、呼ばれた中身を __CAPSHARE に溜める。
+# share=0 なら Share の部品が無い（isPluginAvailable も偽）。
+# 自作の部品 ShareSheet の動きは window.__SSM（ok / closed / fail）で、呼ばれた中身は __SHEET。sheet=0 なら無い
 FAKE = ("window.__capL=[];window.__CAPSHARE=[];window.__SHM='ok';"
         "window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',"
         "isPluginAvailable:n=>Object.prototype.hasOwnProperty.call(window.Capacitor.Plugins,n),"
         "Plugins:{App:{addListener:(n,f)=>{window.__capL.push([n,f]);return Promise.resolve({remove(){}})},exitApp:()=>{}}}};"
         "if(%(share)s)window.Capacitor.Plugins.Share={share:async o=>{window.__CAPSHARE.push(o);"
         "if(window.__SHM==='cancel')throw new Error('Share canceled');"
-        "if(window.__SHM==='fail')throw new Error('Activity not found')}};")
+        "if(window.__SHM==='busy')throw new Error(\"Can't share while sharing is in progress\");"
+        "if(window.__SHM==='fail')throw new Error('Activity not found');"
+        "return {activityType:window.__SHM==='empty'?'':'com.example.app'}}};"
+        "window.__SHEET=[];window.__SSM='ok';"
+        "if(%(sheet)s)window.Capacitor.Plugins.ShareSheet={share:async o=>{window.__SHEET.push(o);"
+        "if(window.__SSM==='fail')throw new Error('Cannot open the share sheet');"
+        "return {shared:window.__SSM==='ok'}}};")
 # Web の共有とクリップボードを記録だけのものに（アプリの中では navigator.share を使わないことを見る）
 STUB = ("window.__CLIP=[];window.__SHARE=[];"
         "Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{__CLIP.push(t)}},configurable:true});"
@@ -133,7 +140,7 @@ def run(ui):
 
     # ── アプリの中の共有 ──
     for has in (True, False):
-        sid = ui.c.on_new_document(FAKE % {"share": "true" if has else "false"})
+        sid = ui.c.on_new_document(FAKE % {"share": "true" if has else "false", "sheet": "false"})
         try:
             ui.open(SAVE)
             ui.ev("start('course')")
@@ -166,36 +173,64 @@ def run(ui):
         finally:
             ui.c.remove_on_new_document(sid)
 
-    # ── アプリの中の、本編の中のデイリーの共有（D1.37）──
+    # ── アプリの中: 自作の部品 ShareSheet が先（11.61）──
+    sid = ui.c.on_new_document(FAKE % {"share": "true", "sheet": "true"})
+    try:
+        ui.open(SAVE)
+        ui.ev("start('course')")
+        c0 = ui.ev("codeOf(cur)")
+        text = "Solve10 のこの問題、解ける？ コード " + c0 + "\nhttps://make10.app/?c=" + c0
+        one = {"title": "Solve10", "text": text, "dialogTitle": "Solve10"}
+        ui.ev(STUB)
+        # (ShareSheet, Share, ShareSheet を呼んだ回数, Share を呼んだ回数, コピー)
+        for sm, cm, n_sheet, n_cap, copied in (("ok", "ok", 1, 0, False), ("closed", "ok", 1, 0, False),
+                                               ("fail", "ok", 1, 1, False), ("fail", "cancel", 1, 1, False),
+                                               ("fail", "empty", 1, 1, False), ("fail", "fail", 1, 1, True)):
+            ui.ev("__SHEET.length=0;__CAPSHARE.length=0;__CLIP.length=0;__TOASTS.length=0;__SSM='%s';__SHM='%s'" % (sm, cm))
+            ui.click("share")
+            time.sleep(0.2)
+            ui.check("アプリの問題の共有（ShareSheet %s・Share %s）: 呼ぶ順と文・コピーは両方が失敗したときだけ" % (sm, cm),
+                     [ui.ev("__SHEET"), ui.ev("__CAPSHARE"), ui.ev("__SHARE"), ui.ev("__CLIP"), ui.toasts()],
+                     [[one] * n_sheet, [one] * n_cap, [], [text] if copied else [], ["共有の文面をコピーしました"] if copied else []])
+        ui.check_no_errors("アプリの ShareSheet: JS エラー 0")
+    finally:
+        ui.c.remove_on_new_document(sid)
+
+    # ── アプリの中の、本編の中のデイリーの共有（D1.37。数え方は 11.61・D1.41）──
     now = int(time.mktime((2026, 11, 25, 12, 0, 0, 0, 0, -1)) * 1000)   # 起点日から 31 日目（ケース daily と同じ）
     prog = {"ci": 137, "cleared": 162, "hintStock": 57}
-    for mode in ("ok", "cancel", "fail", "none"):
-        sid = ui.c.on_new_document(FAKE % {"share": "false" if mode == "none" else "true"})
+    LOCK = "[hintShown,$('hintbox').classList.contains('show')]"
+    # (ShareSheet の動き。None は無い, Share の動き。None は無い, 数えるか, コピーするか)
+    for sheet, cap, counted, copied in (("ok", "ok", True, False), ("closed", "ok", False, False),
+                                        ("fail", "ok", True, False), ("fail", "cancel", False, False), ("fail", None, True, True),
+                                        (None, "ok", True, False), (None, "empty", False, False), (None, "cancel", False, False),
+                                        (None, "busy", False, False), (None, "fail", True, True), (None, None, True, True)):
+        mode = "ShareSheet %s・Share %s" % (sheet or "無し", cap or "無し")
+        sid = ui.c.on_new_document(FAKE % {"share": "true" if cap else "false", "sheet": "true" if sheet else "false"})
         try:
             ui.open(prog, now=now)
             ui.click("m-daily")
-            ui.ev(STUB)
-            if mode in ("cancel", "fail"):
-                ui.ev("__SHM='%s'" % mode)
+            ui.ev(STUB + "__SSM='%s';__SHM='%s'" % (sheet or "ok", cap or "ok"))
             pz = ui.ev("DAILY_DAYS[30]")
             text = "Solve10 DAILY #31\n%s\nこの 4 つの数字で 10 を作れる？\nhttps://make10.app/daily/" % " ".join(pz["id"])
+            one = {"title": "Solve10", "text": text, "dialogTitle": "Solve10"}
             ui.check("アプリのデイリー（%s）: IS_APP は真・本編の中のデイリーを開いている" % mode, ui.ev("[IS_APP,MODE,shareCount]"), [True, "daily", 0])
             ui.click("share")
             time.sleep(0.3)
-            got = [ui.ev("__CAPSHARE"), ui.ev("__SHARE"), ui.ev("__CLIP"), ui.toasts(), ui.ev("shareCount"), ui.text("hintstock")]
-            called = [] if mode == "none" else [{"title": "Solve10", "text": text, "dialogTitle": "Solve10"}]
-            if mode == "ok":
-                ui.check("アプリのデイリー: 共有ボタンで Share の部品を呼ぶ（共有文と URL を改行でつなぐ）・navigator.share もコピーもトーストも無い・共有 1 回でヒントがもらえる",
-                         got, [called, [], [], [], 1, "1"])
-            elif mode == "cancel":
-                ui.check("アプリのデイリー: 共有の画面を閉じた（Share canceled）ときはコピーもトーストも無い・Web の「閉じただけ」と同じく共有 1 回に数える",
-                         got, [called, [], [], [], 1, "1"])
-            elif mode == "fail":
-                ui.check("アプリのデイリー: 部品が失敗したら、同じ文をコピーして「コピーしました」",
-                         got, [called, [], [text], ["コピーしました"], 1, "1"])
-            else:
-                ui.check("アプリのデイリー: Share の部品が無ければ、同じ文をコピーして「コピーしました」（navigator.share は使わない）",
-                         got, [called, [], [text], ["コピーしました"], 1, "1"])
+            want_cap = [one] if cap and (sheet is None or sheet == "fail") else []
+            ui.check("アプリのデイリー（%s）: 上のバーの共有 → %s・%s・navigator.share は使わない"
+                     % (mode, "1 回に数える" if counted else "数えない", "コピーして「コピーしました」" if copied else "コピーもトーストも無い"),
+                     [ui.ev("__SHEET"), ui.ev("__CAPSHARE"), ui.ev("__SHARE"), ui.ev("__CLIP"), ui.toasts(), ui.ev("shareCount"), ui.text("hintstock")],
+                     [[one] if sheet else [], want_cap, [], [text] if copied else [], ["コピーしました"] if copied else [],
+                      1 if counted else 0, "1" if counted else ""])
+            if not counted:
+                ui.click("hint")
+                time.sleep(0.2)
+                ui.check("アプリのデイリー（%s）: 知らせの箱が出る" % mode, ui.ev(LOCK), ["lock", True])
+                ui.click("hint-share")
+                time.sleep(0.3)
+                ui.check("アプリのデイリー（%s）: 知らせの箱から共有して閉じただけ: 数えない・箱はそのまま・コピーもトーストも無い" % mode,
+                         [ui.ev(LOCK), ui.ev("shareCount"), ui.ev("hintUsed"), ui.ev("__CLIP"), ui.toasts()], [["lock", True], 0, 0, [], []])
             ui.check_no_errors("アプリのデイリーの共有（%s）: JS エラー 0" % mode)
         finally:
             ui.c.remove_on_new_document(sid)

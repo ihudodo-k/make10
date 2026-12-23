@@ -772,7 +772,7 @@ html:not(.dark) .dcard{box-shadow:0 8px 28px rgba(0,0,0,.12)}
 </div>
 <script>
 /* デイリー独自の版（本編の APP_VERSION とは別。DAILY-SPEC 18-2）。変えたら CHANGELOG.md と CLAUDE.md の変更履歴に「D」の印で書く */
-const DAILY_VERSION="1.40";
+const DAILY_VERSION="1.41";
 /* 解いた後の「もっと解きたい人はアプリで」（#applink）を出すか。アプリのリリースが決まるまで出さない（D0.38。13-5）。
    出すときは true にするだけ（導線・文・CSS・並びの計算は残してある） */
 const APP_LINK=false;
@@ -4295,13 +4295,18 @@ function shareTextOf(p,rec,a){
   return t(pct===null?"daily.share_giveup":"daily.share_giveup_rate",v);
 }
 /* アプリの中か（D1.37）。本編の IS_APP と同じ決め方・同じ文。Web のデイリーはアプリに入らないので偽で、共有の動きは変わらない。
-   アプリの中では Capacitor の Share の部品で Android の共有の画面を出す（appShare も本編と同じ文。閉じただけなら真・部品が無い／失敗は偽でコピーへ）*/
+   アプリの中では部品で Android の共有の画面を出す（appShare も本編と同じ文。"ok" 共有した・"closed" 閉じただけ・"" 出せなかったのでコピーへ）*/
 const IS_APP=(()=>{try{const c=window.Capacitor;return!!(c&&typeof c.isNativePlatform==="function"&&c.isNativePlatform())}catch(e){return false}})();
 async function appShare(text){
-  let S=null;try{const c=window.Capacitor;S=c&&c.Plugins&&c.Plugins.Share||null;if(S&&typeof c.isPluginAvailable==="function"&&!c.isPluginAvailable("Share"))S=null}catch(e){}
-  if(!S||typeof S.share!=="function")return false;
-  try{await S.share({title:"Solve10",text,dialogTitle:"Solve10"});return true}
-  catch(e){return /cancel/i.test(String(e&&e.message||e))}
+  const part=n=>{try{const c=window.Capacitor,S=c&&c.Plugins&&c.Plugins[n];
+    return S&&typeof S.share==="function"&&!(typeof c.isPluginAvailable==="function"&&!c.isPluginAvailable(n))?S:null}catch(e){return null}};
+  const o={title:"Solve10",text,dialogTitle:"Solve10"};
+  let S=part("ShareSheet");
+  if(S)try{const r=await S.share(o);return r&&r.shared===true?"ok":"closed"}catch(e){}
+  S=part("Share");
+  if(S)try{const r=await S.share(o);return r&&r.activityType?"ok":"closed"}
+    catch(e){if(/cancel|in progress/i.test(String(e&&e.message||e)))return "closed"}
+  return "";
 }
 /* パソコンかどうか（D0.22）。主に使う指す道具が細かく（マウス・トラックパッド）、重ねて指せる端末。
    スマホとタブレットは、主に使う道具が指（粗い・重ねられない）なので当たらない。タッチ画面の付いたノートパソコンは当たる。
@@ -4311,22 +4316,22 @@ const sharePc=()=>matchMedia(SHARE_PC_MQ).matches;
 /* 共有する。渡すのは「共有文＋改行＋URL」の 1 つの文（D0.22。文と URL を別々に渡すと、送り先によって片方が落ちる）。
    パソコンでは共有画面を使わず、クリップボードにコピーして知らせる（Windows の共有画面は、URL だけを拾う送り先がある）。
    それ以外は、共有画面が使えれば共有画面、使えなければ（または拒まれたら）クリップボードにコピーして知らせる。
-   共有画面を開いた（閉じただけでも）か、コピーできたら、共有 1 回に数える（実際に送ったかは確かめない。8 章）。
+   共有画面で送り先を選ぶか、コピーできたら、共有 1 回に数える（実際に送ったかは確かめない）。閉じただけなら数えず、コピーもしない（D1.41。8 章）。
    fromLock = もらう前の知らせの箱から共有した。もらえたら、そのままヒントを出す */
 async function doShare(fromLock){
   if(!PUZZLE)return;
   const text=shareTextOf(PUZZLE,dayRecord(),aggData)+"\n"+DAILY_URL;
-  let ok=false;
-  if(IS_APP)ok=await appShare(text);               // アプリの中（D1.37）。閉じただけも開いたので数える。部品が無い・失敗はコピーへ
+  let r="";                                        // "ok" 共有した / "closed" 閉じただけ / "" 共有画面が使えない
+  if(IS_APP)r=await appShare(text);                // アプリの中（D1.37・D1.41）
   else if(navigator.share&&!sharePc()){
-    try{await navigator.share({text});ok=true}
-    catch(e){ok=!!e&&e.name==="AbortError"}        // 共有画面を閉じただけ。開いたので数える
+    try{await navigator.share({text});r="ok"}
+    catch(e){if(e&&e.name==="AbortError")r="closed"}
   }
-  if(!ok){
-    try{await navigator.clipboard.writeText(text);ok=true;toast(t("daily.toast_copied"))}
-    catch(e){toast(t("daily.toast_copy_failed"))}
+  if(r==="closed")return;                          // 閉じただけ（D1.41）。数えない・コピーしない・知らせの箱もそのまま
+  if(!r){
+    try{await navigator.clipboard.writeText(text);toast(t("daily.toast_copied"))}
+    catch(e){toast(t("daily.toast_copy_failed"));return}
   }
-  if(!ok)return;
   const rec=dayRecord();
   if(rec){rec.sh=(rec.sh||0)+1;saveDaily();return}   // 解いた後・ギブアップの後。回数だけ数える
   shareCount++;keepCur();

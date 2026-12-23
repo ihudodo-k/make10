@@ -362,12 +362,31 @@ def run(ui):
              ui.ev("(function(){const t=document.getElementById('toast').getBoundingClientRect(),c=clear.getBoundingClientRect(),"
                    "h=hint.getBoundingClientRect();return [t.left>=c.right,t.right<=h.left,"
                    "Math.abs((t.top+t.bottom)/2-(c.top+c.bottom)/2)<1]})()"), [True, True, True])
-    # 共有画面を開いて閉じただけ → もらえる。コピーもしない
-    ui.open(now=at(no), tz=TZ)
+    # 共有画面を開いて閉じただけ → 数えない（D1.41）。コピーもしない
+    ui.open(now=at(no), tz=TZ, perf=True)
     stub("abort")
     click("share")
-    ui.check("共有画面を閉じただけ: もらえる（送ったかは確かめない）。コピーもトーストも無い",
-             [ui.ev("__SH.length"), ui.ev("__CP"), ui.ev(TOAST), ui.ev("shareCount")], [1, [], None, 1])
+    ui.check("共有画面を閉じただけ: 数えない・もらえない（D1.41）。コピーもトーストも無い",
+             [ui.ev("__SH.length"), ui.ev("__CP"), ui.ev(TOAST), ui.ev("shareCount"), ui.ev(BTN)[0], ui.saved()], [1, [], None, 0, "", START])
+    click("hint")
+    click("hint-share")
+    ui.check("知らせの箱から共有して閉じただけ: 数えない・コピーもトーストも無い・知らせの箱はそのまま",
+             [ui.ev("__SH.length"), ui.ev("__CP"), ui.ev(TOAST), ui.ev("shareCount"), ui.ev(BOX), ui.saved()],
+             [2, [], None, 0, "友達に出題するとヒントがもらえます", START])
+    stub("ok")
+    click("hint-share")
+    ui.check("そのあと同じ箱から共有できたら: 1 回に数え、そのまま 1 回目のヒントが出る",
+             [ui.ev("shareCount"), ui.ev("hintUsed"), ui.ev(BOX)], [1, 1, hint_text(two["sol"], 1)])
+    stub("abort")
+    click("share")
+    ui.check("もらった後に閉じただけ: 数えた回数も、もらったヒントも減らない",
+             [ui.ev("shareCount"), ui.ev("hintUsed"), ui.ev(BOX)], [1, 1, hint_text(two["sol"], 1)])
+    ui.tick(3000)
+    ui.solve(two["sol"], wait=0.9)
+    sh0 = ui.saved()["days"][str(no)]["sh"]
+    click("rshare")
+    ui.check("解いた後も、閉じただけなら共有の回数は変わらない・コピーもトーストも無い",
+             [sh0, ui.saved()["days"][str(no)]["sh"], ui.ev("__CP"), ui.ev(TOAST)], [1, 1, [], None])
     # 拒まれた → コピーに切り替え
     ui.open(now=at(no), tz=TZ)
     stub("denied")
