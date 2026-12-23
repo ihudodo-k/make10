@@ -26,12 +26,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 LANGS = ["ja", "en", "es", "pt-BR", "de", "fr"]
 # 辞書の文（I18N-GLOSSARY 3 章の一覧と同じ）
 WANT = {
-    "ja": ["プライバシーポリシー", "ライセンス", "ライセンス", "字", "部品"],
-    "en": ["Privacy policy", "Licenses", "Licenses", "Fonts", "Components"],
-    "es": ["Política de privacidad", "Licencias", "Licencias", "Fuentes", "Componentes"],
-    "pt-BR": ["Política de privacidade", "Licenças", "Licenças", "Fontes", "Componentes"],
-    "de": ["Datenschutzerklärung", "Lizenzen", "Lizenzen", "Schriften", "Komponenten"],
-    "fr": ["Politique de confidentialité", "Licences", "Licences", "Polices", "Composants"],
+    "ja": ["プライバシーポリシー", "ライセンス", "ライセンス", "フォント", "ソフトウェア"],
+    "en": ["Privacy policy", "Licenses", "Licenses", "Fonts", "Software"],
+    "es": ["Política de privacidad", "Licencias", "Licencias", "Fuentes", "Software"],
+    "pt-BR": ["Política de privacidade", "Licenças", "Licenças", "Fontes", "Software"],
+    "de": ["Datenschutzerklärung", "Lizenzen", "Lizenzen", "Schriften", "Software"],
+    "fr": ["Politique de confidentialité", "Licences", "Licences", "Polices", "Logiciels"],
+}
+INTRO = {
+    "ja": "Solve10 で使用しているフォントとソフトウェアのライセンス",
+    "en": "Licenses for the fonts and software used in Solve10",
+    "es": "Licencias de las fuentes y el software que usa Solve10",
+    "pt-BR": "Licenças das fontes e do software usados no Solve10",
+    "de": "Lizenzen der in Solve10 verwendeten Schriften und Software",
+    "fr": "Licences des polices et logiciels utilisés dans Solve10",
 }
 TEXTS = ("[$('go-privacy').textContent,$('go-licenses').textContent,document.querySelector('#licenses h2').textContent,"
          "...[...document.querySelectorAll('#licenses h3')].map(e=>e.textContent)]")
@@ -102,9 +110,7 @@ def run(ui):
         ui.open({"ci": 3, "cleared": 3}, lang=lg)
         ui.ev("go('settings')")
         ui.check("%s: 2 行・ライセンスの題・節見出しの文" % lg, ui.ev(TEXTS), WANT[lg])
-        ui.check("%s: ライセンスの説明が辞書の文で、英語のままのことを言う（ja は「英語」・ほかは自分の言語の文）" % lg,
-                 ui.ev("[document.querySelector('#licenses p').textContent===t('licenses.intro'),t('licenses.intro').length>20,"
-                       "STR_APP[%s]['licenses.intro']===t('licenses.intro')]" % json.dumps(lg)), [True, True, True])
+        ui.check("%s: ライセンスの説明の文（11.62）" % lg, ui.ev("document.querySelector('#licenses p').textContent"), INTRO[lg])
 
     # ── Web: 新しいタブ ──
     ui.open({"ci": 3, "cleared": 3})

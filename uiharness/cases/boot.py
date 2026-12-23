@@ -12,7 +12,7 @@ def run(ui):
     ui.check_no_errors("起動で JS エラーが出ない")
     ui.check("ホームで始まる", ui.ev("SCR"), "home")
     ui.check("本編の件数がホームに出る", ui.text("cnum"), "0 / 1000 問")
-    ui.check("進捗 0%", ui.text("cpct"), "0.0")
+    ui.check("進捗 0%", ui.text("cpct"), "0.0%")
     ui.check("ホームに NaN / undefined が出ない",
              ui.ev("/NaN|undefined/.test($('home').textContent)"), False)
     # ── 左上・右上の出し分け ───────────────────────────────
@@ -298,6 +298,10 @@ def home_layout(ui):
              [ui.ev("SCR"), ui.ev("MODE"), [m for m in ui.toasts() if "解放" in m]], ["play", "chal", []])
     ui.open({"ci": 0, "cleared": 0})
     ui.check("ホーム（0 問）: はみ出さない", ui.ev(HOME_FIT), [True, True, 0])
+    # 割合の書き方（11.62）: de だけ小数点がコンマで、% の前に折り返さない空白
+    for lg, want in (("en", "10.6%"), ("es", "10.6%"), ("pt-BR", "10.6%"), ("de", "10,6\u00a0%"), ("fr", "10.6%")):
+        ui.open({"ci": 106, "cleared": 106}, lang=lg)
+        ui.check("ホームの割合（%s）" % lg, ui.text("cpct"), want)
     # 全部解いた後（4 桁の 1000・挑戦も全問クリア）
     ui.open({"ci": 1000, "cleared": 1040})
     ui.ev("G.chalDone=CHAL.map(codeOf);G.chalShown=G.chalDone.slice();renderHome()")
@@ -306,7 +310,7 @@ def home_layout(ui):
              [ui.text("chero"), ui.text("cnum"), ui.text("cpct"),
               ui.ev("Math.round($('cbar').getBoundingClientRect().width)"), ui.text("m-chal-v"),
               ui.ev("$('m-chal').classList.contains('lock')")],
-             ["1000", "1000 / 1000 問", "100.0", line_w, "全問クリア", False])
+             ["1000", "1000 / 1000 問", "100.0%", line_w, "全問クリア", False])
     ui.check("ホーム（全部解いた後）: 4 桁でも数字が 1 行で画面に収まる・はみ出さない",
              [ui.ev("(()=>{const r=document.createRange();r.selectNodeContents($('chero'));const b=r.getBoundingClientRect();"
                     "return b.left>=12&&b.right<=innerWidth-12&&b.height<%d})()" % (hero_px * 1.5)), ui.ev(HOME_FIT)],

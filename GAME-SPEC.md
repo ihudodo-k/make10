@@ -665,10 +665,10 @@ Web のデイリーも同じ（D1.29。DAILY-SPEC 13-1）。演算子・括弧�
     アプリのホスト（`app.make10.app`）でない URL への移動を止めて、端末のブラウザーへ渡すので、ここでも WebView は移らない。
     **`capacitor.config.json` の `server.allowNavigation` に make10.app を足さない**（足すと、この道で WebView が make10.app に移る）
 - **ライセンス**（`#go-licenses`・文 `settings.licenses`）: シート `#licenses`（左上は `‹`・右上は空。`‹`・アプリの戻るボタン・ブラウザーの戻るで設定へ）。中身は上から
-  - 題 `licenses.title`・説明 1 行 `licenses.intro`（辞書。6 つの言語）
-  - 節「字」（`licenses.sec_fonts`）: `Oxanium`・`Zen Kaku Gothic New` の名前と、`docs/fonts/oxanium/OFL.txt`・`docs/fonts/zenkaku/OFL.txt` の全文
+  - 題 `licenses.title`・説明 1 行 `licenses.intro`（辞書。6 つの言語。**11.62 から「Solve10 で使用しているフォントとソフトウェアのライセンス」だけ**）
+  - 節「フォント」（`licenses.sec_fonts`。11.61 までは「字」）: `Oxanium`・`Zen Kaku Gothic New` の名前と、`docs/fonts/oxanium/OFL.txt`・`docs/fonts/zenkaku/OFL.txt` の全文
     （著作権の表示から SIL Open Font License 1.1 の終わりまで）。シートを開いたときに `fetch` で読む（`loadLicenses()`。アプリの `www/` にも同じ場所に入る。1 度読めたら読み直さない）
-  - 節「部品」（`licenses.sec_parts`）: `Capacitor` ―― `@capacitor/core`・`@capacitor/android`（Copyright (c) 2017-present Drifty Co.）と `@capacitor/app`・`@capacitor/share`・
+  - 節「ソフトウェア」（`licenses.sec_parts`。11.61 までは「部品」）: `Capacitor` ―― `@capacitor/core`・`@capacitor/android`（Copyright (c) 2017-present Drifty Co.）と `@capacitor/app`・`@capacitor/share`・
     `@capacitor/app-launcher`（Copyright 2020-present Ionic）の著作権の表示と MIT License の全文。ページに直に書く。
     その下に見出し `AndroidX, Kotlin, Apache Cordova, Guava, JSpecify` と `#lic-apache`: APK に入るほかの部品の名前の一覧（`gradlew :app:dependencies --configuration releaseRuntimeClasspath`。
     `group:artifact` の形で、AndroidX・Apache Cordova・Kotlin・Guava・JSpecify の 5 つの見出しの下に 49 件。版は書かない）と Apache License 2.0 の全文（どれも Apache 2.0・NOTICE ファイル無し。APP-PLAN 5 章）
@@ -1526,7 +1526,7 @@ Web のデイリーも同じ（D1.29。DAILY-SPEC 13-1）。演算子・括弧�
 （この仕様書でも「本編」と書く）。Web のデイリー（`docs/daily/`）は変えていない。`verify_ui.py` の `i18n` が、日本語の辞書の文に「本編」が無いことを見る
 
 **ホームの見せ方（7.4）。** 題名は小さく、**進んだ問題数（本編でクリアした数）を主役の大きい数字**で
-中央に出す。その下に「/ 1000 問」、金の細い進捗の線、「クラシック N%　累計 N 問」（9.3 までは「本編 N%」）。モードは細い線で区切った
+中央に出す。その下に「/ 1000 問」、金の細い進捗の線、「クラシック N%　累計 N 問」（9.3 までは「本編 N%」）（割合の書き方は辞書の `home.pct` と小数点の `home.decimal`。**11.62 から de だけ `10,6 %`**）。モードは細い線で区切った
 3 行（本編・フリープレイ・挑戦）で、右端に `›`（**8.9 でいちばん下にデイリーを足して 4 行**。名前の下の値は
 解いた後「解いた 1:42　連続 5 日」・ギブアップの後「ギブアップ」・問題が無い日「問題がありません」（押せない）。**解く前は値を出さず名前だけ**
 （ほかの行と同じ見た目。9.4。9.3 までは解く前「#31　11月25日（水）」・ギブアップの後「#31　ギブアップ」）。DAILY-SPEC 21-4）。面・枠・アイコンは持たない。その下に共有コードの欄

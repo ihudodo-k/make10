@@ -104,7 +104,7 @@
 - ~~アプリの APK には、Capacitor が使う AndroidX などの Google のライブラリ（Apache License 2.0）も入る。これをライセンスの画面に足すかは、ストアに出す前に決める（11.55 では足していない）~~ **済み**（11.55 の追補。ユーザーの指示）:
   `app/android` で `gradlew :app:dependencies --configuration releaseRuntimeClasspath` の一覧（解決後の版で 50 件）を取り、POM のライセンスを見た。どれも Apache License 2.0
   （AndroidX 41・Apache Cordova の `org.apache.cordova:framework`・Kotlin と kotlinx-coroutines と `org.jetbrains:annotations`・Guava の `listenablefuture`・JSpecify）。
-  部品の中に NOTICE ファイルは無い。ライセンスの画面の「部品」の Capacitor の下に、名前の一覧（`group:artifact`。版は書かない。中身の無い `kotlinx-coroutines-bom` は除いた 49 件）と
+  部品の中に NOTICE ファイルは無い。ライセンスの画面の「ソフトウェア」（11.61 までは「部品」）の Capacitor の下に、名前の一覧（`group:artifact`。版は書かない。中身の無い `kotlinx-coroutines-bom` は除いた 49 件）と
   Apache License 2.0 の全文（AndroidX の部品の `LICENSE.txt`。条文は apache.org の文と同じ）を置いた（`#lic-apache`。辞書に入れない）。
   **Android の部品（Capacitor・`build.gradle` の依存）を足したら・版を上げたら、同じコマンドで一覧を取り直し、ここにも足す**（Apache 2.0 でないものがあれば、その文も足す）
 - **11.59（広告の部品）で足したもの**: 一覧を取り直すと 79 件になった。広告の部品 `@capacitor-community/admob` と、その中の画面の部品 `io.github.webview-native-ui:engine`・`org.checkerframework:checker-qual`（どれも MIT。`#lic-admob` に著作権の表示と MIT の文）、

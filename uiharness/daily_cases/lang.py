@@ -78,6 +78,14 @@ STUB = r"""(function(clip){
 BOX = "(function(){const b=document.getElementById('hintbox');return b.classList.contains('show')?b.textContent:null})()"
 
 
+# 「結果を共有」を 6 つの言語で: [言語, 行の数, 168px 以上, 画面に収まる, 左右の中央]（11.62・D1.42）
+RSHARE = r"""(()=>{const e=document.getElementById('rshare'),x=e.querySelector('[data-i18n]'),was=x.textContent,out=[];
+for(const l of ['ja','en','es','pt-BR','de','fr']){x.textContent=STR_DAILY[l]['daily.share_result'];const r=document.createRange();r.selectNodeContents(x);
+const b=e.getBoundingClientRect();out.push([l,new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size,b.width>=167.5,b.left>=0&&b.right<=innerWidth,Math.abs((b.left+b.right)/2-innerWidth/2)<0.6])}
+x.textContent=was;return out})()"""
+RSHARE_OK = [[lg, 1, True, True, True] for lg in ("ja", "en", "es", "pt-BR", "de", "fr")]
+
+
 def kinds(sol):
     out = []
     for c in sol:
@@ -406,6 +414,13 @@ def run(ui):
                            "Math.abs((b.left+b.right)/2-(c.left+c.right)/2)<0.6,"
                            "document.getElementById('r-streak').textContent+' '+document.getElementById('r-streak-u').textContent]})()"),
                      ["", "none", True, "1 day"])
+        if lang == "ja":
+            for size in ((360, 640), (320, 568)):
+                ui.c.metrics(*size)
+                time.sleep(0.3)
+                ui.check("「結果を共有」が 6 つの言語で 1 行・画面に収まり左右の中央（%d×%d。D1.42）" % size, ui.ev(RSHARE), RSHARE_OK)
+            ui.c.metrics(*{"normal": (430, 900), "compact": (360, 690), "small": (360, 640)}[ui.viewport])
+            time.sleep(0.3)
         ui.ev(STUB % "true")
         click("rshare", 0.35)
         audit(lang, "トースト（コピーしました）")

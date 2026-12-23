@@ -809,7 +809,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
 .rcol .rn{font-size:11.5px;line-height:17px;color:var(--dim)}
 #solbox{margin:0 12px}
 #solbox .hintrow{min-height:var(--hintBtnH)}
-.rshare{align-self:center;width:168px;height:var(--btnW);padding:0;display:flex;align-items:center;justify-content:center;
+.rshare{align-self:center;width:max-content;min-width:168px;white-space:nowrap;height:var(--btnW);padding:0;display:flex;align-items:center;justify-content:center;
  gap:8px;font-size:15px;font-weight:700;letter-spacing:.04em;background:none;border:0;border-radius:0;color:var(--paper)}
 .rshare:active{background:none;opacity:.6}
 .rshare .ic{width:20px;height:20px}
@@ -909,7 +909,7 @@ button.pressed,[role="button"].pressed{opacity:.5}
     <div class="hero">
       <div id="cnum"><b id="chero">0</b><span id="cden"></span></div>
       <div class="bar"><i id="cbar" style="width:0%"></i></div>
-      <div class="small" data-i18n-pre="home.course"> <span id="cpct">0</span>%　<span id="ctot"></span></div>
+      <div class="small" data-i18n-pre="home.course"> <span id="cpct"></span>　<span id="ctot"></span></div>
     </div>
 
     <div class="hgap hg-modes" aria-hidden="true"></div>
@@ -1658,7 +1658,7 @@ org.jspecify:jspecify
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.61";
+const APP_VERSION="11.62";
 /* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
    ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
    （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */
@@ -1823,6 +1823,7 @@ const STR_APP={ja:{
   "home.chal":"挑戦",
   "home.total_den":"/ {total} 問",
   "home.total":{other:"累計 {n} 問"},
+  "home.pct":"{n}%","home.decimal":".",
   "home.chal_locked":{other:"あと {n} 問"},
   "home.chal_all_clear":"全問クリア",
   "home.code_placeholder":"共有コード（5文字）",
@@ -1907,9 +1908,9 @@ const STR_APP={ja:{
   "puzzle.missing":"（この試作には入っていない問題です）",
   "stats.title":"統計",
   "licenses.title":"ライセンス",
-  "licenses.intro":"Solve10 で使っている字と部品の著作権の表示とライセンス。ライセンスの文は英語のまま。",
-  "licenses.sec_fonts":"字",
-  "licenses.sec_parts":"部品",
+  "licenses.intro":"Solve10 で使用しているフォントとソフトウェアのライセンス",
+  "licenses.sec_fonts":"フォント",
+  "licenses.sec_parts":"ソフトウェア",
   "licenses.load_failed":"文を読み込めませんでした",
   "stats.by_level":"難易度別クリア数",
   "stats.recent":"最近解いた問題",
@@ -2020,6 +2021,7 @@ en:{
   "home.chal":"Challenge",
   "home.total_den":"/ {total} puzzles",
   "home.total":{one:"Solved: {n}",other:"Solved: {n}"},
+  "home.pct":"{n}%","home.decimal":".",
   "home.chal_locked":{one:"{n} more to unlock",other:"{n} more to unlock"},
   "home.chal_all_clear":"All cleared",
   "home.code_placeholder":"Share code (5 characters)",
@@ -2103,9 +2105,9 @@ en:{
   "puzzle.missing":"(This puzzle isn't in this prototype)",
   "stats.title":"Stats",
   "licenses.title":"Licenses",
-  "licenses.intro":"Copyright notices and licenses for the fonts and components in Solve10. License texts are in English.",
+  "licenses.intro":"Licenses for the fonts and software used in Solve10",
   "licenses.sec_fonts":"Fonts",
-  "licenses.sec_parts":"Components",
+  "licenses.sec_parts":"Software",
   "licenses.load_failed":"Could not load the text",
   "stats.by_level":"Clears by difficulty",
   "stats.recent":"Recently solved",
@@ -2215,6 +2217,7 @@ es:{
   "home.chal":"Desafío",
   "home.total_den":"/ {total} acertijos",
   "home.total":{one:"Resueltos: {n}",other:"Resueltos: {n}"},
+  "home.pct":"{n}%","home.decimal":".",
   "home.chal_locked":{one:"Falta {n} para desbloquear",other:"Faltan {n} para desbloquear"},
   "home.chal_all_clear":"Todo resuelto",
   "home.code_placeholder":"Código (5 caracteres)",
@@ -2298,9 +2301,9 @@ es:{
   "puzzle.missing":"(Este acertijo no está en este prototipo)",
   "stats.title":"Estadísticas",
   "licenses.title":"Licencias",
-  "licenses.intro":"Avisos de derechos de autor y licencias de las fuentes y componentes de Solve10. Los textos de las licencias están en inglés.",
+  "licenses.intro":"Licencias de las fuentes y el software que usa Solve10",
   "licenses.sec_fonts":"Fuentes",
-  "licenses.sec_parts":"Componentes",
+  "licenses.sec_parts":"Software",
   "licenses.load_failed":"No se pudo cargar el texto",
   "stats.by_level":"Resueltos por dificultad",
   "stats.recent":"Resueltos recientemente",
@@ -2410,6 +2413,7 @@ es:{
   "home.chal":"Desafio",
   "home.total_den":"/ {total} enigmas",
   "home.total":{one:"Resolvidos: {n}",other:"Resolvidos: {n}"},
+  "home.pct":"{n}%","home.decimal":".",
   "home.chal_locked":{one:"Falta {n} para desbloquear",other:"Faltam {n} para desbloquear"},
   "home.chal_all_clear":"Tudo resolvido",
   "home.code_placeholder":"Código (5 caracteres)",
@@ -2493,9 +2497,9 @@ es:{
   "puzzle.missing":"(Este enigma não está neste protótipo)",
   "stats.title":"Estatísticas",
   "licenses.title":"Licenças",
-  "licenses.intro":"Avisos de direitos autorais e licenças das fontes e componentes do Solve10. Os textos das licenças estão em inglês.",
+  "licenses.intro":"Licenças das fontes e do software usados no Solve10",
   "licenses.sec_fonts":"Fontes",
-  "licenses.sec_parts":"Componentes",
+  "licenses.sec_parts":"Software",
   "licenses.load_failed":"Não foi possível carregar o texto",
   "stats.by_level":"Resolvidos por dificuldade",
   "stats.recent":"Resolvidos recentemente",
@@ -2605,6 +2609,7 @@ de:{
   "home.chal":"Herausforderung",
   "home.total_den":"/ {total} Rätsel",
   "home.total":{one:"Gelöst: {n}",other:"Gelöst: {n}"},
+  "home.pct":"{n} %","home.decimal":",",
   "home.chal_locked":{one:"Noch {n} bis zur Freischaltung",other:"Noch {n} bis zur Freischaltung"},
   "home.chal_all_clear":"Alles gelöst",
   "home.code_placeholder":"Code (5 Zeichen)",
@@ -2688,9 +2693,9 @@ de:{
   "puzzle.missing":"(Dieses Rätsel ist nicht in diesem Prototyp)",
   "stats.title":"Statistik",
   "licenses.title":"Lizenzen",
-  "licenses.intro":"Urheberrechtshinweise und Lizenzen der Schriften und Komponenten von Solve10. Die Lizenztexte sind auf Englisch.",
+  "licenses.intro":"Lizenzen der in Solve10 verwendeten Schriften und Software",
   "licenses.sec_fonts":"Schriften",
-  "licenses.sec_parts":"Komponenten",
+  "licenses.sec_parts":"Software",
   "licenses.load_failed":"Text konnte nicht geladen werden",
   "stats.by_level":"Gelöst nach Schwierigkeit",
   "stats.recent":"Zuletzt gelöst",
@@ -2800,6 +2805,7 @@ fr:{
   "home.chal":"Défi",
   "home.total_den":"/ {total} énigmes",
   "home.total":{one:"Résolue : {n}",other:"Résolues : {n}"},
+  "home.pct":"{n}%","home.decimal":".",
   "home.chal_locked":{one:"Encore {n} pour débloquer",other:"Encore {n} pour débloquer"},
   "home.chal_all_clear":"Tout est résolu",
   "home.code_placeholder":"Code (5 caractères)",
@@ -2883,9 +2889,9 @@ fr:{
   "puzzle.missing":"(Cette énigme n’est pas dans ce prototype)",
   "stats.title":"Statistiques",
   "licenses.title":"Licences",
-  "licenses.intro":"Mentions de droits d’auteur et licences des polices et composants de Solve10. Les textes des licences sont en anglais.",
+  "licenses.intro":"Licences des polices et logiciels utilisés dans Solve10",
   "licenses.sec_fonts":"Polices",
-  "licenses.sec_parts":"Composants",
+  "licenses.sec_parts":"Logiciels",
   "licenses.load_failed":"Impossible de charger le texte",
   "stats.by_level":"Résolues par difficulté",
   "stats.recent":"Résolues récemment",
@@ -44466,7 +44472,7 @@ function renderHome(){
   // G.ci はクリアでしか進まない（5.0 で保留を廃止し、位置だけ進める経路が無くなった）
   const doneC=Math.min(G.ci,COURSE.length);
   const pct=Math.floor(doneC/COURSE.length*1000)/10;
-  $("cpct").textContent=pct.toFixed(1);
+  $("cpct").textContent=t("home.pct",{n:pct.toFixed(1).replace(".",t("home.decimal"))});   // de は「10,6 %」（11.62）
   // 進んでいれば最低でも 0.6%（細い線の 1px ぶん）見せる。0 問のときは金を出さない（7.4）
   $("cbar").style.width=(pct>0?Math.max(pct,.6):0)+"%";
   // 主役の数字と分母（7.4）。#cnum 全体の文字は「137 / 1000 問」のまま

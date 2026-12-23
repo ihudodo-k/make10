@@ -71,9 +71,9 @@
 | プライバシーポリシー（設定の行。11.55） | Privacy policy | Política de privacidad | Política de privacidade | Datenschutzerklärung | Politique de confidentialité | 各国のアプリとサイトでふつうの呼び名。de は Datenschutz（短い）ではなく文書の名前の Datenschutzerklärung。320×568 で行に 1 行で収まる |
 | プライバシーの選択（広告の同意を変える設定の行。11.59） | Privacy choices | Opciones de privacidad | Opções de privacidade | Datenschutzoptionen | Choix de confidentialité | Google の UMP の「privacy options」の呼び名に合わせた。プライバシーポリシー（文書）と分ける。de は Datenschutzerklärung（文書）と別の語 |
 | 広告（リワード。11.59） | ad | anuncio | anúncio | Werbung | pub | 「広告を見て、ヒントを 1 つもらいますか？」の形（Watch an ad to get 1 hint? など）。fr はゲームでふつうの短い pub（publicité より軽い）。de は Werbung（Anzeige より画面の広告の言い方）。ボタンは「見る」（Watch・Ver・Assistir・Ansehen・Regarder）。読み込めないときは「時間をおいて試してください」をデータ移行の通信の失敗（`daily.move_net`）と同じ言い方にした |
-| ライセンス（設定の行とシートの題。11.55） | Licenses | Licencias | Licenças | Lizenzen | Licences | 複数（字と部品の複数のライセンス）。ライセンスの本文（OFL・MIT）は訳さない |
-| 字（ライセンスの節見出し） | Fonts | Fuentes | Fontes | Schriften | Polices | 字の部品の意味。es の tipografías・de の Schriftarten は長いので短い語 |
-| 部品（ライセンスの節見出し） | Components | Componentes | Componentes | Komponenten | Composants | Capacitor とその部品（プラグイン）をまとめて言う。plugin はゲームの画面では使わない |
+| ライセンス（設定の行とシートの題。11.55） | Licenses | Licencias | Licenças | Lizenzen | Licences | 複数（フォントとソフトウェアの複数のライセンス）。ライセンスの本文（OFL・MIT）は訳さない |
+| フォント（ライセンスの節見出し。11.61 までは「字」） | Fonts | Fuentes | Fontes | Schriften | Polices | es の tipografías・de の Schriftarten は長いので短い語 |
+| ソフトウェア（ライセンスの節見出し。11.61 までは「部品」） | Software | Software | Software | Software | Logiciels | Capacitor・広告・AndroidX などをまとめて言う。plugin はゲームの画面では使わない |
 | 全部消す | Clear all | Borrar todo | Limpar tudo | Alles löschen | Tout effacer | |
 | 難易度 EASY / NORMAL / HARD / CHALLENGE（統計の帯） | EASY / NORMAL / HARD / CHALLENGE | 同じ | 同じ | 同じ | 同じ | **訳さない**（11.34。ユーザーの指示。上のバーの `TIER_NAME` と同じ英語の大文字。辞書ではなく定数 `BAND_NAME`。11.27〜11.33 は訳していた（Easy・Fácil・Leicht・Facile など）） |
 | 累乗 | power | potencia | potência | Potenz | puissance | 学校の言葉 |
@@ -115,7 +115,7 @@
 - ヒントのラベル（使う記号・形・解答例）は、英語と同じくコロンを付けず、中身との間を CSS の余白で空ける
 - **ゲームの中の記号（+ − × ÷ ^ ! ( )）は、どの言語でも今の形のまま。** ドイツ語圏で割り算に `:` を使うことがあっても、
   ゲームの記号は `÷` のまま変えない。式の書き方（空白の入れ方・`2 ^ 3 ^ 2`）も変えない
-- 数と単位: 時間は `1:23` の形（どの言語も同じ）。秒の単位は `s`（fr は数との間に U+00A0）。百分率は `{pct}%`（fr だけ `{pct} %`。空白は U+00A0）
+- 数と単位: 時間は `1:23` の形（どの言語も同じ）。秒の単位は `s`（fr は数との間に U+00A0）。百分率は `{pct}%`（fr だけ `{pct} %`。空白は U+00A0）。ホームの割合 `home.pct` は、de だけ `10,6 %`（小数点 `home.decimal` はコンマ・空白は U+00A0。11.62）
 - 統計の「解いた問題」などの数には、4 つの言語では単位（acertijos・enigmas・Rätsel・énigmes）を付けない。名前が数えるものを言うので数字だけ（11.28。360px で枠からはみ出したため）
 - コピーできなかったときは短く: `No se copió`・`Não copiado`・`Nicht kopiert`・`Copie impossible`（11.28。320px で 1 行に収めるため）
 - 日付・曜日・月の名前は辞書に書かず、`Intl.DateTimeFormat` でその言語の形にする（GAME-SPEC 13 章）

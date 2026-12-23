@@ -58,6 +58,14 @@ if(i.classList.contains('tight')){i.classList.remove('tight');if(d.getBoundingCl
 dlyTop();return [wrap,over,need]})()"""
 
 
+# 「結果を共有」を 6 つの言語で: [言語, 行の数, 168px 以上, 画面に収まる, 左右の中央]（11.62・D1.42）
+RSHARE = r"""(()=>{const e=document.getElementById('rshare'),x=e.querySelector('[data-i18n]'),was=x.textContent,out=[];
+for(const l of ['ja','en','es','pt-BR','de','fr']){x.textContent=STR_APP[l]['daily.share_result'];const r=document.createRange();r.selectNodeContents(x);
+const b=e.getBoundingClientRect();out.push([l,new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size,b.width>=167.5,b.left>=0&&b.right<=innerWidth,Math.abs((b.left+b.right)/2-innerWidth/2)<0.6])}
+x.textContent=was;return out})()"""
+RSHARE_OK = [[lg, 1, True, True, True] for lg in ("ja", "en", "es", "pt-BR", "de", "fr")]
+
+
 def run(ui):
     # ── ホームの 4 行目（解く前）──────────────────────────────
     ui.open(PROG, now=NOW)
@@ -323,6 +331,12 @@ def run(ui):
     ui.check("3 列のヒントは 2 回", [ui.text("r-hints"), ui.text("r-hints-u")], ["2", "回"])
     ui.check("解いた後はヒントの箱を閉じる", ui.visible("hintbox"), False)
     ui.check("結果を共有のボタンが見える", ui.visible("rshare"), True)
+    for size in ((360, 640), (320, 568)):
+        ui.c.metrics(*size)
+        time.sleep(0.3)
+        ui.check("「結果を共有」が 6 つの言語で 1 行・画面に収まり左右の中央（%d×%d。11.62）" % size, ui.ev(RSHARE), RSHARE_OK)
+    ui.c.metrics(*((430, 900) if ui.viewport == "normal" else (360, 690)))
+    time.sleep(0.3)
     ui.click("rshare")
     time.sleep(0.3)
     ui.check("解いた後の共有文（時間。ヒントの回数と連続日数は入れない）",
