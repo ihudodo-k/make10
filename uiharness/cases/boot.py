@@ -298,8 +298,8 @@ def home_layout(ui):
              [ui.ev("SCR"), ui.ev("MODE"), [m for m in ui.toasts() if "解放" in m]], ["play", "chal", []])
     ui.open({"ci": 0, "cleared": 0})
     ui.check("ホーム（0 問）: はみ出さない", ui.ev(HOME_FIT), [True, True, 0])
-    # 割合の書き方（11.62）: de だけ小数点がコンマで、% の前に折り返さない空白
-    for lg, want in (("en", "10.6%"), ("es", "10.6%"), ("pt-BR", "10.6%"), ("de", "10,6\u00a0%"), ("fr", "10.6%")):
+    # 割合の書き方（11.62・11.63）: de・fr・pt-BR は小数点がコンマで、de・fr は % の前に折り返さない空白
+    for lg, want in (("en", "10.6%"), ("es", "10.6%"), ("pt-BR", "10,6%"), ("de", "10,6\u00a0%"), ("fr", "10,6\u00a0%")):
         ui.open({"ci": 106, "cleared": 106}, lang=lg)
         ui.check("ホームの割合（%s）" % lg, ui.text("cpct"), want)
     # 全部解いた後（4 桁の 1000・挑戦も全問クリア）

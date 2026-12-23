@@ -1658,7 +1658,7 @@ org.jspecify:jspecify
 <script>
 /* アプリのバージョン。index.html に変更を加えたら必ず上げる（小数第一位を +1）。
    設定画面の表示はこの値から描画する。CLAUDE.md の変更履歴にも 1 行足すこと */
-const APP_VERSION="11.62";
+const APP_VERSION="11.63";
 /* 開発者モードと開発者パネルを入れた組み立てか（11.49。GAME-SPEC 4-5）。Web のページ（docs/）は true。
    ストアに出すアプリの組み立て（python make10.py app）は、この 1 行を false にし、DEV の印（CSS・JS はコメント、HTML は注釈の形。名前は make10.py の APP_DEV_MARKS）で囲んだ所
    （開発者パネルの HTML・CSS・JS と、開発者に入る道）を外す。false なら保存に dev があっても開発者にしない */
@@ -2413,7 +2413,7 @@ es:{
   "home.chal":"Desafio",
   "home.total_den":"/ {total} enigmas",
   "home.total":{one:"Resolvidos: {n}",other:"Resolvidos: {n}"},
-  "home.pct":"{n}%","home.decimal":".",
+  "home.pct":"{n}%","home.decimal":",",
   "home.chal_locked":{one:"Falta {n} para desbloquear",other:"Faltam {n} para desbloquear"},
   "home.chal_all_clear":"Tudo resolvido",
   "home.code_placeholder":"Código (5 caracteres)",
@@ -2805,7 +2805,7 @@ fr:{
   "home.chal":"Défi",
   "home.total_den":"/ {total} énigmes",
   "home.total":{one:"Résolue : {n}",other:"Résolues : {n}"},
-  "home.pct":"{n}%","home.decimal":".",
+  "home.pct":"{n} %","home.decimal":",",
   "home.chal_locked":{one:"Encore {n} pour débloquer",other:"Encore {n} pour débloquer"},
   "home.chal_all_clear":"Tout est résolu",
   "home.code_placeholder":"Code (5 caractères)",
@@ -44472,7 +44472,7 @@ function renderHome(){
   // G.ci はクリアでしか進まない（5.0 で保留を廃止し、位置だけ進める経路が無くなった）
   const doneC=Math.min(G.ci,COURSE.length);
   const pct=Math.floor(doneC/COURSE.length*1000)/10;
-  $("cpct").textContent=t("home.pct",{n:pct.toFixed(1).replace(".",t("home.decimal"))});   // de は「10,6 %」（11.62）
+  $("cpct").textContent=t("home.pct",{n:pct.toFixed(1).replace(".",t("home.decimal"))});   // de・fr は「10,6 %」、pt-BR は「10,6%」（11.62・11.63）
   // 進んでいれば最低でも 0.6%（細い線の 1px ぶん）見せる。0 問のときは金を出さない（7.4）
   $("cbar").style.width=(pct>0?Math.max(pct,.6):0)+"%";
   // 主役の数字と分母（7.4）。#cnum 全体の文字は「137 / 1000 問」のまま
